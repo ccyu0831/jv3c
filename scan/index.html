@@ -25,6 +25,48 @@ input:focus,select:focus{outline:none;border-color:var(--acc)}
 .meta{display:flex;justify-content:space-between;color:var(--mut);font-size:13px;margin-top:8px}
 ul{list-style:none;margin:0;padding:0}li{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #334155;font-size:15px}
 li span:last-child{color:var(--mut)}li.q span:last-child{color:var(--warn)}
+
+/* ===== 小動畫舞台 ===== */
+.stage{height:128px;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;padding:6px}
+.stage svg{width:100%;max-width:300px;height:116px;overflow:visible}
+.stage .scene,.stage .scene-warn{display:none}
+.stage[data-job=pick] .s-pick,.stage[data-job=check] .s-check,.stage[data-job=pack] .s-pack,.stage[data-job=catch] .s-catch{display:block}
+.stage.warn .scene{display:none!important}.stage.warn .scene-warn{display:block}
+.stage .tx{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:13px;font-weight:700;color:#fecaca;display:none}
+.stage.warn .tx{display:block}.stage.warn svg{height:92px;margin-top:-22px}.stage.warn{box-shadow:inset 0 0 0 2px var(--bad);animation:pulse .45s ease 3}
+@keyframes pulse{50%{background:#4c1d1d}}
+.stage *{transform-box:fill-box}
+.sparks{opacity:0}.heart{opacity:0}.tick{opacity:0}.bang{opacity:0}
+/* 拿貨:手舉起盒子 */
+.stage.go[data-job=pick] .p-lift{animation:lift .8s ease}
+.stage.go[data-job=pick] .sparks{animation:spark .8s ease}
+@keyframes lift{0%{transform:translateY(0)}35%{transform:translateY(-24px) rotate(-4deg)}55%{transform:translateY(-24px) rotate(4deg)}100%{transform:translateY(0)}}
+@keyframes spark{0%,25%{opacity:0;transform:scale(.4)}45%{opacity:1;transform:scale(1.2)}100%{opacity:0;transform:scale(1) translateY(-8px)}}
+/* 檢貨:放大鏡掃過三個盒子 */
+.stage.go[data-job=check] .c-lens{animation:scan .8s ease-in-out}
+.stage.go[data-job=check] .tick{animation:tickpop .8s ease}
+@keyframes scan{0%{transform:translateX(0)}55%,80%{transform:translateX(100px)}100%{transform:translateX(0)}}
+@keyframes tickpop{0%,50%{opacity:0;transform:scale(.2)}65%{opacity:1;transform:scale(1.3)}80%{opacity:1;transform:scale(1)}100%{opacity:0}}
+/* 包貨:闔上蓋子、貼膠帶 */
+.stage.go[data-job=pack] .fl{animation:closeL .85s ease}
+.stage.go[data-job=pack] .fr{animation:closeR .85s ease}
+.stage.go[data-job=pack] .tape{animation:tape .85s ease}
+.stage.go[data-job=pack] .pk-body{animation:squish .85s ease}
+.stage.go[data-job=pack] .heart{animation:tickpop .85s ease}
+@keyframes closeL{0%{transform:rotate(-70deg)}35%,85%{transform:rotate(0)}100%{transform:rotate(-70deg)}}
+@keyframes closeR{0%{transform:rotate(70deg)}35%,85%{transform:rotate(0)}100%{transform:rotate(70deg)}}
+@keyframes tape{0%,35%{transform:scaleY(0)}58%,85%{transform:scaleY(1)}100%{transform:scaleY(0)}}
+@keyframes squish{0%,58%{transform:scale(1)}68%{transform:scale(1.08,.92)}78%{transform:scale(.96,1.05)}88%,100%{transform:scale(1)}}
+/* 抓錯:盒子暈了,冒出驚嘆號 */
+.stage.go[data-job=catch] .ct-box{animation:wob .8s ease}
+.stage.go[data-job=catch] .bang{animation:tickpop .8s ease}
+.stage.go[data-job=catch] .ct-lens{animation:nudge .8s ease}
+@keyframes wob{0%,100%{transform:rotate(0)}20%{transform:rotate(-9deg)}40%{transform:rotate(8deg)}60%{transform:rotate(-6deg)}80%{transform:rotate(4deg)}}
+@keyframes nudge{0%,100%{transform:translate(0,0)}40%{transform:translate(-8px,6px)}}
+/* 警告 */
+.stage.warn .w-sign{animation:shake .9s ease}
+@keyframes shake{0%{transform:scale(.3)}25%{transform:scale(1.15) rotate(-8deg)}40%{transform:rotate(8deg)}55%{transform:rotate(-6deg)}70%{transform:rotate(5deg)}100%{transform:scale(1) rotate(0)}}
+@media (prefers-reduced-motion:reduce){.stage,.stage *{animation:none!important}}
 button.link{background:none;border:0;color:var(--acc);font-size:14px;padding:6px}
 </style></head><body><div id="gate" style="display:none;position:fixed;inset:0;z-index:50;background:var(--bg);padding:24px 16px"><div class="wrap">
 <h1>📦 掃碼</h1><div class="card"><label>進入密碼</label><input id="gpw" type="password" autocomplete="off" placeholder="請輸入密碼">
@@ -46,6 +88,75 @@ button.link{background:none;border:0;color:var(--acc);font-size:14px;padding:6px
   <div class="meta"><span id="pending"></span><button class="link" id="kb">切換手動鍵盤</button></div>
 </div>
 <div class="card"><label>最近掃描</label><ul id="recent"></ul></div>
+<div class="card stage" id="stage" data-job="pick" aria-hidden="true">
+<svg viewBox="0 0 240 110" xmlns="http://www.w3.org/2000/svg">
+ <!-- 拿貨 -->
+ <g class="scene s-pick">
+  <g class="p-lift">
+   <rect x="92" y="38" width="56" height="42" rx="9" fill="#e8b86d" stroke="#b9822f" stroke-width="2.5"/>
+   <rect x="114" y="38" width="12" height="42" fill="#f6e7b4"/>
+   <circle cx="104" cy="60" r="3.2" fill="#3b2a12"/><circle cx="136" cy="60" r="3.2" fill="#3b2a12"/>
+   <path d="M112 68 Q120 75 128 68" fill="none" stroke="#3b2a12" stroke-width="2.5" stroke-linecap="round"/>
+   <circle cx="98" cy="68" r="4" fill="#fb7185" opacity=".55"/><circle cx="142" cy="68" r="4" fill="#fb7185" opacity=".55"/>
+   <ellipse cx="120" cy="90" rx="30" ry="13" fill="#fff" stroke="#cbd5e1" stroke-width="2.5"/>
+   <ellipse cx="92" cy="80" rx="8" ry="10" fill="#fff" stroke="#cbd5e1" stroke-width="2.5"/>
+   <ellipse cx="148" cy="80" rx="8" ry="10" fill="#fff" stroke="#cbd5e1" stroke-width="2.5"/>
+  </g>
+  <g class="sparks" fill="#fde047"><path d="M70 36l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path d="M172 30l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z"/></g>
+ </g>
+ <!-- 檢貨 -->
+ <g class="scene s-check">
+  <g id="cbx" fill="#e8b86d" stroke="#b9822f" stroke-width="2.5">
+   <rect x="50" y="56" width="36" height="32" rx="7"/><rect x="102" y="56" width="36" height="32" rx="7"/><rect x="154" y="56" width="36" height="32" rx="7"/>
+  </g>
+  <g fill="#3b2a12"><circle cx="61" cy="70" r="2.4"/><circle cx="75" cy="70" r="2.4"/><circle cx="113" cy="70" r="2.4"/><circle cx="127" cy="70" r="2.4"/><circle cx="165" cy="70" r="2.4"/><circle cx="179" cy="70" r="2.4"/></g>
+  <g fill="none" stroke="#3b2a12" stroke-width="2.2" stroke-linecap="round"><path d="M64 77q4 4 8 0"/><path d="M116 77q4 4 8 0"/><path d="M168 77q4 4 8 0"/></g>
+  <g class="c-lens">
+   <line x1="80" y1="52" x2="94" y2="68" stroke="#0ea5e9" stroke-width="8" stroke-linecap="round"/>
+   <circle cx="68" cy="38" r="20" fill="rgba(56,189,248,.22)" stroke="#38bdf8" stroke-width="6"/>
+   <path d="M56 32q4-8 12-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+  </g>
+  <g class="tick"><circle cx="206" cy="38" r="13" fill="#22c55e"/><path d="M199 38l5 5 9-10" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>
+ </g>
+ <!-- 包貨 -->
+ <g class="scene s-pack">
+  <g class="pk-body">
+   <rect x="86" y="52" width="68" height="40" rx="8" fill="#e8b86d" stroke="#b9822f" stroke-width="2.5"/>
+   <path d="M104 66q4 -5 8 0M128 66q4 -5 8 0" fill="none" stroke="#3b2a12" stroke-width="2.6" stroke-linecap="round"/>
+   <path d="M113 74 Q120 81 127 74" fill="none" stroke="#3b2a12" stroke-width="2.6" stroke-linecap="round"/>
+   <circle cx="98" cy="74" r="4" fill="#fb7185" opacity=".55"/><circle cx="142" cy="74" r="4" fill="#fb7185" opacity=".55"/>
+   <rect class="fl" style="transform-origin:0% 100%;transform:rotate(-70deg)" x="86" y="40" width="34" height="12" rx="3" fill="#d9a24f" stroke="#b9822f" stroke-width="2.5"/>
+   <rect class="fr" style="transform-origin:100% 100%;transform:rotate(70deg)" x="120" y="40" width="34" height="12" rx="3" fill="#d9a24f" stroke="#b9822f" stroke-width="2.5"/>
+   <rect class="tape" style="transform-origin:50% 0%;transform:scaleY(0)" x="113" y="40" width="14" height="52" fill="#f6e7b4" opacity=".95"/>
+  </g>
+  <g class="heart"><path d="M180 34c-6-8-18 0-10 9l10 9 10-9c8-9-4-17-10-9z" fill="#fb7185"/></g>
+ </g>
+ <!-- 抓錯 -->
+ <g class="scene s-catch">
+  <g class="ct-box">
+   <rect x="86" y="46" width="60" height="44" rx="9" fill="#e8b86d" stroke="#b9822f" stroke-width="2.5"/>
+   <g stroke="#3b2a12" stroke-width="2.6" stroke-linecap="round"><path d="M101 60l9 9M110 60l-9 9"/><path d="M122 60l9 9M131 60l-9 9"/></g>
+   <path d="M108 80q8 -6 16 0" fill="none" stroke="#3b2a12" stroke-width="2.6" stroke-linecap="round"/>
+  </g>
+  <g class="ct-lens">
+   <line x1="64" y1="52" x2="76" y2="64" stroke="#0ea5e9" stroke-width="7" stroke-linecap="round"/>
+   <circle cx="54" cy="40" r="17" fill="rgba(56,189,248,.22)" stroke="#38bdf8" stroke-width="5.5"/>
+  </g>
+  <g class="bang"><circle cx="176" cy="36" r="15" fill="#ef4444"/><rect x="173.5" y="26" width="5" height="13" rx="2.5" fill="#fff"/><circle cx="176" cy="43.5" r="2.8" fill="#fff"/></g>
+ </g>
+ <!-- 警告:條碼不正常 -->
+ <g class="scene-warn">
+  <g class="w-sign">
+   <path d="M120 12 L172 98 L68 98 Z" fill="#fbbf24" stroke="#f59e0b" stroke-width="6" stroke-linejoin="round"/>
+   <rect x="117" y="38" width="6" height="26" rx="3" fill="#7c2d12"/>
+   <circle cx="104" cy="78" r="3.4" fill="#7c2d12"/><circle cx="136" cy="78" r="3.4" fill="#7c2d12"/>
+   <path d="M114 86q6 5 12 0" fill="none" stroke="#7c2d12" stroke-width="2.6" stroke-linecap="round"/>
+   <circle cx="97" cy="85" r="4" fill="#fb7185" opacity=".6"/><circle cx="143" cy="85" r="4" fill="#fb7185" opacity=".6"/>
+  </g>
+ </g>
+</svg>
+<div class="tx" id="stagetx"></div>
+</div>
 </div>
 <script>
 const URL_='https://aysqixafbevuslimnbkc.supabase.co';
@@ -68,7 +179,11 @@ function beep(kind){try{if(kind===true)kind='ok';if(kind===false)kind='bad';
  if(kind==='ok')tone(880,.08,0);
  else if(kind==='dup'){tone(520,.12,0);tone(520,.12,.2);}
  else{tone(180,.18,0,'sawtooth');tone(140,.35,.22,'sawtooth');}}catch(e){}}
-function renderJobs(){document.querySelectorAll('#jobs button').forEach(b=>b.classList.toggle('on',b.dataset.j===job));}
+function renderJobs(){document.querySelectorAll('#jobs button').forEach(b=>b.classList.toggle('on',b.dataset.j===job));const st=$('stage');if(st)st.dataset.job=job;}
+let animBusy=false,warnT=0;
+function playOk(){if(animBusy)return;const st=$('stage');animBusy=true;st.classList.remove('warn');st.classList.add('go');setTimeout(()=>{st.classList.remove('go');animBusy=false;},900);}
+function playBad(msg){const st=$('stage');st.classList.remove('go','warn');animBusy=false;void st.offsetWidth;$('stagetx').textContent=msg||'條碼不正常';st.classList.add('warn');clearTimeout(warnT);warnT=setTimeout(()=>st.classList.remove('warn'),2200);}
+
 function renderRecent(){$('recent').innerHTML='';recent.slice(0,8).forEach(r=>{const li=document.createElement('li');if(r.q)li.className='q';
   const a=document.createElement('span');a.textContent=JN[r.job]+' '+r.order;const b=document.createElement('span');b.textContent=r.x?r.x:(r.q?'待上傳':r.time);if(r.x)li.style.color=r.x==='重複'?'var(--warn)':'var(--bad)';li.append(a,b);$('recent').append(li);});
   $('pending').textContent=queue.length?('待上傳 '+queue.length+' 筆'):'';
@@ -105,7 +220,7 @@ async function flush(){
   if(busy||!queue.length)return;busy=true;
   while(queue.length){
     try{const r=await send(queue[0]);if(!r.ok&&r.code==='dup'){say('補傳的 '+queue[0].order.slice(-8)+' 為重複,已略過','warn');beep('dup');}
-      else if(!r.ok&&r.code==='bad_barcode'){say('補傳的 '+queue[0].order.slice(-8)+' 條碼錯誤,已略過','bad');beep('bad');}
+      else if(!r.ok&&r.code==='bad_barcode'){say('補傳的 '+queue[0].order.slice(-8)+' 條碼錯誤,已略過','bad');beep('bad');playBad('補傳的條碼錯誤');}
       if(!r.ok&&r.code==='bad_pin'){say('待上傳資料 PIN 錯誤,請重新輸入 PIN','bad');break;}
       const done=queue.shift();ls.set('queue',queue);recent.forEach(x=>{if(x.q&&x.order===done.order.slice(-8))x.q=false});
     }catch(e){if(e.denied){showGate('密碼錯誤或已更換,請重新輸入');}break;}
@@ -118,7 +233,7 @@ async function submit(raw){
   if(!e){say('請先選員工','bad');beep(false);return;}
   if(!$('machine').value){say('請先選機台','bad');beep(false);return;}
   const bad=checkBarcode(order);
-  if(bad){say(bad,'bad');beep('bad');recent.unshift({job,order:order.slice(-8),time:new Date().toTimeString().slice(0,8),x:'條碼錯誤'});renderRecent();return;}
+  if(bad){say(bad,'bad');beep('bad');playBad(bad);recent.unshift({job,order:order.slice(-8),time:new Date().toTimeString().slice(0,8),x:'條碼錯誤'});renderRecent();return;}
   const item={emp:+e.id,pin:$('pin').value,job,order,machine:$('machine').value.trim()};
   if(e.needs_pin&&!item.pin){say('請輸入 PIN','bad');beep(false);$('pin').focus();return;}
   ls.set('emp:'+job,$('emp').value);ls.set('machine:'+job,$('machine').value);
@@ -126,7 +241,7 @@ async function submit(raw){
   try{
     const r=await send(item);
     if(r.ok){say(r.replaced?'✔ 已覆蓋 '+r.order.slice(-8)+'(原:'+r.prev+')':'✔ '+JN[job]+' '+r.order.slice(-8),r.replaced?'warn':'ok');beep('ok');
-      today.n++;ls.set('today',today);recent.unshift({job,order:r.order.slice(-8),time});}
+      today.n++;ls.set('today',today);recent.unshift({job,order:r.order.slice(-8),time});playOk();}
     else if(r.code==='dup'){say(r.msg,'warn');beep('dup');recent.unshift({job,order:order.slice(-8),time,x:'重複'});}
     else{say(r.msg||'失敗','bad');beep('bad');recent.unshift({job,order:order.slice(-8),time,x:'失敗'});}
   }catch(err){
