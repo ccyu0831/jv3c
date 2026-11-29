@@ -68,46 +68,12 @@ tr.off td{opacity:.5}
 
 <section id="vApp" hidden>
   <div class="tabs" id="tabs">
-    <button data-t="search" class="on">搜尋訂單</button>
-    <button data-t="item">品項反查</button>
-    <button data-t="staff">員工與工作權限</button>
-    <button data-t="print">印單紀錄</button>
-    <button data-t="perr">拿貨錯誤紀錄</button>
+    <button data-t="staff" class="on">員工與工作權限</button>
     <button data-t="settings">設定</button>
   </div>
 
-  <div id="tSearch">
-    <div class="card">
-      <div class="row">
-        <div style="flex:1;min-width:220px"><label class="l" for="code">交易序號或平台訂單編號(輸入一段即可,至少 4 個字元)</label>
-          <input id="code" type="text" autocomplete="off" placeholder="例如 1117124 或平台訂單編號"></div>
-        <button id="sbtn" class="pri">搜尋</button>
-      </div>
-      <label class="l" style="margin-top:12px">平台(不選 = 全部)</label>
-      <div class="chips" id="plats"></div>
-      <div id="smsg" class="msg"></div>
-    </div>
-    <div id="results"></div>
-  </div>
 
-  <div id="tItem" hidden>
-    <div class="card">
-      <div class="row">
-        <div style="flex:1;min-width:220px"><label class="l" for="icode">品項條碼(可輸入完整或一部分,例如 JV030031-004 或 JV030031)</label>
-          <input id="icode" type="text" autocomplete="off" placeholder="JV030031-004"></div>
-        <div><label class="l" for="ifrom">訂單日期從</label><input id="ifrom" type="date"></div>
-        <div><label class="l" for="ito">到</label><input id="ito" type="date"></div>
-        <button id="ibtn" class="pri">反查</button>
-      </div>
-      <label class="l" style="margin-top:12px">包貨人員(選「全部」會包含尚未包貨的訂單)</label>
-      <select id="ipack"></select>
-      <div id="imsg" class="msg"></div>
-    </div>
-    <div id="isum"></div>
-    <div class="card" id="iresCard" hidden><div class="scroll"><table id="ires"><thead><tr><th>交易序號</th><th>平台訂單編號</th><th>訂單日期</th><th>平台</th><th>品項條碼</th><th class="c">數量</th><th>包貨人</th><th>包貨時間</th><th></th></tr></thead><tbody></tbody></table></div></div>
-  </div>
-
-  <div id="tStaff" hidden>
+  <div id="tStaff">
     <div class="card">
       <div class="scroll"><table id="matrix"><thead><tr><th>員工</th><th class="c">拿貨</th><th class="c">檢貨</th><th class="c">包貨</th><th class="c">抓錯</th><th class="c">印單</th><th>狀態</th></tr></thead><tbody></tbody></table></div>
       <div id="mmsg" class="msg"></div>
@@ -117,26 +83,6 @@ tr.off td{opacity:.5}
       <h3 style="margin:0 0 10px;font-size:16px">新增員工</h3>
       <div class="row"><div style="flex:1;min-width:200px"><label class="l" for="newName">名字</label><input id="newName" type="text"></div><button id="addBtn" class="pri">新增</button></div>
       <div class="note">新增後在上方表格勾選他可以做的工作。</div>
-    </div>
-  </div>
-
-  <div id="tPrint" hidden>
-    <div class="card">
-      <div class="row"><div><label class="l" for="pday">日期</label><input id="pday" type="date"></div><button id="pbtn" class="pri">查詢</button></div>
-      <div id="psum" class="chips" style="margin-top:12px"></div>
-      <div id="pmsg" class="msg"></div>
-      <div class="scroll"><table id="ptab"><thead><tr><th>時間</th><th>印單人</th><th>出貨類型</th><th class="c">數量</th><th></th></tr></thead><tbody></tbody></table></div>
-      <div class="note">印單由員工在掃碼頁的「印單」輸入。排行榜的「今日總訂單」與各出貨類型就是加總這裡的數量;輸錯可在這裡刪除該筆。</div>
-    </div>
-  </div>
-
-  <div id="tPerr" hidden>
-    <div class="card">
-      <div class="row"><div><label class="l" for="eday">日期</label><input id="eday" type="date"></div><button id="ebtn" class="pri">查詢</button></div>
-      <div id="esum" class="chips" style="margin-top:12px"></div>
-      <div id="emsg" class="msg"></div>
-      <div class="scroll"><table id="etab"><thead><tr><th>抓到時間</th><th>訂單編號</th><th>平台訂單編號</th><th>抓錯人</th><th>拿貨人員(第 1 筆)</th><th>拿貨時間</th></tr></thead><tbody></tbody></table></div>
-      <div class="note">這裡列出當天被「抓錯」掃到的訂單,以及這張訂單第 1 筆拿貨掃描的人。拿貨錯誤率就是用這份名單算到拿貨人身上。</div>
     </div>
   </div>
 
@@ -178,7 +124,7 @@ async function boot(){
   $('who').textContent=data.session.user.email||'';$('out').hidden=false;
   const {data:ok,error}=await sb.rpc('is_admin');
   if(error||!ok){show('vDenied');return;}
-  show('vApp');loadStaff();loadSettings();loadPackers();
+  show('vApp');loadStaff();loadSettings();
 }
 $('lbtn').onclick=async()=>{
   msg('lmsg','');$('lbtn').disabled=true;
@@ -192,99 +138,10 @@ $('out').onclick=async()=>{await sb.auth.signOut();boot();};
 
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
-  $('tSearch').hidden=b.dataset.t!=='search';$('tItem').hidden=b.dataset.t!=='item';$('tStaff').hidden=b.dataset.t!=='staff';$('tPrint').hidden=b.dataset.t!=='print';$('tPerr').hidden=b.dataset.t!=='perr';if(b.dataset.t==='print')loadPrint();if(b.dataset.t==='perr')loadPerr();$('tSettings').hidden=b.dataset.t!=='settings';
+  $('tStaff').hidden=b.dataset.t!=='staff';$('tSettings').hidden=b.dataset.t!=='settings';
 });
 
-/* ---------- 搜尋 ---------- */
-PLATS.forEach(p=>{
-  const cb=el('input',{type:'checkbox',value:p});
-  const lab=el('label',{class:'chip'},cb,el('span',{text:p}));
-  cb.onchange=()=>lab.classList.toggle('on',cb.checked);
-  $('plats').append(lab);
-});
-function selPlats(){return [...document.querySelectorAll('#plats input:checked')].map(i=>i.value);}
-function hlKey(key,code,cls){
-  const s=el('span',{class:cls===undefined?'key':cls});const i=code?key.toLowerCase().indexOf(code.toLowerCase()):-1;
-  if(!code||i<0){s.textContent=key;return s;}
-  s.append(key.slice(0,i),el('mark',{text:key.slice(i,i+code.length)}),key.slice(i+code.length));return s;
-}
-function renderOrder(o,code){
-  const card=el('div',{class:'order'});
-  const digits=code.replace(/\D/g,'');
-  card.append(el('div',{class:'oh'},hlKey(o.key,digits.length>=4?digits:''),el('span',{class:'tag',text:o.platform}),
-    o.platform_order_no?el('span',{class:'tag'},'平台單號 ',hlKey(o.platform_order_no,code,'')):null,
-    o.cancelled?el('span',{class:'tag',style:'color:var(--bad);border-color:var(--bad)',text:'已取消'}):null));
-  const grid=el('div',{class:'jobs'});
-  for(const [j,label] of JOBS){
-    const box=el('div',{class:'job'},el('h4',{text:label}));
-    const list=o.scans.filter(s=>s.job===j);
-    if(!list.length)box.append(el('div',{class:'none',text:'尚無紀錄'}));
-    for(const s of list){
-      const row=el('div',{class:'s'+(s.superseded?' old':'')},el('b',{text:s.employee||'(未知)'}),el('small',{text:fmt(s.at)+(s.machine?'  '+s.machine:'')+(s.superseded?'  已被取代':'')}));
-      box.append(row);
-    }
-    grid.append(box);
-  }
-  card.append(grid);
-  if(o.lines.length){
-    const tot=o.lines.reduce((a,l)=>a+(l.qty||0),0);
-    const t=el('table',{class:'lines'},el('thead',null,el('tr',null,el('th',{text:'品項條碼'}),el('th',{text:'數量'}),el('th',{text:'區'}),el('th',{text:'儲位'}))));
-    const tb=el('tbody');
-    for(const l of o.lines)tb.append(el('tr',null,el('td',{text:l.barcode}),el('td',{text:String(l.qty)}),el('td',{text:l.zone||'—'}),el('td',{text:l.location||'—'})));
-    t.append(tb);
-    card.append(el('div',{class:'lines'},el('div',{class:'muted',text:'ERP 明細:'+o.lines.length+' 項,共 '+tot+' 件'+(o.lines[0].date?'(出貨日 '+o.lines[0].date+')':'')}),el('div',{class:'scroll'},t)));
-  }else card.append(el('div',{class:'lines muted',text:'尚未匯入這張單的 ERP 明細'}));
-  return card;
-}
-async function doSearch(){
-  const code=$('code').value.trim();
-  if(code.length<4){msg('smsg','請至少輸入 4 個字元','bad');return;}
-  msg('smsg','搜尋中…');$('sbtn').disabled=true;$('results').replaceChildren();
-  const {data,error}=await sb.rpc('admin_search',{p_code:code,p_platforms:selPlats(),p_limit:40});
-  $('sbtn').disabled=false;
-  if(error){msg('smsg',errText(error),'bad');return;}
-  const n=data.orders.length;
-  if(!n){msg('smsg','找不到符合的訂單');return;}
-  msg('smsg','共 '+data.total+' 張符合'+(data.total>n?',只顯示前 '+n+' 張,請多輸入幾個字縮小範圍':''));
-  for(const o of data.orders)$('results').append(renderOrder(o,code));
-}
-$('sbtn').onclick=doSearch;
-$('code').addEventListener('keydown',e=>{if(e.key==='Enter')doSearch();});
-
-/* ---------- 品項反查 ---------- */
 function todayTpe(){return new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'});}
-$('ifrom').value=$('ito').value=todayTpe();
-async function loadPackers(){
-  const {data,error}=await sb.rpc('admin_pack_employees');
-  if(error)return;
-  $('ipack').replaceChildren(el('option',{value:'',text:'全部包貨人'}));
-  for(const e of data)$('ipack').append(el('option',{value:String(e.id),text:e.name+(e.active?'':'(停用)')}));
-}
-async function doItem(){
-  const code=$('icode').value.trim();
-  if(code.length<3){msg('imsg','請至少輸入 3 個字元','bad');return;}
-  const emps=$('ipack').value?[parseInt($('ipack').value,10)]:[];
-  msg('imsg','查詢中…');$('ibtn').disabled=true;$('isum').replaceChildren();$('iresCard').hidden=true;
-  const {data,error}=await sb.rpc('admin_item_trace',{p_code:code,p_from:$('ifrom').value,p_to:$('ito').value,p_employees:emps.length?emps:null,p_limit:300});
-  $('ibtn').disabled=false;
-  if(error){msg('imsg',errText(error),'bad');return;}
-  if(!data.total){msg('imsg','這段期間沒有訂單包含這個品項'+(emps.length?'(或不是這些人包的)':''));return;}
-  const shown=data.orders.length;
-  msg('imsg','共 '+data.total+' 張訂單、'+data.pieces+' 件'+(data.total>shown?',只顯示前 '+shown+' 張':''));
-  const sum=el('div',{class:'card'},el('div',{class:'muted',text:'依包貨人統計'}));
-  const chips=el('div',{class:'chips',style:'margin-top:8px'});
-  for(const g of data.by_packer)chips.append(el('span',{class:'chip'+(g.name==='(尚未包貨)'?'':' on'),text:g.name+':'+g.orders+' 單 / '+g.pieces+' 件'}));
-  sum.append(chips);$('isum').append(sum);
-  const tb=$('ires').tBodies[0];tb.replaceChildren();
-  for(const o of data.orders){
-    const b=el('button',{text:'看明細'});
-    b.onclick=()=>{$('code').value=o.key;document.querySelector('#tabs [data-t=search]').click();doSearch();};
-    tb.append(el('tr',null,el('td',null,el('span',{class:'key',text:o.key})),el('td',{text:o.pon||'—'}),el('td',{text:o.date}),el('td',{text:o.platform}),el('td',{text:o.barcodes}),el('td',{class:'c',text:String(o.qty)}),el('td',{text:o.packer||'(尚未包貨)'}),el('td',{text:o.packed_at?fmt(o.packed_at):'—'}),el('td',null,b)));
-  }
-  $('iresCard').hidden=false;
-}
-$('ibtn').onclick=doItem;
-$('icode').addEventListener('keydown',e=>{if(e.key==='Enter')doItem();});
 
 /* ---------- 員工與權限 ---------- */
 async function loadStaff(){
@@ -328,45 +185,6 @@ $('addBtn').onclick=async()=>{
   $('newName').value='';msg('mmsg','已新增 '+name+',請勾選他可以做的工作','ok');loadStaff();
 };
 $('newName').addEventListener('keydown',e=>{if(e.key==='Enter')$('addBtn').click();});
-
-/* ---------- 印單紀錄 ---------- */
-$('pday').value=todayTpe();
-async function loadPrint(){
-  msg('pmsg','');
-  const {data,error}=await sb.rpc('admin_print_logs',{p_day:$('pday').value||todayTpe()});
-  if(error){msg('pmsg',errText(error),'bad');return;}
-  const tb=$('ptab').tBodies[0];tb.replaceChildren();$('psum').replaceChildren();
-  const by={};let tot=0;
-  for(const r of data){by[r.ship_type]=(by[r.ship_type]||0)+r.qty;tot+=r.qty;
-    const d=el('button',{text:'刪除'});
-    d.onclick=async()=>{
-      if(d.dataset.arm!=='1'){d.dataset.arm='1';d.textContent='再按一次確認';setTimeout(()=>{d.dataset.arm='';d.textContent='刪除';},4000);return;}
-      const {error}=await sb.rpc('admin_print_delete',{p_id:r.id});
-      if(error){msg('pmsg',errText(error),'bad');return;}
-      loadPrint();
-    };
-    tb.append(el('tr',null,el('td',{text:fmt(r.created_at)}),el('td',{text:r.name}),el('td',{text:r.ship_type}),el('td',{class:'c',text:String(r.qty)}),el('td',null,d)));}
-  $('psum').append(el('span',{class:'chip on',text:'合計:'+tot+' 張'}));
-  for(const k in by)$('psum').append(el('span',{class:'chip',text:k+':'+by[k]}));
-  if(!data.length)msg('pmsg','這天沒有印單紀錄');
-}
-$('pbtn').onclick=loadPrint;
-
-/* ---------- 拿貨錯誤紀錄 ---------- */
-$('eday').value=todayTpe();
-async function loadPerr(){
-  msg('emsg','');
-  const {data,error}=await sb.rpc('admin_pick_errors',{p_day:$('eday').value||todayTpe()});
-  if(error){msg('emsg',errText(error),'bad');return;}
-  const tb=$('etab').tBodies[0];tb.replaceChildren();$('esum').replaceChildren();
-  const by={};
-  for(const r of data){const p=r.picker||'(無拿貨紀錄)';by[p]=(by[p]||0)+1;
-    tb.append(el('tr',null,el('td',{text:fmt(r.caught_at)}),el('td',null,el('span',{class:'key',text:r.order_key})),el('td',{text:r.platform_order_no||'—'}),el('td',{text:r.catcher}),el('td',null,el('b',{text:p})),el('td',{text:r.picked_at?fmt(r.picked_at):'—'})));}
-  $('esum').append(el('span',{class:'chip on',text:'共 '+data.length+' 筆'}));
-  Object.entries(by).sort((a,b)=>b[1]-a[1]).forEach(([k,v])=>$('esum').append(el('span',{class:'chip',text:k+':'+v})));
-  if(!data.length)msg('emsg','這天沒有抓到拿貨錯誤');
-}
-$('ebtn').onclick=loadPerr;
 
 /* ---------- 設定 ---------- */
 const RANK_BASE=location.origin+'/rank/#';
