@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>印單</title>
+<meta name="robots" content="noindex,nofollow,noarchive">
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--tx:#f1f5f9;--mut:#94a3b8;--ok:#22c55e;--bad:#ef4444;--acc:#38bdf8;--ln:#334155}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,"Noto Sans TC","Microsoft JhengHei",sans-serif;padding:20px}
+.wrap{max-width:980px;margin:auto;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
+@media(max-width:760px){.wrap{grid-template-columns:1fr}}
+h1{font-size:22px;margin:0 0 4px;grid-column:1/-1}
+.card{background:var(--card);border-radius:14px;padding:18px}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}label:first-child{margin-top:0}
+select,input{width:100%;font-size:20px;padding:12px;border-radius:10px;border:2px solid var(--ln);background:#0b1220;color:var(--tx)}
+input:focus,select:focus{outline:none;border-color:var(--acc)}
+.row{display:flex;gap:12px}.row>*{flex:1}
+.ships{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ships button{padding:14px 4px;font-size:18px;border-radius:10px;border:2px solid var(--ln);background:#0b1220;color:var(--tx);cursor:pointer}
+.ships button.on{background:var(--acc);color:#04202e;border-color:var(--acc);font-weight:700}
+#go{width:100%;margin-top:16px;padding:16px;font-size:20px;border-radius:10px;border:0;background:var(--ok);color:#052e12;font-weight:700;cursor:pointer}
+#go:disabled{opacity:.5}
+#msg{min-height:26px;margin-top:12px;font-weight:700;font-size:17px}
+.tot{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.tot div{background:#0b1220;border-radius:10px;padding:10px;text-align:center}.tot b{display:block;font-size:22px}.tot small{color:var(--mut)}
+.tot .sum{background:var(--acc);color:#04202e}.tot .sum small{color:#04202e}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:7px 4px;border-bottom:1px solid var(--ln);text-align:left}th{color:var(--mut);font-weight:400;font-size:13px}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+button.x{background:none;border:1px solid var(--ln);color:var(--mut);border-radius:6px;padding:3px 8px;cursor:pointer}
+button.x.arm{border-color:var(--bad);color:var(--bad)}
+#gate{position:fixed;inset:0;background:var(--bg);display:none;padding:40px 16px;z-index:9}#gate .card{max-width:380px;margin:auto}
+#gbtn{width:100%;margin-top:12px;padding:14px;font-size:18px;border-radius:10px;border:0;background:var(--acc);color:#04202e;font-weight:700}
+</style></head><body>
+<div id="gate"><div class="card"><h1>🖨️ 印單</h1><label>進入密碼</label><input id="gpw" type="password" autocomplete="off"><div id="gmsg" style="color:var(--bad);min-height:22px;margin-top:8px"></div><button id="gbtn">進入</button></div></div>
+<div class="wrap">
+<h1>🖨️ 印單數量輸入</h1>
+<div class="card">
+  <div class="row"><div><label>印單人</label><select id="emp"></select></div><div id="pinbox"><label>PIN</label><input id="pin" type="password" autocomplete="off" inputmode="numeric"></div></div>
+  <label>出貨類型</label><div class="ships" id="ships"></div>
+  <label>數量(張)</label><input id="qty" type="number" min="1" max="20000" placeholder="輸入數量後按 Enter">
+  <button id="go">送出</button><div id="msg"></div>
+</div>
+<div class="card">
+  <label style="margin-top:0">今日累計(張)</label>
+  <div class="tot" id="tot"></div>
+  <label>今日最近輸入(輸錯可刪除自己的紀錄)</label>
+  <table><thead><tr><th>時間</th><th>人員</th><th>類型</th><th class="n">數量</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+</div>
+</div>
+<script>
+const URL_='https://aysqixafbevuslimnbkc.supabase.co';
+const KEY='sb_publishable__vC0NiiQFsXdvX0E_ykeYQ_MUMgmlLU';
+const SHIPS=['蝦皮','四大','新竹','黑貓','官網四大','嘉里大榮','補寄'];
+const $=id=>document.getElementById(id);
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let PW=ls.get('pw',''),emps=[],ship=ls.get('pship','蝦皮'),rowsData=[];
+async function rpc(fn,body){
+  const r=await fetch(URL_+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(Object.assign({},body,{p_key:PW}))});
+  if(r.status===401||r.status===403){const e=new Error('denied');e.denied=true;throw e;}
+  if(!r.ok)throw new Error('http '+r.status);return r.json();
+}
+function say(t,c){const m=$('msg');m.textContent=t;m.style.color=c==='ok'?'var(--ok)':'var(--bad)';}
+function showGate(t){$('gate').style.display='block';$('gmsg').textContent=t||'';setTimeout(()=>$('gpw').focus(),50);}
+function curEmp(){return emps.find(e=>e.id==$('emp').value);}
+function updPin(){const e=curEmp();$('pinbox').style.display=e&&e.needs_pin?'':'none';}
+function renderShips(){$('ships').innerHTML='';SHIPS.forEach(n=>{const b=document.createElement('button');b.textContent=n;b.className=n===ship?'on':'';b.onclick=()=>{ship=n;ls.set('pship',n);renderShips();$('qty').focus();};$('ships').append(b);});}
+async function loadEmps(){
+  try{emps=await rpc('list_employees',{p_job:'print'});}catch(e){if(e.denied){PW='';ls.set('pw','');showGate();}else say('連線失敗,請確認網路','bad');return;}
+  const prev=ls.get('pemp','');
+  $('emp').innerHTML='<option value="">— 選擇印單人 —</option>'+emps.map(e=>`<option value="${+e.id}">${String(e.name).replace(/[<>&"]/g,'')}</option>`).join('');
+  if(emps.length===1)$('emp').value=emps[0].id;else $('emp').value=emps.some(e=>e.id==prev)?prev:'';
+  updPin();
+}
+async function loadToday(){
+  try{const d=await rpc('print_today',{});
+    const t=d.totals||{};let sum=0;$('tot').innerHTML='';
+    SHIPS.forEach(n=>{const v=t[n]||0;sum+=v;const x=document.createElement('div');x.innerHTML='<small></small><b></b>';x.children[0].textContent=n;x.children[1].textContent=v;$('tot').append(x);});
+    const s=document.createElement('div');s.className='sum';s.innerHTML='<small>合計</small><b></b>';s.children[1].textContent=sum;$('tot').append(s);
+    rowsData=d.rows||[];const tb=$('rows');tb.innerHTML='';
+    rowsData.forEach(r=>{const tr=document.createElement('tr');
+      [r.t,r.name,r.ship].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td);});
+      const q=document.createElement('td');q.className='n';q.textContent=r.qty;tr.append(q);
+      const a=document.createElement('td');const b=document.createElement('button');b.className='x';b.textContent='刪除';
+      b.onclick=()=>undo(r,b);a.append(b);tr.append(a);tb.append(tr);});
+  }catch(e){if(e.denied)showGate('密碼錯誤或已更換');}
+}
+async function undo(r,b){
+  if(b.dataset.arm!=='1'){b.dataset.arm='1';b.classList.add('arm');b.textContent='確定?';setTimeout(()=>{b.dataset.arm='';b.classList.remove('arm');b.textContent='刪除';},4000);return;}
+  const e=curEmp();if(!e){say('請先選印單人(要用本人刪除)','bad');return;}
+  try{const x=await rpc('print_undo',{p_employee:+e.id,p_pin:$('pin').value||null,p_id:r.id});
+    if(x.ok){say('已刪除','ok');loadToday();}else say(x.msg||'失敗','bad');}catch(err){say('連線失敗','bad');}
+}
+async function submit(){
+  const e=curEmp();if(!e){say('請先選印單人','bad');return;}
+  const q=parseInt($('qty').value,10);
+  if(!(q>=1&&q<=20000)){say('請輸入數量(1 以上的整數)','bad');$('qty').focus();return;}
+  const pin=$('pin').value;if(e.needs_pin&&!pin){say('請輸入 PIN','bad');$('pin').focus();return;}
+  $('go').disabled=true;
+  try{const r=await rpc('submit_print',{p_employee:+e.id,p_pin:pin||null,p_ship:ship,p_qty:q});
+    if(r.ok){say('✔ 已記錄 '+ship+' '+q+' 張(今日 '+ship+' 累計 '+r.ship_total+')','ok');ls.set('pemp',$('emp').value);$('qty').value='';$('qty').focus();loadToday();}
+    else say(r.msg||'失敗','bad');
+  }catch(err){if(err.denied)showGate('密碼錯誤或已更換');else say('連線失敗,這筆沒有送出,請再按一次','bad');}
+  $('go').disabled=false;
+}
+$('go').onclick=submit;
+$('qty').addEventListener('keydown',ev=>{if(ev.key==='Enter')submit();});
+$('pin').addEventListener('keydown',ev=>{if(ev.key==='Enter')$('qty').focus();});
+$('emp').addEventListener('change',()=>{updPin();$('pin').value='';$('qty').focus();});
+async function tryPw(){const v=$('gpw').value;if(!v)return;PW=v;try{await rpc('list_machines',{});ls.set('pw',v);$('gate').style.display='none';$('gpw').value='';loadEmps();loadToday();}catch(e){PW='';$('gmsg').textContent=e.denied?'密碼不對':'連線失敗';}}
+$('gbtn').onclick=tryPw;$('gpw').addEventListener('keydown',ev=>{if(ev.key==='Enter')tryPw();});
+renderShips();if(!PW)showGate();else{loadEmps();loadToday();}
+setInterval(()=>{if(PW&&$('gate').style.display!=='block')loadToday();},60000);
+</script></body></html>
