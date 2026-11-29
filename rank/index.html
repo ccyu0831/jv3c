@@ -114,18 +114,6 @@ body::after{content:"";position:fixed;inset:0;background:repeating-linear-gradie
 .anim-in{opacity:0;transform:translateY(12px);animation:fadeUp .7s cubic-bezier(.2,.8,.2,1) forwards}
 @keyframes fadeUp{to{opacity:1;transform:translateY(0)}}
 body.mode-monthly .channels-strip,body.mode-monthly .order-status{display:none}
-body.mode-history .channels-strip,body.mode-history .order-status,body.mode-history .podium-trio{display:none}
-body.mode-history #history{display:block!important}
-.hm{background:var(--card,#141b2d);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:16px 16px 12px;margin-top:16px}
-.hm h3{margin:0 0 12px;font-family:"Russo One","Noto Sans TC",sans-serif;font-size:20px;letter-spacing:.08em;color:var(--accent)}
-.hm .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.hm .col h4{margin:0 0 6px;font-size:14px;color:var(--muted);letter-spacing:.1em}
-.hm .r{display:flex;align-items:baseline;gap:8px;padding:6px 2px;border-bottom:1px solid rgba(255,255,255,.07);font-size:15px}
-.hm .r .n{width:20px;color:var(--muted);flex:none}.hm .r .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hm .r .o{font-weight:700;font-size:18px}.hm .r .sc{color:var(--muted);font-size:12px;width:62px;text-align:right}
-.hm .r.first .nm{color:var(--accent);font-weight:700}
-.hm .empty{color:var(--muted);padding:8px 0}
-@media (max-width:768px){.hm .cols{grid-template-columns:1fr}}
 .loading-overlay{position:fixed;inset:0;background:rgba(6,8,15,.85);backdrop-filter:blur(8px);display:grid;place-items:center;z-index:999;transition:opacity .4s}
 .loading-overlay.hidden{opacity:0;pointer-events:none}
 .loading-spinner{width:60px;height:60px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 18px}
@@ -154,7 +142,7 @@ body.mode-history #history{display:block!important}
   <div id="error-banner" class="error-banner"><b>連線失敗</b> · <span id="error-detail">—</span></div>
   <div class="anim-in" style="animation-delay:.05s">
     <div class="switcher"><div class="switch-indicator" id="switch-indicator"></div>
-      <button class="switch-btn active" data-mode="daily">當日戰報</button><button class="switch-btn" data-mode="monthly">當月累計</button><button class="switch-btn" data-mode="history">歷年排行</button></div>
+      <button class="switch-btn active" data-mode="daily">當日戰報</button><button class="switch-btn" data-mode="monthly">當月累計</button></div>
   </div>
   <div class="channels-strip anim-in" id="header-channels" style="animation-delay:.1s"></div>
   <div class="order-status anim-in" style="animation-delay:.15s">
@@ -163,7 +151,6 @@ body.mode-history #history{display:block!important}
     <div class="os-card os-stage os-check"><div class="os-row"><span class="os-tag">已檢貨</span><span class="os-val" id="os-check">0</span><span class="remain-tag">剩</span><span class="remain-val" id="os-check-remain">0</span></div></div>
     <div class="os-card os-stage os-pack"><div class="os-row"><span class="os-tag">已包貨</span><span class="os-val" id="os-pack">0</span><span class="remain-tag">剩</span><span class="remain-val" id="os-pack-remain">0</span></div></div>
   </div>
-  <section id="history" style="display:none"></section>
   <section class="podium-trio anim-in" style="animation-delay:.35s">
     <div class="division pick"><div class="division-header"><span class="division-icon">PICK</span><h2>拿貨王</h2><span class="total"><span id="div-pick-total">0</span><span class="unit">單</span></span></div><div class="podium-stack" id="podium-pick"></div><div class="division-rest" id="rest-pick"></div></div>
     <div class="division check"><div class="division-header"><span class="division-icon">CHECK</span><h2>檢貨王</h2><span class="total"><span id="div-check-total">0</span><span class="unit">單</span></span></div><div class="podium-stack" id="podium-check"></div><div class="division-rest" id="rest-check"></div></div>
@@ -259,36 +246,10 @@ function division(job,rows,sd,sm,found){
     row.appendChild(mk('div','rest-score',fmt(p.orders))); rest.appendChild(row);});
 }
 
-let histData=null;
-async function loadHistory(){
-  const h=$('#history');if(!histData)h.textContent='載入中…';
-  try{
-    let fn='rank_history',body={p_key:KEYV||getPw(),p_months:6};
-    const r=await fetch(URL_+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
-    if(!r.ok)throw new Error('HTTP '+r.status);
-    histData=await r.json();renderHistory();
-  }catch(e){h.textContent='歷年資料載入失敗,請稍後再試('+e.message+')';}
-}
-function renderHistory(){
-  const h=$('#history');h.textContent='';
-  const JN=[['pick','拿貨王'],['check','檢貨王'],['pack','包貨王']];
-  histData.forEach(m=>{
-    const [y,mo]=m.month.split('-');const card=mk('div','hm');card.appendChild(mk('h3',null,y+' 年 '+parseInt(mo,10)+' 月'));
-    if(!m.people.length){card.appendChild(mk('div','empty','這個月尚無資料'));h.appendChild(card);return;}
-    const cols=mk('div','cols');
-    JN.forEach(([j,label])=>{
-      const col=mk('div','col');col.appendChild(mk('h4',null,label));
-      const rows=m.people.filter(p=>p.job===j&&p.orders>0).sort((a,b)=>b.orders-a.orders).slice(0,5);
-      if(!rows.length)col.appendChild(mk('div','empty','—'));
-      rows.forEach((p,i)=>{const r=mk('div','r'+(i===0?' first':''));r.appendChild(mk('span','n',String(i+1)));r.appendChild(mk('span','nm',p.name));r.appendChild(mk('span','o',fmt(p.orders)));r.appendChild(mk('span','sc',fmt(Math.round(p.score))+' 分'));col.appendChild(r);});
-      cols.appendChild(col);});
-    card.appendChild(cols);h.appendChild(card);});
-  const note=mk('div','empty','顯示本月以前 6 個月,每項前 5 名;大數字是單數,右側是分數。');note.style.marginTop='10px';h.appendChild(note);
-}
 const btns=document.querySelectorAll('.switch-btn');
 function setIndicator(b){const i=$('#switch-indicator');i.style.left=b.offsetLeft+'px';i.style.width=b.offsetWidth+'px';}
 btns.forEach(b=>b.addEventListener('click',()=>{btns.forEach(x=>x.classList.remove('active'));b.classList.add('active');setIndicator(b);
-  mode=b.dataset.mode;document.body.classList.toggle('mode-monthly',mode==='monthly');document.body.classList.toggle('mode-history',mode==='history');if(mode==='history')loadHistory();else if(data)render();}));
+  mode=b.dataset.mode;document.body.classList.toggle('mode-monthly',mode==='monthly');if(data)render();}));
 window.addEventListener('resize',()=>setIndicator(document.querySelector('.switch-btn.active')));
 if(document.fonts)document.fonts.ready.then(()=>setIndicator(document.querySelector('.switch-btn.active')));
 setIndicator(btns[0]);
