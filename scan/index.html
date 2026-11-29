@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>掃碼</title>
+<link rel="manifest" href="manifest.json">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--tx:#f1f5f9;--mut:#94a3b8;--ok:#22c55e;--bad:#ef4444;--warn:#f59e0b;--acc:#38bdf8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,"Noto Sans TC",sans-serif;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+.wrap{max-width:560px;margin:auto}h1{font-size:18px;margin:4px 0 12px}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+select,input{width:100%;font-size:18px;padding:12px;border-radius:10px;border:2px solid #334155;background:#0b1220;color:var(--tx)}
+input:focus,select:focus{outline:none;border-color:var(--acc)}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.jobs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.jobs button{padding:14px 4px;font-size:17px;border-radius:10px;border:2px solid #334155;background:#0b1220;color:var(--tx)}
+.jobs button.on{background:var(--acc);color:#04202e;border-color:var(--acc);font-weight:700}
+#scan{font-size:24px;text-align:center;letter-spacing:1px}
+#status{min-height:64px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;text-align:center;padding:8px;background:#0b1220;color:var(--mut)}
+#status.ok{background:var(--ok);color:#052e12}#status.bad{background:var(--bad);color:#fff}#status.warn{background:var(--warn);color:#2a1700}
+.meta{display:flex;justify-content:space-between;color:var(--mut);font-size:13px;margin-top:8px}
+ul{list-style:none;margin:0;padding:0}li{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #334155;font-size:15px}
+li span:last-child{color:var(--mut)}li.q span:last-child{color:var(--warn)}
+button.link{background:none;border:0;color:var(--acc);font-size:14px;padding:6px}
+</style></head><body><div id="gate" style="display:none;position:fixed;inset:0;z-index:50;background:var(--bg);padding:24px 16px"><div class="wrap">
+<h1>📦 掃碼</h1><div class="card"><label>進入密碼</label><input id="gpw" type="password" autocomplete="off" placeholder="請輸入密碼">
+<div id="gmsg" style="margin-top:10px;color:var(--bad);min-height:20px"></div>
+<button id="gbtn" style="margin-top:6px;width:100%;padding:14px;font-size:18px;border-radius:10px;border:0;background:var(--acc);color:#04202e;font-weight:700">進入</button></div></div></div>
+<div class="wrap">
+<h1>📦 掃碼 <span id="cnt" style="float:right;font-weight:400;color:var(--mut);font-size:14px"></span></h1>
+<div class="card" id="login">
+  <div class="row"><div><label>員工</label><select id="emp"></select></div>
+  <div id="pinbox"><label>PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="off"></div></div>
+  <div style="margin-top:10px"><label>機台</label><select id="machine"></select></div>
+</div>
+<div class="card"><div class="jobs" id="jobs">
+  <button data-j="pick">拿貨</button><button data-j="check">檢貨</button><button data-j="pack">包貨</button><button data-j="catch">抓錯</button></div></div>
+<div class="card">
+  <input id="scan" inputmode="none" autocomplete="off" autocapitalize="off" placeholder="掃描訂單條碼" autofocus>
+  <div id="status" style="margin-top:10px">請選員工與工作,再掃碼</div>
+  <div class="meta"><span id="pending"></span><button class="link" id="kb">切換手動鍵盤</button></div>
+</div>
+<div class="card"><label>最近掃描</label><ul id="recent"></ul></div>
+</div>
+<script>
+const URL_='https://aysqixafbevuslimnbkc.supabase.co';
+const KEY='sb_publishable__vC0NiiQFsXdvX0E_ykeYQ_MUMgmlLU';
+const JN={pick:'拿貨',check:'檢貨',pack:'包貨',catch:'抓錯'};
+const $=id=>document.getElementById(id);
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let machines=ls.get('machines',[]),emps=[],job=ls.get('job','pick'),queue=ls.get('queue',[]),recent=[],today=ls.get('today',{d:'',n:0}),busy=false;
+
+let PW=ls.get('pw','');
+function showGate(msg){$('gate').style.display='block';$('gmsg').textContent=msg||'';setTimeout(()=>$('gpw').focus(),50);}
+async function rpc(fn,body){
+  const r=await fetch(URL_+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(Object.assign({},body,{p_key:PW}))});
+  if(r.status===401||r.status===403){const e=new Error('denied');e.denied=true;throw e;}
+  if(!r.ok)throw new Error('http '+r.status);return r.json();
+}
+function say(t,c){const s=$('status');s.textContent=t;s.className=c||'';}
+function tone(f,d,t0,type){const a=beep.ctx||(beep.ctx=new (window.AudioContext||window.webkitAudioContext)()),o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.value=f;o.connect(g);g.connect(a.destination);g.gain.value=.2;o.start(a.currentTime+t0);o.stop(a.currentTime+t0+d);}
+function beep(kind){try{if(kind===true)kind='ok';if(kind===false)kind='bad';
+ if(kind==='ok')tone(880,.08,0);
+ else if(kind==='dup'){tone(520,.12,0);tone(520,.12,.2);}
+ else{tone(180,.18,0,'sawtooth');tone(140,.35,.22,'sawtooth');}}catch(e){}}
+function renderJobs(){document.querySelectorAll('#jobs button').forEach(b=>b.classList.toggle('on',b.dataset.j===job));}
+function renderRecent(){$('recent').innerHTML='';recent.slice(0,8).forEach(r=>{const li=document.createElement('li');if(r.q)li.className='q';
+  const a=document.createElement('span');a.textContent=JN[r.job]+' '+r.order;const b=document.createElement('span');b.textContent=r.x?r.x:(r.q?'待上傳':r.time);if(r.x)li.style.color=r.x==='重複'?'var(--warn)':'var(--bad)';li.append(a,b);$('recent').append(li);});
+  $('pending').textContent=queue.length?('待上傳 '+queue.length+' 筆'):'';
+  const d=new Date().toDateString();if(today.d!==d)today={d,n:0};$('cnt').textContent='今日 '+today.n+' 筆';}
+function renderMachines(){
+  const cur=$('machine').value||ls.get('machine:'+job,'');
+  const list=machines.filter(m=>m.job===job);
+  $('machine').innerHTML='<option value="">— 選擇機台 —</option>'+list.map(m=>`<option>${String(m.name).replace(/[<>&"]/g,'')}</option>`).join('');
+  $('machine').value=ls.get('machine:'+job,'');
+}
+async function loadMachines(){try{machines=await rpc('list_machines',{});ls.set('machines',machines);}catch(e){if(e.denied){showGate();}}renderMachines();}
+function checkBarcode(raw){
+  let d=String(raw).trim();
+  if(!/^\d+$/.test(d))return '條碼錯誤:含有非數字字元';
+  d=d.replace(/^0+/,'');
+  if(d.length!==14)return '條碼錯誤:長度不對(應為 14 碼,收到 '+d.length+' 碼)';
+  const n=Number(d);if(n<27000010000000||n>52000020000000)return '條碼錯誤:不是有效的訂單編號範圍';
+  return '';
+}
+function curEmp(){return emps.find(e=>e.id==$('emp').value);}
+function updPin(){const e=curEmp();$('pinbox').style.display=e&&e.needs_pin?'':'none';}
+
+async function loadEmps(){
+  const prev=$('emp').value||ls.get('emp:'+job,'');
+  try{emps=await rpc('list_employees',{p_job:job});ls.set('emps:'+job,emps);}catch(e){if(e.denied){PW='';ls.set('pw','');showGate(PW?'':'請輸入密碼');emps=[];}else{emps=ls.get('emps:'+job,[]);say('離線中,使用上次的員工名單','warn');}}
+  $('emp').innerHTML='<option value="">— 選擇員工 —</option>'+emps.map(e=>`<option value="${+e.id}">${String(e.name).replace(/[<>&"]/g,'')}</option>`).join('');
+  $('emp').value=emps.some(e=>e.id==prev)?prev:'';$('pin').value='';updPin();
+}
+async function send(item){
+  const e=emps.find(x=>x.id==item.emp);
+  return rpc('submit_scan',{p_employee:item.emp,p_pin:item.pin||null,p_job:item.job,p_order:item.order,p_machine:item.machine||null,p_at:item.at||null});
+}
+async function flush(){
+  if(busy||!queue.length)return;busy=true;
+  while(queue.length){
+    try{const r=await send(queue[0]);if(!r.ok&&r.code==='dup'){say('補傳的 '+queue[0].order.slice(-8)+' 為重複,已略過','warn');beep('dup');}
+      else if(!r.ok&&r.code==='bad_barcode'){say('補傳的 '+queue[0].order.slice(-8)+' 條碼錯誤,已略過','bad');beep('bad');}
+      if(!r.ok&&r.code==='bad_pin'){say('待上傳資料 PIN 錯誤,請重新輸入 PIN','bad');break;}
+      const done=queue.shift();ls.set('queue',queue);recent.forEach(x=>{if(x.q&&x.order===done.order.slice(-8))x.q=false});
+    }catch(e){if(e.denied){showGate('密碼錯誤或已更換,請重新輸入');}break;}
+  }
+  busy=false;renderRecent();
+}
+async function submit(raw){
+  const order=raw.trim();if(!order)return;
+  const e=curEmp();
+  if(!e){say('請先選員工','bad');beep(false);return;}
+  if(!$('machine').value){say('請先選機台','bad');beep(false);return;}
+  const bad=checkBarcode(order);
+  if(bad){say(bad,'bad');beep('bad');recent.unshift({job,order:order.slice(-8),time:new Date().toTimeString().slice(0,8),x:'條碼錯誤'});renderRecent();return;}
+  const item={emp:+e.id,pin:$('pin').value,job,order,machine:$('machine').value.trim()};
+  if(e.needs_pin&&!item.pin){say('請輸入 PIN','bad');beep(false);$('pin').focus();return;}
+  ls.set('emp:'+job,$('emp').value);ls.set('machine:'+job,$('machine').value);
+  const time=new Date().toTimeString().slice(0,8);
+  try{
+    const r=await send(item);
+    if(r.ok){say(r.replaced?'✔ 已覆蓋 '+r.order.slice(-8)+'(原:'+r.prev+')':'✔ '+JN[job]+' '+r.order.slice(-8),r.replaced?'warn':'ok');beep('ok');
+      today.n++;ls.set('today',today);recent.unshift({job,order:r.order.slice(-8),time});}
+    else if(r.code==='dup'){say(r.msg,'warn');beep('dup');recent.unshift({job,order:order.slice(-8),time,x:'重複'});}
+    else{say(r.msg||'失敗','bad');beep('bad');recent.unshift({job,order:order.slice(-8),time,x:'失敗'});}
+  }catch(err){
+    if(err.denied){showGate('密碼錯誤或已更換,請重新輸入');say('需要重新輸入密碼','bad');beep('bad');return;}
+    item.at=new Date().toISOString();queue.push(item);ls.set('queue',queue);say('離線,已暫存 '+queue.length+' 筆','warn');beep(true);
+    recent.unshift({job,order:order.slice(-8),time,q:true});
+  }
+  renderRecent();
+}
+$('scan').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();const v=$('scan').value;$('scan').value='';submit(v);}});
+$('jobs').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;job=b.dataset.j;ls.set('job',job);renderJobs();renderMachines();loadEmps();$('scan').focus();});
+$('emp').addEventListener('change',()=>{updPin();$('pin').value='';ls.set('emp:'+job,$('emp').value);$('scan').focus();});
+$('pin').addEventListener('keydown',ev=>{if(ev.key==='Enter')$('scan').focus();});
+let kbOn=false;$('kb').onclick=()=>{kbOn=!kbOn;$('scan').inputMode=kbOn?'numeric':'none';$('scan').blur();$('scan').focus();};
+// 掃碼槍需要輸入框一直有焦點(選單與 PIN 除外)
+document.addEventListener('click',ev=>{if(!ev.target.closest('select,#pin,#kb'))$('scan').focus();});
+$('machine').addEventListener('change',()=>{ls.set('machine:'+job,$('machine').value);$('scan').focus();});
+async function tryPw(){const v=$('gpw').value;if(!v)return;PW=v;try{await rpc('list_machines',{});ls.set('pw',v);$('gate').style.display='none';$('gpw').value='';loadEmps();loadMachines();flush();$('scan').focus();}catch(e){PW='';$('gmsg').textContent=e.denied?'密碼不對':'連線失敗,請確認網路';}}
+$('gbtn').onclick=tryPw;$('gpw').addEventListener('keydown',ev=>{if(ev.key==='Enter')tryPw();});
+if(!PW)showGate();
+renderJobs();renderMachines();renderRecent();if(PW){loadEmps();loadMachines();}setInterval(flush,15000);window.addEventListener('online',flush);flush();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{});}
+</script></body></html>
