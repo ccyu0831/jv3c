@@ -55,7 +55,7 @@ const ls={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.pa
 let machines=ls.get('machines',[]),emps=[],job=ls.get('job','pick'),queue=ls.get('queue',[]),recent=[],today=ls.get('today',{d:'',n:0}),busy=false;
 
 let PW=ls.get('pw','');
-function showGate(msg){$('gate').style.display='block';$('gmsg').textContent=msg||'';setTimeout(()=>$('gpw').focus(),50);}
+function showGate(msg){$('scan').blur();$('gate').style.display='block';$('gmsg').textContent=msg||'';setTimeout(()=>$('gpw').focus(),50);}
 async function rpc(fn,body){
   const r=await fetch(URL_+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(Object.assign({},body,{p_key:PW}))});
   if(r.status===401||r.status===403){const e=new Error('denied');e.denied=true;throw e;}
@@ -141,7 +141,7 @@ $('emp').addEventListener('change',()=>{updPin();$('pin').value='';ls.set('emp:'
 $('pin').addEventListener('keydown',ev=>{if(ev.key==='Enter')$('scan').focus();});
 let kbOn=false;$('kb').onclick=()=>{kbOn=!kbOn;$('scan').inputMode=kbOn?'numeric':'none';$('scan').blur();$('scan').focus();};
 // 掃碼槍需要輸入框一直有焦點(選單與 PIN 除外)
-document.addEventListener('click',ev=>{if(!ev.target.closest('select,#pin,#kb'))$('scan').focus();});
+document.addEventListener('click',ev=>{if($('gate').style.display==='block')return;if(!ev.target.closest('select,#pin,#kb,#gate'))$('scan').focus();});
 $('machine').addEventListener('change',()=>{ls.set('machine:'+job,$('machine').value);$('scan').focus();});
 async function tryPw(){const v=$('gpw').value;if(!v)return;PW=v;try{await rpc('list_machines',{});ls.set('pw',v);$('gate').style.display='none';$('gpw').value='';loadEmps();loadMachines();flush();$('scan').focus();}catch(e){PW='';$('gmsg').textContent=e.denied?'密碼不對':'連線失敗,請確認網路';}}
 $('gbtn').onclick=tryPw;$('gpw').addEventListener('keydown',ev=>{if(ev.key==='Enter')tryPw();});
