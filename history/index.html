@@ -25,6 +25,19 @@ tr.top1 td.nm{color:var(--gold);font-weight:700}
 td.tot{font-weight:700;font-size:17px}
 tfoot td{font-weight:700;border-top:2px solid var(--ln);border-bottom:0}
 .sub{color:var(--mut);font-size:13px;margin-top:10px}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes shine{0%{background-position:-200% 0}100%{background-position:200% 0}}
+@keyframes pop{0%{transform:scale(.8);opacity:0}60%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+h1{animation:rise .5s ease both}
+.months button{transition:transform .15s,border-color .2s}.months button:hover{transform:translateY(-2px);border-color:var(--acc)}
+.months button.on{animation:pop .35s ease}
+tbody tr{animation:rise .45s ease both;transition:background .2s}tbody tr:hover{background:rgba(56,189,248,.08)}
+tr.top1 td{background-image:linear-gradient(100deg,transparent 30%,rgba(251,191,36,.16) 50%,transparent 70%);background-size:200% 100%;animation:shine 3.5s linear infinite}
+tr.top1 td.nm::before{content:"👑 ";display:inline-block;animation:pop .6s ease both .4s}
+tr.top1 td.tot{text-shadow:0 0 12px rgba(251,191,36,.6)}
+tbody tr.r2 td.nm::before{content:"🥈 "}tbody tr.r3 td.nm::before{content:"🥉 "}
+tfoot tr{animation:rise .5s ease both .5s}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .empty{padding:26px;text-align:center;color:var(--mut)}
 #gate{position:fixed;inset:0;background:var(--bg);display:none;padding:40px 16px;z-index:9}#gate .card{max-width:360px;margin:auto}
 #gate input{width:100%;font-size:18px;padding:12px;border-radius:10px;border:2px solid var(--ln);background:#0b1220;color:var(--tx)}
@@ -58,11 +71,21 @@ function monthList(){const n=new Date(new Date().toLocaleString('en-US',{timeZon
 function renderMonths(){const ms=monthList();$('months').innerHTML='';
   ms.forEach((m,i)=>{const b=document.createElement('button');const [y,mo]=m.split('-');b.textContent=(i===0?'本月 ':'')+parseInt(mo,10)+' 月'+(i===0?'':'');b.title=y+'年'+parseInt(mo,10)+'月';b.className=m===cur?'on':'';b.onclick=()=>pick(m);$('months').append(b);});}
 function cell(tr,t,cls){const td=document.createElement('td');td.textContent=t;if(cls)td.className=cls;tr.append(td);}
+function countUp(){
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  document.querySelectorAll('#rows td,#foot td').forEach(td=>{
+    const raw=td.textContent.replace(/,/g,'');if(!/^\d+(\.\d)?$/.test(raw))return;
+    const end=parseFloat(raw),dec=raw.includes('.')?1:0,t0=performance.now(),dur=700;
+    (function step(t){const k=Math.min((t-t0)/dur,1),e=1-Math.pow(1-k,3),v=end*e;
+      td.textContent=v.toLocaleString('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec});
+      if(k<1)requestAnimationFrame(step);else td.textContent=end.toLocaleString('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec});})(t0);
+  });
+}
 function render(d){
   const tb=$('rows'),ft=$('foot');tb.innerHTML='';ft.innerHTML='';
   const rows=d.rows||[];$('empty').style.display=rows.length?'none':'block';if(!rows.length)$('empty').textContent='這個月尚無資料';
   let T={po:0,ps:0,co:0,cs:0,ko:0,ks:0,ca:0,cc:0,t:0,o:0};
-  rows.forEach((r,i)=>{const tr=document.createElement('tr');if(i===0)tr.className='top1';
+  rows.forEach((r,i)=>{const tr=document.createElement('tr');tr.className=i===0?'top1':(i===1?'r2':(i===2?'r3':''));tr.style.animationDelay=(i*45)+'ms';
     cell(tr,i+1,'rk');cell(tr,r.name,'l nm');
     cell(tr,r.pick_od?fmt(r.pick_od):'—','gl');cell(tr,r.pick_od?f1(r.pick_sc):'—','gr');
     cell(tr,r.chk_od?fmt(r.chk_od):'—','gl');cell(tr,r.chk_od?f1(r.chk_sc):'—','gr');
@@ -71,6 +94,7 @@ function render(d){
     cell(tr,f1(r.total),'tot');tb.append(tr);
     T.po+=r.pick_od;T.ps+=r.pick_sc;T.co+=r.chk_od;T.cs+=r.chk_sc;T.ko+=r.pack_od;T.ks+=r.pack_sc;T.ca+=r.catch_od;T.cc+=r.catch_sc;T.t+=r.total;T.o+=r.orders;});
   if(rows.length){const tr=document.createElement('tr');cell(tr,'');cell(tr,'合計','l');cell(tr,fmt(T.po),'gl');cell(tr,f1(T.ps),'gr');cell(tr,fmt(T.co),'gl');cell(tr,f1(T.cs),'gr');cell(tr,fmt(T.ko),'gl');cell(tr,f1(T.ks),'gr');cell(tr,fmt(T.ca),'gl');cell(tr,f1(T.cc),'gr');cell(tr,f1(T.t));ft.append(tr);}
+  countUp();
 }
 async function pick(m){
   cur=m;renderMonths();
