@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>歷年排行</title>
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--tx:#f1f5f9;--mut:#94a3b8;--acc:#38bdf8;--ln:#334155;--gold:#fbbf24;--bad:#f87171}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,"Noto Sans TC","Microsoft JhengHei",sans-serif;padding:16px}
+.wrap{max-width:1100px;margin:auto}
+button{font:inherit;cursor:pointer}
+.nav{display:flex;gap:16px;margin-bottom:6px}.nav button{background:none;border:0;color:var(--acc);padding:6px 0;font-size:15px}
+h1{font-size:22px;margin:6px 0 12px}
+.months{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.months button{padding:9px 16px;border-radius:999px;border:1px solid var(--ln);background:var(--card);color:var(--tx);font-size:15px}
+.months button.on{background:var(--acc);border-color:var(--acc);color:#04202e;font-weight:700}
+.card{background:var(--card);border-radius:14px;padding:14px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:860px}
+th,td{padding:10px 9px;border-bottom:1px solid var(--ln);text-align:right;white-space:nowrap}
+th{color:var(--mut);font-weight:400;font-size:13px;position:sticky;top:0;background:var(--card)}
+th.g{text-align:center;border-bottom:0;color:var(--tx);font-weight:700}
+td.l,th.l{text-align:left}td.rk{text-align:center;color:var(--mut);width:46px}
+tr.top1 td.nm{color:var(--gold);font-weight:700}
+td.tot{font-weight:700;font-size:17px}td.avg{color:var(--acc);font-weight:700}
+tfoot td{font-weight:700;border-top:2px solid var(--ln);border-bottom:0}
+.sub{color:var(--mut);font-size:13px;margin-top:10px}
+.empty{padding:26px;text-align:center;color:var(--mut)}
+#gate{position:fixed;inset:0;background:var(--bg);display:none;padding:40px 16px;z-index:9}#gate .card{max-width:360px;margin:auto}
+#gate input{width:100%;font-size:18px;padding:12px;border-radius:10px;border:2px solid var(--ln);background:#0b1220;color:var(--tx)}
+#gbtn{width:100%;margin-top:12px;padding:13px;font-size:17px;border:0;border-radius:10px;background:var(--acc);color:#04202e;font-weight:700}
+</style></head><body>
+<div id="gate"><div class="card"><button class="link" id="gback" style="background:none;border:0;color:var(--acc);padding:0 0 8px;font-size:15px">← 回首頁</button><h1 style="margin-top:0">歷年排行</h1><input id="gpw" type="password" placeholder="進入密碼" autocomplete="off"><div id="gmsg" style="color:var(--bad);min-height:22px;margin-top:8px"></div><button id="gbtn">進入</button></div></div>
+<div class="wrap">
+  <div class="nav"><button id="back">← 回上一頁</button><button id="home">回首頁</button></div>
+  <h1>歷年排行</h1>
+  <div class="months" id="months"></div>
+  <div class="card"><div class="scroll"><table>
+    <thead>
+      <tr><th class="g" colspan="2"></th><th class="g" colspan="2">拿貨</th><th class="g" colspan="2">檢貨</th><th class="g" colspan="2">包貨</th><th class="g">抓錯</th><th class="g" colspan="2"></th></tr>
+      <tr><th>排名</th><th class="l">員工</th><th>單數</th><th>分數</th><th>單數</th><th>分數</th><th>單數</th><th>分數</th><th>發現</th><th>總分</th><th>平均分數</th></tr>
+    </thead>
+    <tbody id="rows"></tbody><tfoot id="foot"></tfoot>
+  </table></div><div id="empty" class="empty" style="display:none"></div></div>
+  <div class="sub">依總分排名。總分 = 拿貨分(已乘錯誤率加權)+ 檢貨分 + 包貨分 + 抓錯分;平均分數 = 總分 ÷ 單數(拿貨、檢貨、包貨三項單數加總)。</div>
+</div>
+<script>
+const URL_='https://aysqixafbevuslimnbkc.supabase.co';
+const KEY='sb_publishable__vC0NiiQFsXdvX0E_ykeYQ_MUMgmlLU';
+const $=id=>document.getElementById(id);
+const fmt=n=>Number(n||0).toLocaleString('en-US');
+const f1=n=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1});
+function lsGet(k){try{return JSON.parse(localStorage.getItem(k)||'""');}catch(e){try{return localStorage.getItem(k)||'';}catch(_){return '';}}}
+function credential(){const h=(location.hash||'').replace(/^#/,'');if(h)return h;return lsGet('rk')||lsGet('pw');}
+const cache={};let cur='';
+function monthList(){const n=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Taipei'}));const out=[];
+  for(let i=0;i<=6;i++){const d=new Date(n.getFullYear(),n.getMonth()-i,1);out.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'));}return out;}
+function renderMonths(){const ms=monthList();$('months').innerHTML='';
+  ms.forEach((m,i)=>{const b=document.createElement('button');const [y,mo]=m.split('-');b.textContent=(i===0?'本月 ':'')+parseInt(mo,10)+' 月'+(i===0?'':'');b.title=y+'年'+parseInt(mo,10)+'月';b.className=m===cur?'on':'';b.onclick=()=>pick(m);$('months').append(b);});}
+function cell(tr,t,cls){const td=document.createElement('td');td.textContent=t;if(cls)td.className=cls;tr.append(td);}
+function render(d){
+  const tb=$('rows'),ft=$('foot');tb.innerHTML='';ft.innerHTML='';
+  const rows=d.rows||[];$('empty').style.display=rows.length?'none':'block';if(!rows.length)$('empty').textContent='這個月尚無資料';
+  let T={po:0,ps:0,co:0,cs:0,ko:0,ks:0,ca:0,t:0,o:0};
+  rows.forEach((r,i)=>{const tr=document.createElement('tr');if(i===0)tr.className='top1';
+    cell(tr,i+1,'rk');cell(tr,r.name,'l nm');
+    cell(tr,r.pick_od?fmt(r.pick_od):'—');cell(tr,r.pick_od?f1(r.pick_sc):'—');
+    cell(tr,r.chk_od?fmt(r.chk_od):'—');cell(tr,r.chk_od?f1(r.chk_sc):'—');
+    cell(tr,r.pack_od?fmt(r.pack_od):'—');cell(tr,r.pack_od?f1(r.pack_sc):'—');
+    cell(tr,r.catch_od?fmt(r.catch_od):'—');cell(tr,f1(r.total),'tot');
+    cell(tr,r.orders?(r.total/r.orders).toFixed(3):'—','avg');tb.append(tr);
+    T.po+=r.pick_od;T.ps+=r.pick_sc;T.co+=r.chk_od;T.cs+=r.chk_sc;T.ko+=r.pack_od;T.ks+=r.pack_sc;T.ca+=r.catch_od;T.t+=r.total;T.o+=r.orders;});
+  if(rows.length){const tr=document.createElement('tr');cell(tr,'');cell(tr,'合計','l');cell(tr,fmt(T.po));cell(tr,f1(T.ps));cell(tr,fmt(T.co));cell(tr,f1(T.cs));cell(tr,fmt(T.ko));cell(tr,f1(T.ks));cell(tr,fmt(T.ca));cell(tr,f1(T.t));cell(tr,T.o?(T.t/T.o).toFixed(3):'—','avg');ft.append(tr);}
+}
+async function pick(m){
+  cur=m;renderMonths();
+  if(cache[m]){render(cache[m]);return;}
+  $('rows').innerHTML='';$('foot').innerHTML='';$('empty').style.display='block';$('empty').textContent='載入中…';
+  try{const r=await fetch(URL_+'/rest/v1/rpc/history_month',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify({p_month:m,p_key:credential()})});
+    if(!r.ok){const t=await r.text();if(/forbidden/.test(t)||r.status===401||r.status===403){try{localStorage.removeItem('pw');}catch(e){}showGate('密碼不對或已更換');return;}throw new Error('HTTP '+r.status);}
+    const d=await r.json();cache[m]=d;if(cur===m)render(d);
+  }catch(e){$('empty').textContent='載入失敗,請稍後再試('+e.message+')';}
+}
+function showGate(t){$('gate').style.display='block';$('gmsg').textContent=t||'';setTimeout(()=>$('gpw').focus(),50);}
+function tryPw(){const v=$('gpw').value;if(!v)return;try{localStorage.setItem('pw',JSON.stringify(v));}catch(e){}$('gate').style.display='none';$('gpw').value='';pick(cur);}
+$('gbtn').onclick=tryPw;$('gpw').addEventListener('keydown',e=>{if(e.key==='Enter')tryPw();});
+$('home').onclick=$('gback').onclick=()=>{location.href='../';};
+$('back').onclick=()=>{if(document.referrer&&new URL(document.referrer).origin===location.origin&&history.length>1)history.back();else location.href='../';};
+(function(){const ms=monthList();cur=ms[1];renderMonths();if(!credential())showGate();else pick(cur);})();
+</script></body></html>
