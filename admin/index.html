@@ -107,6 +107,14 @@ tr.off td{opacity:.5}
       <div class="row"><div style="width:140px"><input id="dup" type="number" min="0" max="1440"></div><button id="dupBtn" class="pri">儲存</button></div>
       <div id="dmsg" class="msg"></div>
     </div>
+    <div class="card" style="max-width:720px;margin-top:14px">
+      <h3 style="margin:0 0 10px;font-size:16px">排行榜螢幕連結</h3>
+      <label class="l" for="rlink">在包貨區螢幕的瀏覽器開啟這個連結即可(不用輸入密碼)</label>
+      <input id="rlink" type="text" readonly>
+      <div class="row" style="margin-top:10px"><button id="rcopy" class="pri">複製連結</button><button id="rnew">重新產生(舊連結立刻失效)</button></div>
+      <div id="rmsg" class="msg"></div>
+      <div class="note">知道這個連結的人就能看到排行榜,請只放在要播放的螢幕上。</div>
+    </div>
   </div>
 </section>
 </main>
@@ -244,10 +252,25 @@ $('addBtn').onclick=async()=>{
 $('newName').addEventListener('keydown',e=>{if(e.key==='Enter')$('addBtn').click();});
 
 /* ---------- 設定 ---------- */
+const RANK_BASE=location.origin+'/rank/#';
 async function loadSettings(){
   const {data,error}=await sb.rpc('admin_get_dup_window');
   if(!error)$('dup').value=data;
+  const r=await sb.rpc('admin_get_rank_key');
+  if(!r.error)$('rlink').value=RANK_BASE+r.data;
 }
+$('rcopy').onclick=async()=>{
+  const t=$('rlink').value; if(!t)return;
+  try{await navigator.clipboard.writeText(t);msg('rmsg','已複製','ok');}
+  catch(e){$('rlink').select();msg('rmsg','請按 Ctrl+C 複製','ok');}
+};
+$('rnew').onclick=async()=>{
+  if($('rnew').dataset.arm!=='1'){$('rnew').dataset.arm='1';$('rnew').textContent='再按一次確認重新產生';setTimeout(()=>{$('rnew').dataset.arm='';$('rnew').textContent='重新產生(舊連結立刻失效)';},5000);return;}
+  $('rnew').dataset.arm='';$('rnew').textContent='重新產生(舊連結立刻失效)';
+  const {data,error}=await sb.rpc('admin_new_rank_key');
+  if(error){msg('rmsg',errText(error),'bad');$('rmsg').className='msg bad';return;}
+  $('rlink').value=RANK_BASE+data;msg('rmsg','已產生新連結,舊連結已失效','ok');
+};
 $('dupBtn').onclick=async()=>{
   const v=parseInt($('dup').value,10);
   if(isNaN(v)){msg('dmsg','請填數字','bad');return;}

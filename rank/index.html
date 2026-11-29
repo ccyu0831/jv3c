@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>出貨戰績榜</title>
+<style>
+:root{--bg:#0b1220;--panel:#131d33;--panel2:#18243f;--tx:#f1f5f9;--mut:#8ea0bd;--line:#26365a;--gold:#fbbf24;--pick:#34d399;--check:#38bdf8;--pack:#f472b6;--bad:#f87171}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;min-height:100vh;padding-block:18px;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 24px;margin-bottom:14px}
+h1{margin:0;font-size:clamp(26px,3.4vw,44px);letter-spacing:.08em}
+h1 small{display:block;font-size:12px;letter-spacing:.35em;color:var(--mut);font-weight:500;margin-top:2px}
+.tabs{display:flex;gap:8px;margin-left:auto}
+.tabs button{font:inherit;font-size:clamp(15px,1.6vw,20px);font-weight:700;color:var(--mut);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 20px;cursor:pointer}
+.tabs button.on{color:#0b1220;background:var(--gold);border-color:var(--gold)}
+.meta{width:100%;color:var(--mut);font-size:14px;display:flex;flex-wrap:wrap;gap:4px 18px}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px;min-width:0}
+.st .nm{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:clamp(18px,1.8vw,24px)}
+.st .nm em{font-style:normal;color:var(--mut);font-size:14px;font-weight:500}
+.st .left{font-size:clamp(46px,6vw,84px);font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums;margin:6px 0 2px}
+.st .left small{font-size:.28em;color:var(--mut);font-weight:600;margin-left:8px}
+.bar{height:12px;border-radius:99px;background:var(--panel2);overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;border-radius:99px;transition:width .6s}
+.st .sub{display:flex;justify-content:space-between;color:var(--mut);font-size:14px;margin-top:6px;font-variant-numeric:tabular-nums}
+.pick{--c:var(--pick)}.check{--c:var(--check)}.pack{--c:var(--pack)}.total{--c:var(--gold)}
+.st .nm b{color:var(--c)}.st .bar i{background:var(--c)}
+.kings{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.king h2{margin:0 0 8px;font-size:clamp(18px,1.9vw,26px);color:var(--c);display:flex;justify-content:space-between;align-items:baseline}
+.king h2 em{font-style:normal;font-size:13px;color:var(--mut);font-weight:500}
+.row{display:grid;grid-template-columns:2.2em 1fr auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:clamp(16px,1.7vw,24px)}
+.row:first-of-type{border-top:0}
+.row .rk{color:var(--mut);font-weight:800;text-align:center}
+.row:nth-of-type(1) .rk{color:var(--gold)}
+.row .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.row .v{font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
+.row .v small{display:block;font-size:.55em;color:var(--mut);font-weight:500}
+.tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:14px}
+.tot .card .k{color:var(--mut);font-size:15px}
+.tot .card .big{font-size:clamp(34px,4.4vw,60px);font-weight:800;color:var(--c);font-variant-numeric:tabular-nums;line-height:1.1}
+.tot .card .s{color:var(--mut);font-size:14px;font-variant-numeric:tabular-nums}
+.empty{color:var(--mut);padding:10px 0}
+#err{display:none;text-align:center;padding:60px 10px;font-size:20px;color:var(--bad)}
+.stale{color:var(--bad)}
+</style></head><body>
+<header>
+  <h1>出貨戰績榜<small>SHIPPING LEADERBOARD</small></h1>
+  <div class="tabs"><button id="bDay" class="on">當日戰報</button><button id="bMon">當月累計</button></div>
+  <div class="meta"><span id="mDate"></span><span id="mUpd"></span></div>
+</header>
+<div id="err"></div>
+<main id="vDay"></main>
+<main id="vMon" hidden></main>
+<script>
+const URL_='https://aysqixafbevuslimnbkc.supabase.co';
+const KEY='sb_publishable__vC0NiiQFsXdvX0E_ykeYQ_MUMgmlLU';
+const REFRESH_MS=5*60*1000, ROTATE_MS=45*1000;
+const JOBS=[['pick','拿貨','拿貨王'],['check','檢貨','檢貨王'],['pack','包貨','包貨王']];
+const $=id=>document.getElementById(id);
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
+const fmt=n=>Number(n||0).toLocaleString('en-US');
+function getKey(){
+  let k=(location.hash||'').replace(/^#/,'');
+  try{ if(k) localStorage.setItem('rk',k); else k=localStorage.getItem('rk')||''; }catch(e){}
+  return k;
+}
+const KEYV=getKey();
+const DAY=new URLSearchParams(location.search).get('d');
+let data=null, view='day', rotate=true, timer=null;
+
+async function load(){
+  try{
+    const r=await fetch(URL_+'/rest/v1/rpc/rank_data',{method:'POST',headers:{'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify(DAY?{p_key:KEYV,p_day:DAY}:{p_key:KEYV})});
+    if(!r.ok){
+      const t=await r.text();
+      throw new Error(/forbidden/.test(t)?'forbidden':'http '+r.status);
+    }
+    data=await r.json(); $('err').style.display='none'; render();
+  }catch(e){
+    if(String(e.message)==='forbidden'){ data=null; $('vDay').hidden=true;$('vMon').hidden=true;
+      $('err').style.display='block'; $('err').textContent='此連結無效,請向管理員索取最新的排行榜連結。'; return; }
+    const u=$('mUpd'); u.textContent='連線失敗,稍後自動重試'; u.className='stale';
+  }
+}
+
+function people(list,job){return list.filter(p=>p.job===job);}
+function king(job,title,unit,list,limit,sortKey){
+  const c=el('div','card king '+job);
+  const h=el('h2',null,title); h.appendChild(el('em',null,unit)); c.appendChild(h);
+  const rows=list.slice().sort((a,b)=>b[sortKey]-a[sortKey]||b.score-a.score).slice(0,limit);
+  if(!rows.length){c.appendChild(el('div','empty','尚無資料'));return c;}
+  rows.forEach((p,i)=>{
+    const r=el('div','row'); r.appendChild(el('span','rk',String(i+1))); r.appendChild(el('span','n',p.name));
+    const v=el('span','v',fmt(p[sortKey])); v.appendChild(el('small',null,sortKey==='pieces'?fmt(p.score)+' 分':fmt(p.orders)+' 單'));
+    r.appendChild(v); c.appendChild(r);
+  });
+  return c;
+}
+function statusCard(job,name,done,total){
+  const left=Math.max(total-done,0), pct=total?Math.min(100,done/total*100):0;
+  const c=el('div','card st '+job);
+  const nm=el('div','nm'); const b=el('b',null,name); nm.appendChild(b); nm.appendChild(el('em',null,'今日訂單 '+fmt(total))); c.appendChild(nm);
+  const l=el('div','left',fmt(left)); l.appendChild(el('small',null,'單未完成')); c.appendChild(l);
+  const bar=el('div','bar'); const i=el('i'); i.style.width=pct.toFixed(1)+'%'; bar.appendChild(i); c.appendChild(bar);
+  const s=el('div','sub'); s.appendChild(el('span',null,'已完成 '+fmt(done))); s.appendChild(el('span',null,pct.toFixed(0)+'%')); c.appendChild(s);
+  return c;
+}
+function render(){
+  if(!data)return;
+  const T=data.today, M=data.month;
+  const u=new Date(data.updated); $('mUpd').className='';
+  $('mUpd').textContent='更新 '+u.toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false});
+  // day
+  const d=$('vDay'); d.textContent='';
+  const st=el('div','status');
+  JOBS.forEach(([j,n])=>st.appendChild(statusCard(j,n,T[j].done,T.orders)));
+  d.appendChild(st);
+  const kg=el('div','kings');
+  JOBS.forEach(([j,n,t])=>kg.appendChild(king(j,t,'件數',people(T.people,j),5,'pieces')));
+  if(T.catch>0){const c=el('div','card king check'); const h=el('h2','', '檢貨抓錯'); h.appendChild(el('em',null,'今日')); c.appendChild(h);
+    c.appendChild(el('div','empty','共抓到 '+fmt(T.catch)+' 筆')); kg.appendChild(c); }
+  d.appendChild(kg);
+  // month
+  const m=$('vMon'); m.textContent='';
+  const tot=el('div','tot');
+  JOBS.forEach(([j,n])=>{const t=M.totals[j]||{orders:0,pieces:0,score:0};
+    const c=el('div','card '+j); c.appendChild(el('div','k',n+' 累計'));
+    c.appendChild(el('div','big',fmt(t.pieces)+' 件')); c.appendChild(el('div','s',fmt(t.orders)+' 單')); tot.appendChild(c);});
+  m.appendChild(tot);
+  const mk=el('div','kings');
+  JOBS.forEach(([j,n,t])=>mk.appendChild(king(j,t,'件數',people(M.people,j),10,'pieces')));
+  const sum={};
+  M.people.forEach(p=>{const s=sum[p.name]||(sum[p.name]={name:p.name,score:0,pieces:0,orders:0});s.score+=p.score;s.pieces+=p.pieces;s.orders+=p.orders;});
+  mk.appendChild(king('total','總分王','分數',Object.values(sum).map(s=>({...s,score:Math.round(s.score)})),10,'score'));
+  m.appendChild(mk);
+  show();
+}
+function show(){
+  $('vDay').hidden=view!=='day'; $('vMon').hidden=view!=='mon';
+  $('bDay').className=view==='day'?'on':''; $('bMon').className=view==='mon'?'on':'';
+  if(data) $('mDate').textContent=view==='day'?data.day:data.month_start.slice(0,7)+' 當月累計';
+}
+function setView(v,manual){view=v;if(manual)rotate=false;show();}
+$('bDay').onclick=()=>setView('day',true); $('bMon').onclick=()=>setView('mon',true);
+setInterval(()=>{ if(rotate&&data) setView(view==='day'?'mon':'day',false); },ROTATE_MS);
+setInterval(load,REFRESH_MS);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load();});
+load();
+</script></body></html>
