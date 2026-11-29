@@ -179,11 +179,11 @@ async function loadStaff(){
       e.name=nm.value.trim();msg('mmsg','已更新名字','ok');
     };
     tr.append(el('td',null,nm));
-    const rn=el('input',{type:'text',value:e.real_name||'',placeholder:'(未填)',maxLength:30});rn.style.minWidth='100px';
+    const rn=el('input',{type:'text',value:e.real_name||'',placeholder:'(未填)',maxLength:30});rn.style.minWidth='100px';if(e.real_name){rn.readOnly=true;rn.title='本名已鎖定,無法修改';rn.style.opacity='.85';}
     rn.onchange=async()=>{
       const {error}=await sb.rpc('admin_set_real_name',{p_id:e.id,p_real:rn.value});
-      if(error){msg('mmsg',errText(error),'bad');rn.value=e.real_name||'';return;}
-      e.real_name=rn.value.trim();rn.value=e.real_name;msg('mmsg','已更新 '+e.name+' 的本名','ok');
+      if(error){msg('mmsg',errText(error)==='real_name_locked'?'本名已鎖定,無法修改':errText(error),'bad');rn.value=e.real_name||'';return;}
+      e.real_name=rn.value.trim();rn.value=e.real_name;if(e.real_name){rn.readOnly=true;rn.title='本名已鎖定,無法修改';rn.style.opacity='.85';}msg('mmsg','已更新 '+e.name+' 的本名','ok');
     };
     tr.prepend(el('td',null,rn));
     const ti=el('input',{type:'text',value:e.title||'',placeholder:'(無)',maxLength:12});ti.style.minWidth='110px';
