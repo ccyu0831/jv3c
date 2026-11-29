@@ -71,13 +71,14 @@ tr.off td{opacity:.5}
   <div class="tabs" id="tabs">
     <button data-t="staff" class="on">員工與工作權限</button>
     <button data-t="scans">訂單掃描紀錄</button>
+    <button data-t="renames">更名紀錄</button>
     <button data-t="settings">設定</button>
   </div>
 
 
   <div id="tStaff">
     <div class="card">
-      <div class="scroll"><table id="matrix"><thead><tr><th>員工</th><th>稱號</th><th class="c">拿貨</th><th class="c">檢貨</th><th class="c">包貨</th><th class="c">抓錯</th><th class="c">印單</th><th>狀態</th></tr></thead><tbody></tbody></table></div>
+      <div class="scroll"><table id="matrix"><thead><tr><th>代號</th><th>本名</th><th>稱號</th><th class="c">拿貨</th><th class="c">檢貨</th><th class="c">包貨</th><th class="c">抓錯</th><th class="c">印單</th><th>狀態</th></tr></thead><tbody></tbody></table></div>
       <div id="mmsg" class="msg"></div>
       <div class="note">稱號最多 12 個字,會顯示在排行榜與歷年排行的名字旁;清空或按「移除」就會拿掉。勾選就是開放這項工作,打勾或取消會立刻生效。停用的員工不會出現在掃碼頁的選單,但歷史紀錄都會保留。</div>
     </div>
@@ -85,6 +86,15 @@ tr.off td{opacity:.5}
       <h3 style="margin:0 0 10px;font-size:16px">新增員工</h3>
       <div class="row"><div style="flex:1;min-width:200px"><label class="l" for="newName">名字</label><input id="newName" type="text"></div><button id="addBtn" class="pri">新增</button></div>
       <div class="note">新增後在上方表格勾選他可以做的工作。</div>
+    </div>
+  </div>
+
+  <div id="tRenames" hidden>
+    <div class="card">
+      <div class="row"><div style="flex:1;min-width:160px"><label class="l" for="rfilter">篩選(代號或本名,留空顯示全部)</label><input id="rfilter" type="text" autocomplete="off"></div><button id="rbtn" class="pri">重新整理</button></div>
+      <div id="rnmsg" class="msg"></div>
+      <div class="scroll"><table id="rtbl" hidden><thead><tr><th>改名時間</th><th>舊代號</th><th>新代號</th><th>目前代號</th><th>本名</th></tr></thead><tbody></tbody></table></div>
+      <div class="note">每次在「員工與工作權限」修改代號,系統會自動記錄。此功能上線前改過的名字沒有紀錄。改代號後,過去的掃描、分數等紀錄都會自動顯示新代號。</div>
     </div>
   </div>
 
@@ -150,7 +160,7 @@ $('out').onclick=async()=>{await sb.auth.signOut();boot();};
 
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
-  $('tStaff').hidden=b.dataset.t!=='staff';$('tScans').hidden=b.dataset.t!=='scans';$('tSettings').hidden=b.dataset.t!=='settings';
+  $('tStaff').hidden=b.dataset.t!=='staff';$('tScans').hidden=b.dataset.t!=='scans';$('tRenames').hidden=b.dataset.t!=='renames';if(b.dataset.t==='renames')loadRenames();$('tSettings').hidden=b.dataset.t!=='settings';
 });
 
 function todayTpe(){return new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'});}
@@ -169,6 +179,13 @@ async function loadStaff(){
       e.name=nm.value.trim();msg('mmsg','已更新名字','ok');
     };
     tr.append(el('td',null,nm));
+    const rn=el('input',{type:'text',value:e.real_name||'',placeholder:'(未填)',maxLength:30});rn.style.minWidth='100px';
+    rn.onchange=async()=>{
+      const {error}=await sb.rpc('admin_set_real_name',{p_id:e.id,p_real:rn.value});
+      if(error){msg('mmsg',errText(error),'bad');rn.value=e.real_name||'';return;}
+      e.real_name=rn.value.trim();rn.value=e.real_name;msg('mmsg','已更新 '+e.name+' 的本名','ok');
+    };
+    tr.append(el('td',null,rn));
     const ti=el('input',{type:'text',value:e.title||'',placeholder:'(無)',maxLength:12});ti.style.minWidth='110px';
     const tclr=el('button',{text:'移除',title:'移除稱號'});tclr.hidden=!e.title;
     const saveT=async v=>{
@@ -208,6 +225,24 @@ $('addBtn').onclick=async()=>{
 };
 $('newName').addEventListener('keydown',e=>{if(e.key==='Enter')$('addBtn').click();});
 
+
+/* ---------- 更名紀錄 ---------- */
+let RN=[];
+function drawRenames(){
+  const f=$('rfilter').value.trim().toLowerCase();
+  const rows=RN.filter(r=>!f||[r.old_name,r.new_name,r.current_name,r.real_name||''].some(x=>x.toLowerCase().includes(f)));
+  const tb=$('rtbl').tBodies[0];tb.replaceChildren();
+  $('rtbl').hidden=!rows.length;
+  msg('rnmsg',rows.length?'共 '+rows.length+' 筆':'沒有更名紀錄',rows.length?'ok':'');
+  for(const r of rows)tb.append(el('tr',null,el('td',{text:fmt(r.changed_at)}),el('td',{text:r.old_name}),el('td',{text:r.new_name}),el('td',{text:r.current_name}),el('td',{text:r.real_name||'-'})));
+}
+async function loadRenames(){
+  msg('rnmsg','讀取中…');
+  const {data,error}=await sb.rpc('admin_rename_log');
+  if(error){msg('rnmsg',errText(error),'bad');return;}
+  RN=data;drawRenames();
+}
+$('rbtn').onclick=loadRenames;$('rfilter').addEventListener('input',drawRenames);
 
 /* ---------- 訂單掃描紀錄 ---------- */
 const JN={pick:'拿貨',check:'檢貨',pack:'包貨',catch:'抓錯'};
