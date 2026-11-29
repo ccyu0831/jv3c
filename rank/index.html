@@ -166,6 +166,16 @@ const $=s=>document.querySelector(s);
 const fmt=n=>Number(n||0).toLocaleString('en-US');
 function getKey(){let k=(location.hash||'').replace(/^#/,'');try{if(k)localStorage.setItem('rk',k);else k=localStorage.getItem('rk')||'';}catch(e){}return k;}
 const KEYV=getKey(), DAY=new URLSearchParams(location.search).get('d');
+function getPw(){try{return JSON.parse(localStorage.getItem('pw')||'""');}catch(e){return '';}}
+function askPw(msg){
+  let g=document.getElementById('pwgate');
+  if(!g){g=document.createElement('div');g.id='pwgate';g.style.cssText='position:fixed;inset:0;z-index:99;background:#0b1020;display:flex;align-items:center;justify-content:center;padding:20px';
+    g.innerHTML='<div style="background:#1e293b;border-radius:14px;padding:22px;width:100%;max-width:360px;color:#f1f5f9;font-family:system-ui,sans-serif"><a href="../" style="color:#38bdf8;text-decoration:none;font-size:14px">← 回首頁</a><h2 style="margin:10px 0 14px;font-size:20px">排行榜</h2><input id="pwin" type="password" placeholder="進入密碼" autocomplete="off" style="width:100%;font-size:18px;padding:12px;border-radius:10px;border:2px solid #334155;background:#0b1220;color:#f1f5f9"><div id="pwmsg" style="color:#f87171;min-height:22px;margin:8px 0"></div><button id="pwgo" style="width:100%;padding:13px;font-size:17px;border:0;border-radius:10px;background:#38bdf8;color:#04202e;font-weight:700">進入</button></div>';
+    document.body.appendChild(g);
+    const go=()=>{const v=document.getElementById('pwin').value;if(!v)return;try{localStorage.setItem('pw',JSON.stringify(v));}catch(e){}g.style.display='none';load();};
+    document.getElementById('pwgo').onclick=go;document.getElementById('pwin').addEventListener('keydown',e=>{if(e.key==='Enter')go();});}
+  g.style.display='flex';document.getElementById('pwmsg').textContent=msg||'';setTimeout(()=>document.getElementById('pwin').focus(),50);
+}
 let data=null, mode='daily', countdown=REFRESH_S;
 const prev={};
 function mk(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
@@ -173,8 +183,10 @@ function mk(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=
 async function load(){
   setSync('syncing','同步中…');
   try{
-    const r=await fetch(URL_+'/rest/v1/rpc/rank_data',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify(DAY?{p_key:KEYV,p_day:DAY}:{p_key:KEYV})});
-    if(!r.ok){const t=await r.text();throw new Error(/forbidden/.test(t)?'forbidden':'HTTP '+r.status);}
+    let fn='rank_data',body=DAY?{p_key:KEYV,p_day:DAY}:{p_key:KEYV};
+    if(!KEYV){const pw=getPw();if(!pw){$('#loading').classList.add('hidden');askPw();return;}fn='rank_view';body=DAY?{p_key:pw,p_day:DAY}:{p_key:pw};}
+    const r=await fetch(URL_+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!r.ok){const t=await r.text();if(!KEYV&&(r.status===401||r.status===403||/access_denied/.test(t))){try{localStorage.removeItem('pw');}catch(e){}$('#loading').classList.add('hidden');askPw('密碼不對或已更換');return;}throw new Error(/forbidden/.test(t)?'forbidden':'HTTP '+r.status);}
     data=await r.json(); render(); setSync('idle','已同步'); $('#error-banner').classList.remove('visible');
   }catch(e){
     if(e.message==='forbidden'){data=null;$('#error-detail').textContent='此連結無效,請向管理員索取最新的排行榜連結。';setSync('error','連結無效');}
