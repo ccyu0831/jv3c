@@ -190,7 +190,8 @@ function renderOrder(o,code){
   const card=el('div',{class:'order'});
   const digits=code.replace(/\D/g,'');
   card.append(el('div',{class:'oh'},hlKey(o.key,digits.length>=4?digits:''),el('span',{class:'tag',text:o.platform}),
-    o.platform_order_no?el('span',{class:'tag'},'平台單號 ',hlKey(o.platform_order_no,code,'')):null));
+    o.platform_order_no?el('span',{class:'tag'},'平台單號 ',hlKey(o.platform_order_no,code,'')):null,
+    o.cancelled?el('span',{class:'tag',style:'color:var(--bad);border-color:var(--bad)',text:'已取消'}):null));
   const grid=el('div',{class:'jobs'});
   for(const [j,label] of JOBS){
     const box=el('div',{class:'job'},el('h4',{text:label}));
