@@ -32,7 +32,7 @@ button.x.arm{border-color:var(--bad);color:var(--bad)}
 </style></head><body>
 <div id="gate"><div class="card"><h1>🖨️ 印單</h1><label>進入密碼</label><input id="gpw" type="password" autocomplete="off"><div id="gmsg" style="color:var(--bad);min-height:22px;margin-top:8px"></div><button id="gbtn">進入</button></div></div>
 <div class="wrap">
-<div style="grid-column:1/-1"><button class="x" id="back" style="font-size:15px;padding:6px 12px;color:var(--acc);border-color:var(--ln)">← 回上一頁</button> <button class="x" id="homeb" style="font-size:15px;padding:6px 12px;color:var(--acc);border-color:var(--ln)">回首頁</button></div>
+<div style="grid-column:1/-1"><button class="x" id="homeb" style="font-size:15px;padding:6px 12px;color:var(--acc);border-color:var(--ln)">← 回首頁</button></div>
 <h1>🖨️ 印單數量輸入</h1>
 <div class="card">
   <div class="row"><div><label>印單人</label><select id="emp"></select></div><div id="pinbox"><label>PIN</label><input id="pin" type="password" autocomplete="off" inputmode="numeric"></div></div>
@@ -102,7 +102,6 @@ async function submit(){
   }catch(err){if(err.denied)showGate('密碼錯誤或已更換');else say('連線失敗,這筆沒有送出,請再按一次','bad');}
   $('go').disabled=false;
 }
-$('back').onclick=()=>{if(document.referrer&&new URL(document.referrer).origin===location.origin&&history.length>1)history.back();else location.href='../';};
 $('homeb').onclick=()=>{location.href='../';};
 $('go').onclick=submit;
 $('qty').addEventListener('keydown',ev=>{if(ev.key==='Enter')submit();});

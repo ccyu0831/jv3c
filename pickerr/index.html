@@ -23,7 +23,7 @@ td.k{font-family:ui-monospace,Consolas,monospace;font-size:15px;word-break:break
 </style></head><body>
 <div id="gate"><div class="card"><button class="link" id="gback">← 回首頁</button><h1>拿貨錯誤紀錄</h1><label>進入密碼</label><input id="gpw" type="password" autocomplete="off"><div id="gmsg" style="color:var(--bad);min-height:22px;margin-top:8px"></div><button id="gbtn">進入</button></div></div>
 <div class="wrap">
-<div class="row" style="margin-bottom:4px"><button class="link" id="back">← 回上一頁</button><button class="link" id="home">回首頁</button></div>
+<div class="row" style="margin-bottom:4px"><button class="link" id="home">← 回首頁</button></div>
 <h1>拿貨錯誤紀錄</h1>
 <div class="card">
   <div class="row"><div><label for="day">日期</label><input id="day" type="date"></div><button id="q">查詢</button></div>
@@ -60,6 +60,5 @@ async function tryPw(){const v=$('gpw').value;if(!v)return;PW=v;try{await rpc('l
 $('gbtn').onclick=tryPw;$('gpw').addEventListener('keydown',ev=>{if(ev.key==='Enter')tryPw();});
 $('q').onclick=load;$('day').addEventListener('change',load);
 $('home').onclick=$('gback').onclick=()=>{location.href='../';};
-$('back').onclick=()=>{if(document.referrer&&new URL(document.referrer).origin===location.origin&&history.length>1)history.back();else location.href='../';};
 $('day').value=today();if(!PW)showGate();else load();
 </script></body></html>
