@@ -77,8 +77,8 @@ tr.off td{opacity:.5}
   <div id="tSearch">
     <div class="card">
       <div class="row">
-        <div style="flex:1;min-width:220px"><label class="l" for="code">訂單編號(輸入一段數字,至少 4 碼)</label>
-          <input id="code" type="text" inputmode="numeric" autocomplete="off" placeholder="例如 1117124"></div>
+        <div style="flex:1;min-width:220px"><label class="l" for="code">交易序號或平台訂單編號(輸入一段即可,至少 4 個字元)</label>
+          <input id="code" type="text" autocomplete="off" placeholder="例如 1117124 或平台訂單編號"></div>
         <button id="sbtn" class="pri">搜尋</button>
       </div>
       <label class="l" style="margin-top:12px">平台(不選 = 全部)</label>
@@ -102,7 +102,7 @@ tr.off td{opacity:.5}
       <div id="imsg" class="msg"></div>
     </div>
     <div id="isum"></div>
-    <div class="card" id="iresCard" hidden><div class="scroll"><table id="ires"><thead><tr><th>訂單編號</th><th>訂單日期</th><th>平台</th><th>品項條碼</th><th class="c">數量</th><th>包貨人</th><th>包貨時間</th><th></th></tr></thead><tbody></tbody></table></div></div>
+    <div class="card" id="iresCard" hidden><div class="scroll"><table id="ires"><thead><tr><th>交易序號</th><th>平台訂單編號</th><th>訂單日期</th><th>平台</th><th>品項條碼</th><th class="c">數量</th><th>包貨人</th><th>包貨時間</th><th></th></tr></thead><tbody></tbody></table></div></div>
   </div>
 
   <div id="tStaff" hidden>
@@ -181,14 +181,16 @@ PLATS.forEach(p=>{
   $('plats').append(lab);
 });
 function selPlats(){return [...document.querySelectorAll('#plats input:checked')].map(i=>i.value);}
-function hlKey(key,code){
-  const s=el('span',{class:'key'});const i=key.indexOf(code);
+function hlKey(key,code,cls){
+  const s=el('span',{class:cls===undefined?'key':cls});const i=code?key.toLowerCase().indexOf(code.toLowerCase()):-1;
   if(!code||i<0){s.textContent=key;return s;}
-  s.append(key.slice(0,i),el('mark',{text:code}),key.slice(i+code.length));return s;
+  s.append(key.slice(0,i),el('mark',{text:key.slice(i,i+code.length)}),key.slice(i+code.length));return s;
 }
 function renderOrder(o,code){
   const card=el('div',{class:'order'});
-  card.append(el('div',{class:'oh'},hlKey(o.key,code),el('span',{class:'tag',text:o.platform})));
+  const digits=code.replace(/\D/g,'');
+  card.append(el('div',{class:'oh'},hlKey(o.key,digits.length>=4?digits:''),el('span',{class:'tag',text:o.platform}),
+    o.platform_order_no?el('span',{class:'tag'},'平台單號 ',hlKey(o.platform_order_no,code,'')):null));
   const grid=el('div',{class:'jobs'});
   for(const [j,label] of JOBS){
     const box=el('div',{class:'job'},el('h4',{text:label}));
@@ -212,15 +214,15 @@ function renderOrder(o,code){
   return card;
 }
 async function doSearch(){
-  const code=$('code').value.replace(/\D/g,'');
-  if(code.length<4){msg('smsg','請至少輸入 4 碼數字','bad');return;}
+  const code=$('code').value.trim();
+  if(code.length<4){msg('smsg','請至少輸入 4 個字元','bad');return;}
   msg('smsg','搜尋中…');$('sbtn').disabled=true;$('results').replaceChildren();
   const {data,error}=await sb.rpc('admin_search',{p_code:code,p_platforms:selPlats(),p_limit:40});
   $('sbtn').disabled=false;
   if(error){msg('smsg',errText(error),'bad');return;}
   const n=data.orders.length;
   if(!n){msg('smsg','找不到符合的訂單');return;}
-  msg('smsg','共 '+data.total+' 張符合'+(data.total>n?',只顯示前 '+n+' 張,請多輸入幾碼縮小範圍':''));
+  msg('smsg','共 '+data.total+' 張符合'+(data.total>n?',只顯示前 '+n+' 張,請多輸入幾個字縮小範圍':''));
   for(const o of data.orders)$('results').append(renderOrder(o,code));
 }
 $('sbtn').onclick=doSearch;
@@ -259,7 +261,7 @@ async function doItem(){
   for(const o of data.orders){
     const b=el('button',{text:'看明細'});
     b.onclick=()=>{$('code').value=o.key;document.querySelector('#tabs [data-t=search]').click();doSearch();};
-    tb.append(el('tr',null,el('td',null,el('span',{class:'key',text:o.key})),el('td',{text:o.date}),el('td',{text:o.platform}),el('td',{text:o.barcodes}),el('td',{class:'c',text:String(o.qty)}),el('td',{text:o.packer||'(尚未包貨)'}),el('td',{text:o.packed_at?fmt(o.packed_at):'—'}),el('td',null,b)));
+    tb.append(el('tr',null,el('td',null,el('span',{class:'key',text:o.key})),el('td',{text:o.pon||'—'}),el('td',{text:o.date}),el('td',{text:o.platform}),el('td',{text:o.barcodes}),el('td',{class:'c',text:String(o.qty)}),el('td',{text:o.packer||'(尚未包貨)'}),el('td',{text:o.packed_at?fmt(o.packed_at):'—'}),el('td',null,b)));
   }
   $('iresCard').hidden=false;
 }
