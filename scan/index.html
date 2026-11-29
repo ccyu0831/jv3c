@@ -16,8 +16,8 @@ label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
 select,input{width:100%;font-size:18px;padding:12px;border-radius:10px;border:2px solid #334155;background:#0b1220;color:var(--tx)}
 input:focus,select:focus{outline:none;border-color:var(--acc)}
 .row{display:flex;gap:10px}.row>*{flex:1}
-.jobs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.jobs button{padding:14px 4px;font-size:17px;border-radius:10px;border:2px solid #334155;background:#0b1220;color:var(--tx)}
+.jobs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.jobs button{padding:14px 2px;font-size:16px;border-radius:10px;border:2px solid #334155;background:#0b1220;color:var(--tx)}
 .jobs button.on{background:var(--acc);color:#04202e;border-color:var(--acc);font-weight:700}
 #scan{font-size:24px;text-align:center;letter-spacing:1px}
 #status{min-height:64px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;text-align:center;padding:8px;background:#0b1220;color:var(--mut)}
@@ -25,6 +25,7 @@ input:focus,select:focus{outline:none;border-color:var(--acc)}
 .meta{display:flex;justify-content:space-between;color:var(--mut);font-size:13px;margin-top:8px}
 ul{list-style:none;margin:0;padding:0}li{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #334155;font-size:15px}
 li span:last-child{color:var(--mut)}li.q span:last-child{color:var(--warn)}
+#pbox{display:none}#pbox.on{display:block}.ships{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 12px}.ships button{padding:12px 2px;font-size:16px;border-radius:10px;border:2px solid #334155;background:#0b1220;color:var(--tx)}.ships button.on{background:var(--acc);color:#04202e;border-color:var(--acc);font-weight:700}#pgo{width:100%;margin-top:12px;padding:14px;font-size:18px;border-radius:10px;border:0;background:var(--ok);color:#052e12;font-weight:700}
 button.link{background:none;border:0;color:var(--acc);font-size:14px;padding:6px}
 </style></head><body><div id="gate" style="display:none;position:fixed;inset:0;z-index:50;background:var(--bg);padding:24px 16px"><div class="wrap">
 <h1>📦 掃碼</h1><div class="card"><label>進入密碼</label><input id="gpw" type="password" autocomplete="off" placeholder="請輸入密碼">
@@ -39,8 +40,9 @@ button.link{background:none;border:0;color:var(--acc);font-size:14px;padding:6px
   <div style="margin-top:10px"><label>機台</label><select id="machine"></select></div>
 </div>
 <div class="card"><div class="jobs" id="jobs">
-  <button data-j="pick">拿貨</button><button data-j="check">檢貨</button><button data-j="pack">包貨</button><button data-j="catch">抓錯</button></div></div>
-<div class="card">
+  <button data-j="pick">拿貨</button><button data-j="check">檢貨</button><button data-j="pack">包貨</button><button data-j="catch">抓錯</button><button data-j="print">印單</button></div></div>
+<div class="card" id="pbox"><label>出貨類型</label><div class="ships" id="ships"></div><label>數量(張)</label><input id="pqty" type="number" inputmode="numeric" min="1" max="20000" placeholder="例如 500"><button id="pgo">送出印單數量</button><div id="pmsg" style="margin-top:10px;min-height:22px;font-weight:700"></div></div>
+<div class="card" id="scancard">
   <input id="scan" inputmode="none" autocomplete="off" autocapitalize="off" placeholder="掃描訂單條碼" autofocus>
   <div id="status" style="margin-top:10px">請選員工與工作,再掃碼</div>
   <div class="meta"><span id="pending"></span><button class="link" id="kb">切換手動鍵盤</button></div>
@@ -50,7 +52,9 @@ button.link{background:none;border:0;color:var(--acc);font-size:14px;padding:6px
 <script>
 const URL_='https://aysqixafbevuslimnbkc.supabase.co';
 const KEY='sb_publishable__vC0NiiQFsXdvX0E_ykeYQ_MUMgmlLU';
-const JN={pick:'拿貨',check:'檢貨',pack:'包貨',catch:'抓錯'};
+const JN={pick:'拿貨',check:'檢貨',pack:'包貨',catch:'抓錯',print:'印單'};
+const SHIPS=['蝦皮','四大','新竹','黑貓','官網四大','嘉里大榮','補寄'];let ship=ls0('ship','蝦皮');
+function ls0(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}}
 const $=id=>document.getElementById(id);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let machines=ls.get('machines',[]),emps=[],job=ls.get('job','pick'),queue=ls.get('queue',[]),recent=[],today=ls.get('today',{d:'',n:0}),busy=false;
@@ -68,7 +72,22 @@ function beep(kind){try{if(kind===true)kind='ok';if(kind===false)kind='bad';
  if(kind==='ok')tone(880,.08,0);
  else if(kind==='dup'){tone(520,.12,0);tone(520,.12,.2);}
  else{tone(180,.18,0,'sawtooth');tone(140,.35,.22,'sawtooth');}}catch(e){}}
-function renderJobs(){document.querySelectorAll('#jobs button').forEach(b=>b.classList.toggle('on',b.dataset.j===job));}
+function renderJobs(){document.querySelectorAll('#jobs button').forEach(b=>b.classList.toggle('on',b.dataset.j===job));
+  const pr=job==='print';$('pbox').classList.toggle('on',pr);$('scancard').style.display=pr?'none':'';$('machine').parentNode.style.display=pr?'none':'';}
+function renderShips(){$('ships').innerHTML='';SHIPS.forEach(n=>{const b=document.createElement('button');b.textContent=n;b.className=n===ship?'on':'';b.onclick=()=>{ship=n;ls.set('ship',n);renderShips();};$('ships').append(b);});}
+async function submitPrint(){
+  const e=curEmp();if(!e){alert0('請先選員工','bad');beep(false);return;}
+  const q=parseInt($('pqty').value,10);
+  if(!(q>=1&&q<=20000)){alert0('請輸入數量(1 以上的整數)');return;}
+  const pin=$('pin').value;if(e.needs_pin&&!pin){alert0('請輸入 PIN');$('pin').focus();return;}
+  $('pgo').disabled=true;
+  try{const r=await rpc('submit_print',{p_employee:+e.id,p_pin:pin||null,p_ship:ship,p_qty:q});
+    if(r.ok){alert0('✔ 已記錄 '+ship+' '+q+' 張(今日 '+ship+' 累計 '+r.ship_total+')','ok');beep('ok');ls.set('emp:print',$('emp').value);$('pqty').value='';recent.unshift({job:'print',order:ship+' +'+q,time:new Date().toTimeString().slice(0,8)});renderRecent();}
+    else{alert0(r.msg||'失敗','bad');beep('bad');}
+  }catch(err){if(err.denied)showGate('密碼錯誤或已更換,請重新輸入');else alert0('連線失敗,請確認網路後再送一次','bad');}
+  $('pgo').disabled=false;
+}
+function alert0(t,c){const m=$('pmsg');m.textContent=t;m.style.color=c==='ok'?'var(--ok)':'var(--bad)';}
 function renderRecent(){$('recent').innerHTML='';recent.slice(0,8).forEach(r=>{const li=document.createElement('li');if(r.q)li.className='q';
   const a=document.createElement('span');a.textContent=JN[r.job]+' '+r.order;const b=document.createElement('span');b.textContent=r.x?r.x:(r.q?'待上傳':r.time);if(r.x)li.style.color=r.x==='重複'?'var(--warn)':'var(--bad)';li.append(a,b);$('recent').append(li);});
   $('pending').textContent=queue.length?('待上傳 '+queue.length+' 筆'):'';
@@ -137,17 +156,18 @@ async function submit(raw){
   renderRecent();
 }
 $('scan').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();const v=$('scan').value;$('scan').value='';submit(v);}});
-$('jobs').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;job=b.dataset.j;ls.set('job',job);renderJobs();renderMachines();loadEmps();$('scan').focus();});
-$('emp').addEventListener('change',()=>{updPin();$('pin').value='';ls.set('emp:'+job,$('emp').value);$('scan').focus();});
-$('pin').addEventListener('keydown',ev=>{if(ev.key==='Enter')$('scan').focus();});
+$('jobs').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;job=b.dataset.j;ls.set('job',job);renderJobs();renderMachines();loadEmps();if(job!=='print')$('scan').focus();});
+$('pgo').onclick=submitPrint;$('pqty').addEventListener('keydown',ev=>{if(ev.key==='Enter')submitPrint();});
+$('emp').addEventListener('change',()=>{updPin();$('pin').value='';ls.set('emp:'+job,$('emp').value);if(job!=='print')$('scan').focus();});
+$('pin').addEventListener('keydown',ev=>{if(ev.key==='Enter'){if(job==='print')$('pqty').focus();else $('scan').focus();}});
 let kbOn=false;$('kb').onclick=()=>{kbOn=!kbOn;$('scan').inputMode=kbOn?'numeric':'none';$('scan').blur();$('scan').focus();};
 // 掃碼槍需要輸入框一直有焦點(選單與 PIN 除外)
-document.addEventListener('click',ev=>{if($('gate').style.display==='block')return;if(!ev.target.closest('select,#pin,#kb,#gate'))$('scan').focus();});
+document.addEventListener('click',ev=>{if($('gate').style.display==='block')return;if(job==='print')return;if(!ev.target.closest('select,#pin,#kb,#gate'))$('scan').focus();});
 $('machine').addEventListener('change',()=>{ls.set('machine:'+job,$('machine').value);$('scan').focus();});
-async function tryPw(){const v=$('gpw').value;if(!v)return;PW=v;try{await rpc('list_machines',{});ls.set('pw',v);$('gate').style.display='none';$('gpw').value='';loadEmps();loadMachines();flush();$('scan').focus();}catch(e){PW='';$('gmsg').textContent=e.denied?'密碼不對':'連線失敗,請確認網路';}}
+async function tryPw(){const v=$('gpw').value;if(!v)return;PW=v;try{await rpc('list_machines',{});ls.set('pw',v);$('gate').style.display='none';$('gpw').value='';loadEmps();loadMachines();flush();if(job!=='print')$('scan').focus();}catch(e){PW='';$('gmsg').textContent=e.denied?'密碼不對':'連線失敗,請確認網路';}}
 $('back').onclick=()=>{if(document.referrer&&new URL(document.referrer).origin===location.origin&&history.length>1)history.back();else location.href='../';};
 $('gbtn').onclick=tryPw;$('gpw').addEventListener('keydown',ev=>{if(ev.key==='Enter')tryPw();});
 if(!PW)showGate();
-renderJobs();renderMachines();renderRecent();if(PW){loadEmps();loadMachines();}setInterval(flush,15000);window.addEventListener('online',flush);flush();
+renderShips();renderJobs();renderMachines();renderRecent();if(PW){loadEmps();loadMachines();}setInterval(flush,15000);window.addEventListener('online',flush);flush();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{});}
 </script></body></html>

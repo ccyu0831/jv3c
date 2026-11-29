@@ -71,6 +71,7 @@ tr.off td{opacity:.5}
     <button data-t="search" class="on">搜尋訂單</button>
     <button data-t="item">品項反查</button>
     <button data-t="staff">員工與工作權限</button>
+    <button data-t="print">印單紀錄</button>
     <button data-t="settings">設定</button>
   </div>
 
@@ -107,7 +108,7 @@ tr.off td{opacity:.5}
 
   <div id="tStaff" hidden>
     <div class="card">
-      <div class="scroll"><table id="matrix"><thead><tr><th>員工</th><th class="c">拿貨</th><th class="c">檢貨</th><th class="c">包貨</th><th class="c">抓錯</th><th>狀態</th></tr></thead><tbody></tbody></table></div>
+      <div class="scroll"><table id="matrix"><thead><tr><th>員工</th><th class="c">拿貨</th><th class="c">檢貨</th><th class="c">包貨</th><th class="c">抓錯</th><th class="c">印單</th><th>狀態</th></tr></thead><tbody></tbody></table></div>
       <div id="mmsg" class="msg"></div>
       <div class="note">勾選就是開放這項工作,打勾或取消會立刻生效。停用的員工不會出現在掃碼頁的選單,但歷史紀錄都會保留。</div>
     </div>
@@ -115,6 +116,16 @@ tr.off td{opacity:.5}
       <h3 style="margin:0 0 10px;font-size:16px">新增員工</h3>
       <div class="row"><div style="flex:1;min-width:200px"><label class="l" for="newName">名字</label><input id="newName" type="text"></div><button id="addBtn" class="pri">新增</button></div>
       <div class="note">新增後在上方表格勾選他可以做的工作。</div>
+    </div>
+  </div>
+
+  <div id="tPrint" hidden>
+    <div class="card">
+      <div class="row"><div><label class="l" for="pday">日期</label><input id="pday" type="date"></div><button id="pbtn" class="pri">查詢</button></div>
+      <div id="psum" class="chips" style="margin-top:12px"></div>
+      <div id="pmsg" class="msg"></div>
+      <div class="scroll"><table id="ptab"><thead><tr><th>時間</th><th>印單人</th><th>出貨類型</th><th class="c">數量</th><th></th></tr></thead><tbody></tbody></table></div>
+      <div class="note">印單由員工在掃碼頁的「印單」輸入。排行榜的「今日總訂單」與各出貨類型就是加總這裡的數量;輸錯可在這裡刪除該筆。</div>
     </div>
   </div>
 
@@ -142,7 +153,7 @@ const URL_='https://aysqixafbevuslimnbkc.supabase.co';
 const KEY='sb_publishable__vC0NiiQFsXdvX0E_ykeYQ_MUMgmlLU';
 const sb=supabase.createClient(URL_,KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=id=>document.getElementById(id);
-const JOBS=[['pick','拿貨'],['check','檢貨'],['pack','包貨'],['catch','抓錯']];
+const JOBS=[['pick','拿貨'],['check','檢貨'],['pack','包貨'],['catch','抓錯'],['print','印單']];
 const PLATS=['蝦皮賣場','蝦皮商城','酷澎','91','MO+'];
 function el(tag,props,...kids){const e=document.createElement(tag);if(props)for(const k in props){if(k==='class')e.className=props[k];else if(k==='text')e.textContent=props[k];else e[k]=props[k];}for(const c of kids)if(c!=null)e.append(c);return e;}
 function msg(id,t,cls){const m=$(id);m.textContent=t||'';m.className='msg'+(cls?' '+cls:'');}
@@ -170,7 +181,7 @@ $('out').onclick=async()=>{await sb.auth.signOut();boot();};
 
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
-  $('tSearch').hidden=b.dataset.t!=='search';$('tItem').hidden=b.dataset.t!=='item';$('tStaff').hidden=b.dataset.t!=='staff';$('tSettings').hidden=b.dataset.t!=='settings';
+  $('tSearch').hidden=b.dataset.t!=='search';$('tItem').hidden=b.dataset.t!=='item';$('tStaff').hidden=b.dataset.t!=='staff';$('tPrint').hidden=b.dataset.t!=='print';if(b.dataset.t==='print')loadPrint();$('tSettings').hidden=b.dataset.t!=='settings';
 });
 
 /* ---------- 搜尋 ---------- */
@@ -306,6 +317,29 @@ $('addBtn').onclick=async()=>{
   $('newName').value='';msg('mmsg','已新增 '+name+',請勾選他可以做的工作','ok');loadStaff();
 };
 $('newName').addEventListener('keydown',e=>{if(e.key==='Enter')$('addBtn').click();});
+
+/* ---------- 印單紀錄 ---------- */
+$('pday').value=todayTpe();
+async function loadPrint(){
+  msg('pmsg','');
+  const {data,error}=await sb.rpc('admin_print_logs',{p_day:$('pday').value||todayTpe()});
+  if(error){msg('pmsg',errText(error),'bad');return;}
+  const tb=$('ptab').tBodies[0];tb.replaceChildren();$('psum').replaceChildren();
+  const by={};let tot=0;
+  for(const r of data){by[r.ship_type]=(by[r.ship_type]||0)+r.qty;tot+=r.qty;
+    const d=el('button',{text:'刪除'});
+    d.onclick=async()=>{
+      if(d.dataset.arm!=='1'){d.dataset.arm='1';d.textContent='再按一次確認';setTimeout(()=>{d.dataset.arm='';d.textContent='刪除';},4000);return;}
+      const {error}=await sb.rpc('admin_print_delete',{p_id:r.id});
+      if(error){msg('pmsg',errText(error),'bad');return;}
+      loadPrint();
+    };
+    tb.append(el('tr',null,el('td',{text:fmt(r.created_at)}),el('td',{text:r.name}),el('td',{text:r.ship_type}),el('td',{class:'c',text:String(r.qty)}),el('td',null,d)));}
+  $('psum').append(el('span',{class:'chip on',text:'合計:'+tot+' 張'}));
+  for(const k in by)$('psum').append(el('span',{class:'chip',text:k+':'+by[k]}));
+  if(!data.length)msg('pmsg','這天沒有印單紀錄');
+}
+$('pbtn').onclick=loadPrint;
 
 /* ---------- 設定 ---------- */
 const RANK_BASE=location.origin+'/rank/#';

@@ -152,9 +152,9 @@ body.mode-monthly .channels-strip,body.mode-monthly .order-status{display:none}
     <div class="os-card os-stage os-pack"><div class="os-row"><span class="os-tag">已包貨</span><span class="os-val" id="os-pack">0</span><span class="remain-tag">剩</span><span class="remain-val" id="os-pack-remain">0</span></div></div>
   </div>
   <section class="podium-trio anim-in" style="animation-delay:.35s">
-    <div class="division pick"><div class="division-header"><span class="division-icon">PICK</span><h2>拿貨王</h2><span class="total"><span id="div-pick-total">0</span><span class="unit">件</span></span></div><div class="podium-stack" id="podium-pick"></div><div class="division-rest" id="rest-pick"></div></div>
-    <div class="division check"><div class="division-header"><span class="division-icon">CHECK</span><h2>檢貨王</h2><span class="total"><span id="div-check-total">0</span><span class="unit">件</span></span></div><div class="podium-stack" id="podium-check"></div><div class="division-rest" id="rest-check"></div></div>
-    <div class="division pack"><div class="division-header"><span class="division-icon">PACK</span><h2>包貨王</h2><span class="total"><span id="div-pack-total">0</span><span class="unit">件</span></span></div><div class="podium-stack" id="podium-pack"></div><div class="division-rest" id="rest-pack"></div></div>
+    <div class="division pick"><div class="division-header"><span class="division-icon">PICK</span><h2>拿貨王</h2><span class="total"><span id="div-pick-total">0</span><span class="unit">單</span></span></div><div class="podium-stack" id="podium-pick"></div><div class="division-rest" id="rest-pick"></div></div>
+    <div class="division check"><div class="division-header"><span class="division-icon">CHECK</span><h2>檢貨王</h2><span class="total"><span id="div-check-total">0</span><span class="unit">單</span></span></div><div class="podium-stack" id="podium-check"></div><div class="division-rest" id="rest-check"></div></div>
+    <div class="division pack"><div class="division-header"><span class="division-icon">PACK</span><h2>包貨王</h2><span class="total"><span id="div-pack-total">0</span><span class="unit">單</span></span></div><div class="podium-stack" id="podium-pack"></div><div class="division-rest" id="rest-pack"></div></div>
   </section>
 </div>
 <script>
@@ -194,7 +194,7 @@ function render(){
   setNumber('os-total',total);
   [['pick',T.pick_done],['check',T.check_done],['pack',T.pack_done]].forEach(([k,done])=>{
     const remain=Math.max(total-done,0); setNumber('os-'+k,done); $('#os-'+k+'-remain').textContent=fmt(remain);
-    document.querySelector('.os-'+k).classList.toggle('done',remain===0&&done>0);});
+    document.querySelector('.os-'+k).classList.toggle('done',total>0&&remain===0&&done>0);});
   const ce=$('#header-channels'); ce.textContent='';
   CH.forEach(([n,ic,col])=>{const v=(T.channels&&T.channels[n])||0;
     const p=mk('div','ch-pill'+(v?'':' zero')); p.style.setProperty('--ch-color',col);
@@ -217,8 +217,8 @@ function errBlock(job,p,cls,found){
   return d;
 }
 function division(job,rows,sd,sm,found){
-  const sorted=rows.filter(p=>p.pieces>0).sort((a,b)=>b.pieces-a.pieces);
-  $('#div-'+job+'-total').textContent=fmt(sorted.reduce((s,p)=>s+p.pieces,0));
+  const sorted=rows.filter(p=>p.orders>0).sort((a,b)=>b.orders-a.orders);
+  $('#div-'+job+'-total').textContent=fmt(sorted.reduce((s,p)=>s+p.orders,0));
   const pod=$('#podium-'+job), rest=$('#rest-'+job); pod.textContent=''; rest.textContent='';
   if(!sorted.length){pod.appendChild(mk('div','division-empty','— 尚無出動紀錄 —'));return;}
   sorted.slice(0,3).forEach((p,i)=>{
@@ -226,12 +226,12 @@ function division(job,rows,sd,sm,found){
     const pt=mk('div','player-text'); pt.appendChild(mk('div','role',p.name));
     const rl=mk('div','real'); rl.appendChild(scoreLine(p.name,sd,sm)); pt.appendChild(rl); row.appendChild(pt);
     const eb=errBlock(job,p,'podium',found); if(eb)row.appendChild(eb);
-    row.appendChild(mk('div','podium-score',fmt(p.pieces))); pod.appendChild(row);});
+    row.appendChild(mk('div','podium-score',fmt(p.orders))); pod.appendChild(row);});
   sorted.slice(3).forEach((p,i)=>{
     const row=mk('div','rest-row'); row.appendChild(mk('div','rest-rank',String(i+4)));
     const rn=mk('div','rest-name'); rn.appendChild(mk('span','role-name',p.name)); rn.appendChild(scoreLine(p.name,sd,sm)); row.appendChild(rn);
     const eb=errBlock(job,p,'rest',found); if(eb)row.appendChild(eb);
-    row.appendChild(mk('div','rest-score',fmt(p.pieces))); rest.appendChild(row);});
+    row.appendChild(mk('div','rest-score',fmt(p.orders))); rest.appendChild(row);});
 }
 
 const btns=document.querySelectorAll('.switch-btn');
