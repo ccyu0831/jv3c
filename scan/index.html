@@ -195,8 +195,10 @@ function renderMachines(){
   $('machine').value=ls.get('machine:'+job,'');
 }
 async function loadMachines(){try{machines=await rpc('list_machines',{});ls.set('machines',machines);}catch(e){if(e.denied){showGate();}}renderMachines();}
+const END_CODE='00000019999999';
 function checkBarcode(raw){
   let d=String(raw).trim();
+  if(d===END_CODE)return job==='pick'?'':'這個條碼只有拿貨可以使用';
   if(!/^\d+$/.test(d))return '條碼錯誤:含有非數字字元';
   d=d.replace(/^0+/,'');
   if(d.length!==14)return '條碼錯誤:長度不對(應為 14 碼,收到 '+d.length+' 碼)';
@@ -240,7 +242,8 @@ async function submit(raw){
   const time=new Date().toTimeString().slice(0,8);
   try{
     const r=await send(item);
-    if(r.ok){say(r.replaced?'✔ 已覆蓋 '+r.order.slice(-8)+'(原:'+r.prev+')':'✔ '+JN[job]+' '+r.order.slice(-8),r.replaced?'warn':'ok');beep('ok');
+    if(r.ok&&r.mark){say('辛苦了!已記錄結束時間','ok');beep('ok');playOk();recent.unshift({job,order:'辛苦了',time});}
+    else if(r.ok){say(r.replaced?'✔ 已覆蓋 '+r.order.slice(-8)+'(原:'+r.prev+')':'✔ '+JN[job]+' '+r.order.slice(-8),r.replaced?'warn':'ok');beep('ok');
       today.n++;ls.set('today',today);recent.unshift({job,order:r.order.slice(-8),time});playOk();}
     else if(r.code==='dup'){say(r.msg,'warn');beep('dup');recent.unshift({job,order:order.slice(-8),time,x:'重複'});}
     else{say(r.msg||'失敗','bad');beep('bad');recent.unshift({job,order:order.slice(-8),time,x:'失敗'});}
