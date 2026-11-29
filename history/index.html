@@ -21,6 +21,7 @@ th.g{text-align:center;border:1px solid var(--bx);border-bottom:0;color:var(--tx
 .gl{border-left:1px solid var(--bx)}.gr{border-right:1px solid var(--bx)}
 tfoot td.gl,tfoot td.gr{border-bottom:1px solid var(--bx)}
 td.l,th.l{text-align:left}td.rk{text-align:center;color:var(--mut);width:46px}
+td.nm .ttl{display:inline-block;margin-left:6px;padding:0 7px;border-radius:999px;font-size:11px;font-weight:700;color:#1a1305;background:linear-gradient(135deg,#fde68a,#f59e0b)}
 tr.top1 td.nm{color:var(--gold);font-weight:700}
 td.tot{font-weight:700;font-size:17px}
 tfoot td{font-weight:700;border-top:2px solid var(--ln);border-bottom:0}
@@ -86,7 +87,7 @@ function render(d){
   const rows=d.rows||[];$('empty').style.display=rows.length?'none':'block';if(!rows.length)$('empty').textContent='這個月尚無資料';
   let T={po:0,ps:0,co:0,cs:0,ko:0,ks:0,ca:0,cc:0,t:0,o:0};
   rows.forEach((r,i)=>{const tr=document.createElement('tr');tr.className=i===0?'top1':(i===1?'r2':(i===2?'r3':''));tr.style.animationDelay=(i*45)+'ms';
-    cell(tr,i+1,'rk');cell(tr,r.name,'l nm');
+    cell(tr,i+1,'rk');cell(tr,r.name,'l nm');if(r.title){const t=document.createElement('span');t.className='ttl';t.textContent=r.title;tr.lastChild.append(t);}
     cell(tr,r.pick_od?fmt(r.pick_od):'—','gl');cell(tr,r.pick_od?f1(r.pick_sc):'—','gr');
     cell(tr,r.chk_od?fmt(r.chk_od):'—','gl');cell(tr,r.chk_od?f1(r.chk_sc):'—','gr');
     cell(tr,r.pack_od?fmt(r.pack_od):'—','gl');cell(tr,r.pack_od?f1(r.pack_sc):'—','gr');
