@@ -15,6 +15,7 @@ header h1{font-size:20px;margin:0;flex:1;min-width:0}
 a.back{color:var(--mut);text-decoration:none;font-size:14px}
 button,.btn{font:inherit;cursor:pointer;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--tx);padding:8px 14px}
 button.pri{background:var(--acc);border-color:var(--acc);color:var(--accfg);font-weight:600}
+button.danger{color:#dc2626;border-color:#dc2626}
 button:disabled{opacity:.5;cursor:default}
 input[type=text],input[type=email],input[type=password],input[type=number]{font:inherit;width:100%;padding:10px 12px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--tx)}
 input:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
@@ -69,6 +70,7 @@ tr.off td{opacity:.5}
 <section id="vApp" hidden>
   <div class="tabs" id="tabs">
     <button data-t="staff" class="on">員工與工作權限</button>
+    <button data-t="scans">訂單掃描紀錄</button>
     <button data-t="settings">設定</button>
   </div>
 
@@ -83,6 +85,16 @@ tr.off td{opacity:.5}
       <h3 style="margin:0 0 10px;font-size:16px">新增員工</h3>
       <div class="row"><div style="flex:1;min-width:200px"><label class="l" for="newName">名字</label><input id="newName" type="text"></div><button id="addBtn" class="pri">新增</button></div>
       <div class="note">新增後在上方表格勾選他可以做的工作。</div>
+    </div>
+  </div>
+
+  <div id="tScans" hidden>
+    <div class="card">
+      <label class="l" for="scode">訂單編號(14 碼條碼,或平台訂單編號)</label>
+      <div class="row"><div style="flex:1;min-width:200px"><input id="scode" type="text" inputmode="numeric" autocomplete="off"></div><button id="sbtn" class="pri">查詢</button></div>
+      <div id="smsg" class="msg"></div>
+      <div class="scroll"><table id="stbl" hidden><thead><tr><th>訂單</th><th>工作</th><th>掃描人員</th><th>時間</th><th>狀態</th><th class="c">分數</th><th></th></tr></thead><tbody></tbody></table></div>
+      <div class="note">刪除後該筆掃描會從排行與分數中移除,無法復原。若同一工作被重掃覆蓋過,刪除目前有效的那筆時,會自動恢復前一筆。</div>
     </div>
   </div>
 
@@ -138,7 +150,7 @@ $('out').onclick=async()=>{await sb.auth.signOut();boot();};
 
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
-  $('tStaff').hidden=b.dataset.t!=='staff';$('tSettings').hidden=b.dataset.t!=='settings';
+  $('tStaff').hidden=b.dataset.t!=='staff';$('tScans').hidden=b.dataset.t!=='scans';$('tSettings').hidden=b.dataset.t!=='settings';
 });
 
 function todayTpe(){return new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'});}
@@ -185,6 +197,40 @@ $('addBtn').onclick=async()=>{
   $('newName').value='';msg('mmsg','已新增 '+name+',請勾選他可以做的工作','ok');loadStaff();
 };
 $('newName').addEventListener('keydown',e=>{if(e.key==='Enter')$('addBtn').click();});
+
+
+/* ---------- 訂單掃描紀錄 ---------- */
+const JN={pick:'拿貨',check:'檢貨',pack:'包貨',catch:'抓錯'};
+async function scanSearch(){
+  const code=$('scode').value.trim();
+  if(!code){msg('smsg','請輸入訂單編號','bad');return;}
+  msg('smsg','查詢中…');
+  const {data,error}=await sb.rpc('admin_scan_lookup',{p_code:code});
+  const tb=$('stbl').tBodies[0];tb.textContent='';
+  if(error){msg('smsg',errText(error),'bad');$('stbl').hidden=true;return;}
+  if(!data.length){msg('smsg','查無掃描紀錄','bad');$('stbl').hidden=true;return;}
+  msg('smsg','共 '+data.length+' 筆','ok');$('stbl').hidden=false;
+  for(const r of data){
+    const b=el('button',{text:'刪除',class:'danger'});
+    b.onclick=async()=>{
+      if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='再按一次確認';setTimeout(()=>{b.dataset.arm='';b.textContent='刪除';},4000);return;}
+      b.disabled=true;
+      const x=await sb.rpc('admin_scan_delete',{p_id:r.id});
+      if(x.error||!x.data||!x.data.ok){msg('smsg',x.error?errText(x.error):(x.data&&x.data.msg)||'刪除失敗','bad');b.disabled=false;return;}
+      scanSearch();
+    };
+    tb.append(el('tr',null,
+      el('td',{text:r.platform_order_no||r.order_key.replace(/^0/,'')}),
+      el('td',{text:JN[r.job]||r.job}),
+      el('td',{text:r.employee||'?'}),
+      el('td',{text:fmt(r.scanned_at)}),
+      el('td',{text:r.active?'有效':'已被重掃覆蓋'}),
+      el('td',{class:'c',text:r.score==null?'-':String(r.score)}),
+      el('td',null,b)));
+  }
+}
+$('sbtn').onclick=scanSearch;
+$('scode').addEventListener('keydown',e=>{if(e.key==='Enter')scanSearch();});
 
 /* ---------- 設定 ---------- */
 const RANK_BASE=location.origin+'/rank/#';
