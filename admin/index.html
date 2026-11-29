@@ -97,8 +97,8 @@ tr.off td{opacity:.5}
         <div><label class="l" for="ito">到</label><input id="ito" type="date"></div>
         <button id="ibtn" class="pri">反查</button>
       </div>
-      <label class="l" style="margin-top:12px">包貨人員(不勾 = 全部,包含尚未包貨的訂單;勾選後只看這些人包的)</label>
-      <div class="chips" id="ipack"></div>
+      <label class="l" style="margin-top:12px">包貨人員(選「全部」會包含尚未包貨的訂單)</label>
+      <select id="ipack"></select>
       <div id="imsg" class="msg"></div>
     </div>
     <div id="isum"></div>
@@ -235,18 +235,13 @@ $('ifrom').value=$('ito').value=todayTpe();
 async function loadPackers(){
   const {data,error}=await sb.rpc('admin_pack_employees');
   if(error)return;
-  $('ipack').replaceChildren();
-  for(const e of data){
-    const cb=el('input',{type:'checkbox',value:e.id});
-    const lab=el('label',{class:'chip'},cb,el('span',{text:e.name+(e.active?'':'(停用)')}));
-    cb.onchange=()=>lab.classList.toggle('on',cb.checked);
-    $('ipack').append(lab);
-  }
+  $('ipack').replaceChildren(el('option',{value:'',text:'全部包貨人'}));
+  for(const e of data)$('ipack').append(el('option',{value:String(e.id),text:e.name+(e.active?'':'(停用)')}));
 }
 async function doItem(){
   const code=$('icode').value.trim();
   if(code.length<3){msg('imsg','請至少輸入 3 個字元','bad');return;}
-  const emps=[...document.querySelectorAll('#ipack input:checked')].map(i=>parseInt(i.value,10));
+  const emps=$('ipack').value?[parseInt($('ipack').value,10)]:[];
   msg('imsg','查詢中…');$('ibtn').disabled=true;$('isum').replaceChildren();$('iresCard').hidden=true;
   const {data,error}=await sb.rpc('admin_item_trace',{p_code:code,p_from:$('ifrom').value,p_to:$('ito').value,p_employees:emps.length?emps:null,p_limit:300});
   $('ibtn').disabled=false;
