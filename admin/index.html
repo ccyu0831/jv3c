@@ -78,7 +78,7 @@ tr.off td{opacity:.5}
 
   <div id="tStaff">
     <div class="card">
-      <div class="scroll"><table id="matrix"><thead><tr><th>代號</th><th>本名</th><th>稱號</th><th class="c">拿貨</th><th class="c">檢貨</th><th class="c">包貨</th><th class="c">抓錯</th><th class="c">印單</th><th>狀態</th></tr></thead><tbody></tbody></table></div>
+      <div class="scroll"><table id="matrix"><thead><tr><th>本名</th><th>代號</th><th>稱號</th><th class="c">拿貨</th><th class="c">檢貨</th><th class="c">包貨</th><th class="c">抓錯</th><th class="c">印單</th><th>狀態</th></tr></thead><tbody></tbody></table></div>
       <div id="mmsg" class="msg"></div>
       <div class="note">稱號最多 12 個字,會顯示在排行榜與歷年排行的名字旁;清空或按「移除」就會拿掉。勾選就是開放這項工作,打勾或取消會立刻生效。停用的員工不會出現在掃碼頁的選單,但歷史紀錄都會保留。</div>
     </div>
@@ -185,7 +185,7 @@ async function loadStaff(){
       if(error){msg('mmsg',errText(error),'bad');rn.value=e.real_name||'';return;}
       e.real_name=rn.value.trim();rn.value=e.real_name;msg('mmsg','已更新 '+e.name+' 的本名','ok');
     };
-    tr.append(el('td',null,rn));
+    tr.prepend(el('td',null,rn));
     const ti=el('input',{type:'text',value:e.title||'',placeholder:'(無)',maxLength:12});ti.style.minWidth='110px';
     const tclr=el('button',{text:'移除',title:'移除稱號'});tclr.hidden=!e.title;
     const saveT=async v=>{
