@@ -198,7 +198,7 @@ async function loadMachines(){try{machines=await rpc('list_machines',{});ls.set(
 const END_CODE='00000019999999';
 function checkBarcode(raw){
   let d=String(raw).trim();
-  if(d===END_CODE)return job==='pick'?'':'這個條碼只有拿貨可以使用';
+  if(d.replace(/^['’‘`]+/,'')===END_CODE)return job==='pick'?'':'這個條碼只有拿貨可以使用';
   if(!/^\d+$/.test(d))return '條碼錯誤:含有非數字字元';
   d=d.replace(/^0+/,'');
   if(d.length!==14)return '條碼錯誤:長度不對(應為 14 碼,收到 '+d.length+' 碼)';
