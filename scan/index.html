@@ -31,7 +31,7 @@ button.link{background:none;border:0;color:var(--acc);font-size:14px;padding:6px
 <div id="gmsg" style="margin-top:10px;color:var(--bad);min-height:20px"></div>
 <button id="gbtn" style="margin-top:6px;width:100%;padding:14px;font-size:18px;border-radius:10px;border:0;background:var(--acc);color:#04202e;font-weight:700">進入</button></div></div></div>
 <div class="wrap">
-<button class="link" id="back" style="padding:6px 0">← 回上一頁</button>
+<button class="link" id="back" style="padding:6px 0">← 回上一頁</button> <button class="link" id="homeb" style="padding:6px 12px">回首頁</button>
 <h1>📦 掃碼 <span id="cnt" style="float:right;font-weight:400;color:var(--mut);font-size:14px"></span></h1>
 <div class="card" id="login">
   <div class="row"><div><label>員工</label><select id="emp"></select></div>
@@ -146,6 +146,7 @@ document.addEventListener('click',ev=>{if($('gate').style.display==='block')retu
 $('machine').addEventListener('change',()=>{ls.set('machine:'+job,$('machine').value);$('scan').focus();});
 async function tryPw(){const v=$('gpw').value;if(!v)return;PW=v;try{await rpc('list_machines',{});ls.set('pw',v);$('gate').style.display='none';$('gpw').value='';loadEmps();loadMachines();flush();$('scan').focus();}catch(e){PW='';$('gmsg').textContent=e.denied?'密碼不對':'連線失敗,請確認網路';}}
 $('back').onclick=()=>{if(document.referrer&&new URL(document.referrer).origin===location.origin&&history.length>1)history.back();else location.href='../';};
+$('homeb').onclick=()=>{location.href='../';};
 $('gbtn').onclick=tryPw;$('gpw').addEventListener('keydown',ev=>{if(ev.key==='Enter')tryPw();});
 if(!PW)showGate();
 renderJobs();renderMachines();renderRecent();if(PW){loadEmps();loadMachines();}setInterval(flush,15000);window.addEventListener('online',flush);flush();
