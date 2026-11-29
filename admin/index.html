@@ -72,6 +72,7 @@ tr.off td{opacity:.5}
     <button data-t="item">品項反查</button>
     <button data-t="staff">員工與工作權限</button>
     <button data-t="print">印單紀錄</button>
+    <button data-t="perr">拿貨錯誤紀錄</button>
     <button data-t="settings">設定</button>
   </div>
 
@@ -129,6 +130,16 @@ tr.off td{opacity:.5}
     </div>
   </div>
 
+  <div id="tPerr" hidden>
+    <div class="card">
+      <div class="row"><div><label class="l" for="eday">日期</label><input id="eday" type="date"></div><button id="ebtn" class="pri">查詢</button></div>
+      <div id="esum" class="chips" style="margin-top:12px"></div>
+      <div id="emsg" class="msg"></div>
+      <div class="scroll"><table id="etab"><thead><tr><th>抓到時間</th><th>訂單編號</th><th>平台訂單編號</th><th>抓錯人</th><th>拿貨人員(第 1 筆)</th><th>拿貨時間</th></tr></thead><tbody></tbody></table></div>
+      <div class="note">這裡列出當天被「抓錯」掃到的訂單,以及這張訂單第 1 筆拿貨掃描的人。拿貨錯誤率就是用這份名單算到拿貨人身上。</div>
+    </div>
+  </div>
+
   <div id="tSettings" hidden>
     <div class="card" style="max-width:520px">
       <h3 style="margin:0 0 10px;font-size:16px">重複掃描</h3>
@@ -181,7 +192,7 @@ $('out').onclick=async()=>{await sb.auth.signOut();boot();};
 
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
-  $('tSearch').hidden=b.dataset.t!=='search';$('tItem').hidden=b.dataset.t!=='item';$('tStaff').hidden=b.dataset.t!=='staff';$('tPrint').hidden=b.dataset.t!=='print';if(b.dataset.t==='print')loadPrint();$('tSettings').hidden=b.dataset.t!=='settings';
+  $('tSearch').hidden=b.dataset.t!=='search';$('tItem').hidden=b.dataset.t!=='item';$('tStaff').hidden=b.dataset.t!=='staff';$('tPrint').hidden=b.dataset.t!=='print';$('tPerr').hidden=b.dataset.t!=='perr';if(b.dataset.t==='print')loadPrint();if(b.dataset.t==='perr')loadPerr();$('tSettings').hidden=b.dataset.t!=='settings';
 });
 
 /* ---------- 搜尋 ---------- */
@@ -340,6 +351,22 @@ async function loadPrint(){
   if(!data.length)msg('pmsg','這天沒有印單紀錄');
 }
 $('pbtn').onclick=loadPrint;
+
+/* ---------- 拿貨錯誤紀錄 ---------- */
+$('eday').value=todayTpe();
+async function loadPerr(){
+  msg('emsg','');
+  const {data,error}=await sb.rpc('admin_pick_errors',{p_day:$('eday').value||todayTpe()});
+  if(error){msg('emsg',errText(error),'bad');return;}
+  const tb=$('etab').tBodies[0];tb.replaceChildren();$('esum').replaceChildren();
+  const by={};
+  for(const r of data){const p=r.picker||'(無拿貨紀錄)';by[p]=(by[p]||0)+1;
+    tb.append(el('tr',null,el('td',{text:fmt(r.caught_at)}),el('td',null,el('span',{class:'key',text:r.order_key})),el('td',{text:r.platform_order_no||'—'}),el('td',{text:r.catcher}),el('td',null,el('b',{text:p})),el('td',{text:r.picked_at?fmt(r.picked_at):'—'})));}
+  $('esum').append(el('span',{class:'chip on',text:'共 '+data.length+' 筆'}));
+  Object.entries(by).sort((a,b)=>b[1]-a[1]).forEach(([k,v])=>$('esum').append(el('span',{class:'chip',text:k+':'+v})));
+  if(!data.length)msg('emsg','這天沒有抓到拿貨錯誤');
+}
+$('ebtn').onclick=loadPerr;
 
 /* ---------- 設定 ---------- */
 const RANK_BASE=location.origin+'/rank/#';
