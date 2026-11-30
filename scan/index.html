@@ -263,8 +263,7 @@ async function submit(raw){
 /* 輸入法若還是變成注音,依標準注音鍵盤位置轉回數字 */
 const ZY={'ㄅ':'1','ㄉ':'2','ˇ':'3','ˋ':'4','ㄓ':'5','ˊ':'6','˙':'7','ㄚ':'8','ㄞ':'9','ㄢ':'0'};
 function fixZy(v){return String(v).replace(/[ㄅㄉˇˋㄓˊ˙ㄚㄞㄢ]/g,c=>ZY[c]);}
-$('scan').addEventListener('input',ev=>{if(ev.isComposing)return;const v=$('scan').value,f=fixZy(v);if(f!==v)$('scan').value=f;});
-$('scan').addEventListener('compositionend',()=>{setTimeout(()=>{const v=$('scan').value,f=fixZy(v);if(f!==v)$('scan').value=f;},0);});
+/* 掃描途中不改欄位內容(改了會打斷輸入法、吃掉後面的字),只在送出時才轉換 */
 /* 送出後把輸入法的暫存也清掉(重新聚焦),避免上一筆的尾段殘留;停頓超過 1.5 秒再輸入也從頭開始 */
 let lastIn=0;
 function resetScan(){const e=$('scan');e.value='';e.blur();setTimeout(()=>e.focus(),30);}
@@ -287,5 +286,5 @@ $('gbtn').onclick=tryPw;$('gpw').addEventListener('keydown',ev=>{if(ev.key==='En
 if(!PW)showGate();
 renderJobs();renderMachines();renderRecent();if(PW){loadEmps();loadMachines();loadSettings();}setInterval(flush,15000);setInterval(()=>{if(PW)loadSettings();},300000);window.addEventListener('online',flush);flush();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{});}
-</script><p style="text-align:center;font-size:11px;color:var(--mut);margin:14px 0 20px">版本更新:2026/11/30 17:16</p>
+</script><p style="text-align:center;font-size:11px;color:var(--mut);margin:14px 0 20px">版本更新:2026/11/30 17:14</p>
 </body></html>
