@@ -85,7 +85,7 @@ button.link{background:none;border:0;color:var(--acc);font-size:14px;padding:6px
 <div class="card"><div class="jobs" id="jobs">
   <button data-j="pick">拿貨</button><button data-j="check">檢貨</button><button data-j="pack">包貨</button><button data-j="catch">抓錯</button></div></div>
 <div class="card">
-  <input id="scan" inputmode="none" lang="en" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="off" placeholder="掃描訂單條碼" autofocus>
+  <input id="scan" inputmode="numeric" virtualkeyboardpolicy="manual" lang="en" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="off" placeholder="掃描訂單條碼" autofocus>
   <div class="sendrow"><button id="clrBtn" type="button">清除</button><button id="sendBtn" type="button" class="primary">送出</button></div>
   <div id="status" style="margin-top:10px">請選員工與工作,再掃碼</div>
   <div class="meta"><span id="pending"></span><button class="link" id="kb">切換手動鍵盤</button></div>
@@ -260,9 +260,14 @@ async function submit(raw){
   }
   renderRecent();
 }
+/* 輸入法若還是變成注音,依標準注音鍵盤位置轉回數字 */
+const ZY={'ㄅ':'1','ㄉ':'2','ˇ':'3','ˋ':'4','ㄓ':'5','ˊ':'6','˙':'7','ㄚ':'8','ㄞ':'9','ㄢ':'0'};
+function fixZy(v){return String(v).replace(/[ㄅㄉˇˋㄓˊ˙ㄚㄞㄢ]/g,c=>ZY[c]);}
+$('scan').addEventListener('input',ev=>{if(ev.isComposing)return;const v=$('scan').value,f=fixZy(v);if(f!==v)$('scan').value=f;});
+$('scan').addEventListener('compositionend',()=>{setTimeout(()=>{const v=$('scan').value,f=fixZy(v);if(f!==v)$('scan').value=f;},0);});
 let scanT=0;
 $('scan').addEventListener('keydown',ev=>{
-  if(ev.key==='Enter'){ev.preventDefault();const v=$('scan').value;$('scan').value='';submit(v);return;}
+  if(ev.key==='Enter'||ev.keyCode===13){ev.preventDefault();const v=fixZy($('scan').value);$('scan').value='';submit(v);return;}
   if(ev.ctrlKey||ev.metaKey||ev.altKey)return;
   /* 掃碼槍當鍵盤時,直接用實體按鍵位置取數字,不經過輸入法(避免變成注音) */
   let ch=null;
@@ -278,8 +283,8 @@ $('jobs').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!
 $('emp').addEventListener('change',()=>{updPin();$('pin').value='';ls.set('emp:'+job,$('emp').value);$('scan').focus();});
 $('pin').addEventListener('keydown',ev=>{if(ev.key==='Enter')$('scan').focus();});
 $('clrBtn').onclick=()=>{$('scan').value='';$('scan').focus();};
-$('sendBtn').onclick=()=>{const v=$('scan').value;$('scan').value='';if(v.trim())submit(v);$('scan').focus();};
-let kbOn=false;$('kb').onclick=()=>{kbOn=!kbOn;$('scan').inputMode=kbOn?'numeric':'none';$('scan').blur();$('scan').focus();};
+$('sendBtn').onclick=()=>{const v=fixZy($('scan').value);$('scan').value='';if(v.trim())submit(v);$('scan').focus();};
+let kbOn=false;$('kb').onclick=()=>{kbOn=!kbOn;$('scan').setAttribute('virtualkeyboardpolicy',kbOn?'auto':'manual');$('scan').inputMode='numeric';$('scan').blur();$('scan').focus();};
 // 掃碼槍需要輸入框一直有焦點(選單與 PIN 除外)
 document.addEventListener('click',ev=>{if($('gate').style.display==='block')return;if(!ev.target.closest('select,#pin,#kb,#gate'))$('scan').focus();});
 $('machine').addEventListener('change',()=>{ls.set('machine:'+job,$('machine').value);$('scan').focus();});
