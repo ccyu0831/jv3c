@@ -18,7 +18,7 @@ input:focus,select:focus{outline:none;border-color:var(--acc)}
 .row{display:flex;gap:10px}.row>*{flex:1}
 .lgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.lgrid>*{min-width:0}.lgrid select,.lgrid input{width:100%}
 .jobbar{display:block;width:100%;padding:16px;font-size:20px;font-weight:700;border-radius:12px;border:0;background:var(--acc);color:#04202e}
-.jobcard:not(.open) .jobs{display:none}.jobcard.open .jobbar{display:none}
+.jobbar{display:none!important}
 .jobs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .jobs button{padding:14px 4px;font-size:17px;border-radius:10px;border:2px solid #334155;background:#0b1220;color:var(--tx)}
 .jobs button.on{background:var(--acc);color:#04202e;border-color:var(--acc);font-weight:700}
@@ -306,7 +306,7 @@ document.addEventListener('keydown',ev=>{
   ev.preventDefault();const t=Date.now();if(t-lastIn>1500)sc.value='';lastIn=t;sc.value+=ch;
 },true);
 $('jobbar').onclick=()=>{$('jobcard').classList.add('open');};
-$('jobs').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;job=b.dataset.j;ls.set('job',job);renderJobs();renderMachines();loadEmps();$('jobcard').classList.remove('open');$('scan').focus();});
+$('jobs').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;job=b.dataset.j;ls.set('job',job);renderJobs();renderMachines();loadEmps();$('scan').focus();});
 $('emp').addEventListener('change',()=>{updPin();$('pin').value='';ls.set('emp:'+job,$('emp').value);$('scan').focus();});
 $('pin').addEventListener('keydown',ev=>{if(ev.key==='Enter')$('scan').focus();});
 $('clrBtn').onclick=()=>{resetScan();};
@@ -320,5 +320,5 @@ $('gbtn').onclick=tryPw;$('gpw').addEventListener('keydown',ev=>{if(ev.key==='En
 if(!PW)showGate();
 renderJobs();renderMachines();renderRecent();if(PW){loadEmps();loadMachines();loadSettings();}setInterval(flush,15000);setInterval(()=>{if(PW)loadSettings();},300000);window.addEventListener('online',flush);flush();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{});}
-</script><p style="text-align:center;font-size:11px;color:var(--mut);margin:14px 0 20px">版本更新:2026/11/30 17:37</p>
+</script><p style="text-align:center;font-size:11px;color:var(--mut);margin:14px 0 20px">版本更新:2026/11/30 18:07</p>
 </body></html>
