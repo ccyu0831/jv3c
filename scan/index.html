@@ -181,7 +181,13 @@ async function rpc(fn,body){
   if(!r.ok)throw new Error('http '+r.status);return r.json();
 }
 function say(t,c){const s=$('status');s.textContent=t;s.className=c||'';}
-function tone(f,d,t0,type,f2){const a=beep.ctx||(beep.ctx=new (window.AudioContext||window.webkitAudioContext)());if(a.state==='suspended')a.resume();const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+t0;o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.25,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.02);}
+function audioCtx(){try{return beep.ctx||(beep.ctx=new (window.AudioContext||window.webkitAudioContext)());}catch(e){return null;}}
+function unlockAudio(){const a=audioCtx();if(!a)return;if(a.state!=='running'){a.resume&&a.resume().then(()=>{audioHint();}).catch(()=>{});}
+  try{const o=a.createOscillator(),g=a.createGain();g.gain.value=.0001;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.02);}catch(e){}audioHint();}
+function audioHint(){const a=beep.ctx,el=$('lastraw');if(!el)return;if(a&&a.state!=='running'){if(!el.textContent)el.textContent='🔇 聲音尚未啟用,請點一下畫面';}else if(el.textContent.startsWith('🔇'))el.textContent='';}
+['pointerdown','touchstart','keydown','click'].forEach(ev=>document.addEventListener(ev,unlockAudio,{capture:true,passive:true}));
+function tone(f,d,t0,type,f2){const a=audioCtx();if(!a)return;const go=()=>{const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+t0;o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.25,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.02);};
+  if(a.state==='running')go();else{try{a.resume().then(go).catch(()=>audioHint());}catch(e){audioHint();}}}
 function beep(kind){try{if(kind===true)kind='ok';if(kind===false)kind='bad';
  if(kind==='ok'){tone(660,.09,0,'sine',880);tone(990,.14,.09,'sine',1320);}
  else if(kind==='dup'){tone(520,.12,0);tone(520,.12,.2);}
@@ -314,5 +320,5 @@ $('gbtn').onclick=tryPw;$('gpw').addEventListener('keydown',ev=>{if(ev.key==='En
 if(!PW)showGate();
 renderJobs();renderMachines();renderRecent();if(PW){loadEmps();loadMachines();loadSettings();}setInterval(flush,15000);setInterval(()=>{if(PW)loadSettings();},300000);window.addEventListener('online',flush);flush();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{});}
-</script><p style="text-align:center;font-size:11px;color:var(--mut);margin:14px 0 20px">版本更新:2026/11/30 17:35</p>
+</script><p style="text-align:center;font-size:11px;color:var(--mut);margin:14px 0 20px">版本更新:2026/11/30 17:37</p>
 </body></html>
