@@ -109,6 +109,12 @@ tr.off td{opacity:.5}
   </div>
 
   <div id="tSettings" hidden>
+    <div class="card" style="max-width:520px;margin-bottom:14px">
+      <h3 style="margin:0 0 10px;font-size:16px">掃碼動畫</h3>
+      <label style="display:flex;gap:10px;align-items:center;cursor:pointer"><input id="animChk" type="checkbox" style="width:20px;height:20px"><span>在掃碼頁下方顯示小動畫(聲音不受影響)</span></label>
+      <div id="amsg" class="msg"></div>
+      <div class="note">切換後立刻儲存。已經開著的掃碼頁約 5 分鐘內、或重新整理後會套用。</div>
+    </div>
     <div class="card" style="max-width:520px">
       <h3 style="margin:0 0 10px;font-size:16px">重複掃描</h3>
       <label class="l" for="dup">幾分鐘內重複掃會被擋下(0 = 只要重複就覆蓋)</label>
@@ -280,6 +286,8 @@ $('scode').addEventListener('keydown',e=>{if(e.key==='Enter')scanSearch();});
 /* ---------- 設定 ---------- */
 const RANK_BASE=location.origin+'/rank/#';
 async function loadSettings(){
+  const an=await sb.rpc('admin_get_scan_anim');
+  if(!an.error)$('animChk').checked=!!an.data;
   const {data,error}=await sb.rpc('admin_get_dup_window');
   if(!error)$('dup').value=data;
   const r=await sb.rpc('admin_get_rank_key');
@@ -296,6 +304,12 @@ $('rnew').onclick=async()=>{
   const {data,error}=await sb.rpc('admin_new_rank_key');
   if(error){msg('rmsg',errText(error),'bad');$('rmsg').className='msg bad';return;}
   $('rlink').value=RANK_BASE+data;msg('rmsg','已產生新連結,舊連結已失效','ok');
+};
+$('animChk').onchange=async()=>{
+  const on=$('animChk').checked;
+  const {error}=await sb.rpc('admin_set_scan_anim',{p_on:on});
+  if(error){$('animChk').checked=!on;msg('amsg',errText(error),'bad');return;}
+  msg('amsg',on?'已開啟掃碼動畫':'已關閉掃碼動畫','ok');
 };
 $('dupBtn').onclick=async()=>{
   const v=parseInt($('dup').value,10);

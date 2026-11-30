@@ -27,7 +27,7 @@ ul{list-style:none;margin:0;padding:0}li{display:flex;justify-content:space-betw
 li span:last-child{color:var(--mut)}li.q span:last-child{color:var(--warn)}
 
 /* ===== 小動畫舞台 ===== */
-.stage{display:none!important} /* 動畫暫時關閉,要恢復就刪掉這一行 */
+body.noanim .stage{display:none!important} /* 由管理頁「掃碼動畫」開關控制 */
 .stage{height:128px;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;padding:6px}
 .stage svg{width:100%;max-width:300px;height:116px;overflow:visible}
 .stage .scene,.stage .scene-warn{display:none}
@@ -195,6 +195,9 @@ function renderMachines(){
   $('machine').innerHTML='<option value="">— 選擇機台 —</option>'+list.map(m=>`<option>${String(m.name).replace(/[<>&"]/g,'')}</option>`).join('');
   $('machine').value=ls.get('machine:'+job,'');
 }
+function applyAnim(on){document.body.classList.toggle('noanim',!on);}
+applyAnim(ls.get('anim',false));
+async function loadSettings(){try{const r=await rpc('scan_settings',{});ls.set('anim',!!r.anim);applyAnim(!!r.anim);}catch(e){}}
 async function loadMachines(){try{machines=await rpc('list_machines',{});ls.set('machines',machines);}catch(e){if(e.denied){showGate();}}renderMachines();}
 const END_CODE='00000019999999';
 function checkBarcode(raw){
@@ -263,10 +266,10 @@ let kbOn=false;$('kb').onclick=()=>{kbOn=!kbOn;$('scan').inputMode=kbOn?'numeric
 // 掃碼槍需要輸入框一直有焦點(選單與 PIN 除外)
 document.addEventListener('click',ev=>{if($('gate').style.display==='block')return;if(!ev.target.closest('select,#pin,#kb,#gate'))$('scan').focus();});
 $('machine').addEventListener('change',()=>{ls.set('machine:'+job,$('machine').value);$('scan').focus();});
-async function tryPw(){const v=$('gpw').value;if(!v)return;PW=v;try{await rpc('list_machines',{});ls.set('pw',v);$('gate').style.display='none';$('gpw').value='';loadEmps();loadMachines();flush();$('scan').focus();}catch(e){PW='';$('gmsg').textContent=e.denied?'密碼不對':'連線失敗,請確認網路';}}
+async function tryPw(){const v=$('gpw').value;if(!v)return;PW=v;try{await rpc('list_machines',{});ls.set('pw',v);$('gate').style.display='none';$('gpw').value='';loadEmps();loadMachines();loadSettings();flush();$('scan').focus();}catch(e){PW='';$('gmsg').textContent=e.denied?'密碼不對':'連線失敗,請確認網路';}}
 $('homeb').onclick=()=>{location.href='../';};
 $('gbtn').onclick=tryPw;$('gpw').addEventListener('keydown',ev=>{if(ev.key==='Enter')tryPw();});
 if(!PW)showGate();
-renderJobs();renderMachines();renderRecent();if(PW){loadEmps();loadMachines();}setInterval(flush,15000);window.addEventListener('online',flush);flush();
+renderJobs();renderMachines();renderRecent();if(PW){loadEmps();loadMachines();loadSettings();}setInterval(flush,15000);setInterval(()=>{if(PW)loadSettings();},300000);window.addEventListener('online',flush);flush();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{});}
 </script></body></html>
