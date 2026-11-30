@@ -18,7 +18,8 @@ input:focus,select:focus{outline:none;border-color:var(--acc)}
 .row{display:flex;gap:10px}.row>*{flex:1}
 .lgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.lgrid>*{min-width:0}.lgrid select,.lgrid input{width:100%}
 .jobbar{display:block;width:100%;padding:16px;font-size:20px;font-weight:700;border-radius:12px;border:0;background:var(--acc);color:#04202e}
-.jobbar{display:none!important}
+.jobs.big{grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}.jobs.big button{padding:34px 4px;font-size:26px;font-weight:700}
+#ttl .jn{color:var(--acc)}
 .jobs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .jobs button{padding:14px 4px;font-size:17px;border-radius:10px;border:2px solid #334155;background:#0b1220;color:var(--tx)}
 .jobs button.on{background:var(--acc);color:#04202e;border-color:var(--acc);font-weight:700}
@@ -79,14 +80,14 @@ button.link{background:none;border:0;color:var(--acc);font-size:14px;padding:6px
 <button id="gbtn" style="margin-top:6px;width:100%;padding:14px;font-size:18px;border-radius:10px;border:0;background:var(--acc);color:#04202e;font-weight:700">進入</button></div></div></div>
 <div class="wrap">
 <button class="link" id="homeb" style="padding:6px 0">← 回首頁</button>
-<h1>📦 掃碼</h1>
+<h1 id="ttl">📦 掃碼</h1>
+<div id="v1"><div class="card"><label>請選擇工作內容</label><div class="jobs big" id="jobs"><button data-j="pick">拿貨</button><button data-j="check">檢貨</button><button data-j="pack">包貨</button><button data-j="catch">抓錯</button></div></div></div>
+<div id="v2" style="display:none">
 <div class="card" id="login">
   <div class="lgrid"><div><label>員工</label><select id="emp"></select></div>
   <div><label>機台</label><select id="machine"></select></div>
   <div id="pinbox"><label>PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="off"></div></div>
 </div>
-<div class="card jobcard" id="jobcard"><button class="jobbar" id="jobbar" type="button"></button><div class="jobs" id="jobs">
-  <button data-j="pick">拿貨</button><button data-j="check">檢貨</button><button data-j="pack">包貨</button><button data-j="catch">抓錯</button></div></div>
 <div class="card">
   <input id="scan" type="tel" inputmode="numeric" readonly lang="en" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="off" placeholder="掃描訂單條碼" autofocus>
   <div class="sendrow"><button id="clrBtn" type="button">清除</button><button id="sendBtn" type="button" class="primary">送出</button></div>
@@ -95,6 +96,7 @@ button.link{background:none;border:0;color:var(--acc);font-size:14px;padding:6px
   <div id="lastraw" style="font-size:12px;color:var(--mut);text-align:center;min-height:16px"></div>
 </div>
 <div class="card"><label>最近掃描</label><ul id="recent"></ul></div>
+</div>
 <div class="card stage" id="stage" data-job="pick" aria-hidden="true">
 <svg viewBox="0 0 240 110" xmlns="http://www.w3.org/2000/svg">
  <!-- 拿貨 -->
@@ -192,6 +194,8 @@ function beep(kind){try{if(kind===true)kind='ok';if(kind===false)kind='bad';
  if(kind==='ok'){tone(660,.09,0,'sine',880);tone(990,.14,.09,'sine',1320);}
  else if(kind==='dup'){tone(520,.12,0);tone(520,.12,.2);}
  else{tone(520,.16,0,'triangle',330);tone(330,.3,.16,'triangle',160);}}catch(e){}}
+let view='job';
+function showView(v){view=v;$('v1').style.display=v==='job'?'block':'none';$('v2').style.display=v==='scan'?'block':'none';$('homeb').textContent=v==='job'?'← 回首頁':'← 回上頁(重選工作)';$('ttl').innerHTML=v==='scan'?'📦 掃碼 — <span class="jn">'+(JN[job]||job)+'</span>':'📦 掃碼';if(v==='scan')setTimeout(()=>$('scan').focus(),50);else $('scan').blur();}
 function renderJobs(){const jb=$('jobbar');if(jb)jb.textContent='工作:'+(JN[job]||job)+'  ▾ 點此切換';document.querySelectorAll('#jobs button').forEach(b=>b.classList.toggle('on',b.dataset.j===job));const st=$('stage');if(st)st.dataset.job=job;}
 let animBusy=false,warnT=0;
 function playOk(){if(animBusy)return;const st=$('stage');animBusy=true;st.classList.remove('warn');st.classList.add('go');setTimeout(()=>{st.classList.remove('go');animBusy=false;},900);}
@@ -295,7 +299,7 @@ function keyChar(ev){
   return null;
 }
 document.addEventListener('keydown',ev=>{
-  const sc=$('scan');if(!sc.readOnly)return;
+  const sc=$('scan');if(!sc.readOnly||view!=='scan')return;
   if($('gate').style.display==='block')return;
   const a=document.activeElement;if(a&&a!==sc&&a!==document.body&&/^(SELECT|INPUT|TEXTAREA)$/.test(a.tagName))return;
   if(ev.ctrlKey||ev.metaKey||ev.altKey)return;
@@ -305,20 +309,19 @@ document.addEventListener('keydown',ev=>{
   if(ch===null){if(ev.key.length===1||ev.key==='Unidentified'||ev.key==='Process')$('lastraw').textContent='未辨識按鍵:key='+ev.key+' code='+ev.code+' keyCode='+ev.keyCode;return;}
   ev.preventDefault();const t=Date.now();if(t-lastIn>1500)sc.value='';lastIn=t;sc.value+=ch;
 },true);
-$('jobbar').onclick=()=>{$('jobcard').classList.add('open');};
-$('jobs').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;job=b.dataset.j;ls.set('job',job);renderJobs();renderMachines();loadEmps();$('scan').focus();});
+$('jobs').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;job=b.dataset.j;ls.set('job',job);renderJobs();renderMachines();loadEmps();showView('scan');});
 $('emp').addEventListener('change',()=>{updPin();$('pin').value='';ls.set('emp:'+job,$('emp').value);$('scan').focus();});
 $('pin').addEventListener('keydown',ev=>{if(ev.key==='Enter')$('scan').focus();});
 $('clrBtn').onclick=()=>{resetScan();};
 $('sendBtn').onclick=()=>{const v=fixZy($('scan').value);showRaw(v);resetScan();if(v.trim())submit(v);};
 // 掃碼槍需要輸入框一直有焦點(選單與 PIN 除外)
-document.addEventListener('click',ev=>{if($('gate').style.display==='block')return;if(!ev.target.closest('select,#pin,#gate'))$('scan').focus();});
+document.addEventListener('click',ev=>{if($('gate').style.display==='block')return;if(view==='scan'&&!ev.target.closest('select,#pin,#gate,#homeb'))$('scan').focus();});
 $('machine').addEventListener('change',()=>{ls.set('machine:'+job,$('machine').value);$('scan').focus();});
 async function tryPw(){const v=$('gpw').value;if(!v)return;PW=v;try{await rpc('list_machines',{});ls.set('pw',v);$('gate').style.display='none';$('gpw').value='';loadEmps();loadMachines();loadSettings();flush();$('scan').focus();}catch(e){PW='';$('gmsg').textContent=e.denied?'密碼不對':'連線失敗,請確認網路';}}
-$('homeb').onclick=()=>{location.href='../';};
+$('homeb').onclick=()=>{if(view==='scan')showView('job');else location.href='../';};
 $('gbtn').onclick=tryPw;$('gpw').addEventListener('keydown',ev=>{if(ev.key==='Enter')tryPw();});
 if(!PW)showGate();
-renderJobs();renderMachines();renderRecent();if(PW){loadEmps();loadMachines();loadSettings();}setInterval(flush,15000);setInterval(()=>{if(PW)loadSettings();},300000);window.addEventListener('online',flush);flush();
+renderJobs();showView('job');renderMachines();renderRecent();if(PW){loadEmps();loadMachines();loadSettings();}setInterval(flush,15000);setInterval(()=>{if(PW)loadSettings();},300000);window.addEventListener('online',flush);flush();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{});}
-</script><p style="text-align:center;font-size:11px;color:var(--mut);margin:14px 0 20px">版本更新:2026/11/30 18:07</p>
+</script><p style="text-align:center;font-size:11px;color:var(--mut);margin:14px 0 20px">版本更新:2026/11/30 18:20</p>
 </body></html>
