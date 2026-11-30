@@ -85,10 +85,10 @@ button.link{background:none;border:0;color:var(--acc);font-size:14px;padding:6px
 <div class="card"><div class="jobs" id="jobs">
   <button data-j="pick">拿貨</button><button data-j="check">檢貨</button><button data-j="pack">包貨</button><button data-j="catch">抓錯</button></div></div>
 <div class="card">
-  <input id="scan" inputmode="numeric" virtualkeyboardpolicy="manual" lang="en" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="off" placeholder="掃描訂單條碼" autofocus>
+  <input id="scan" inputmode="numeric" lang="en" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="off" placeholder="掃描訂單條碼" autofocus>
   <div class="sendrow"><button id="clrBtn" type="button">清除</button><button id="sendBtn" type="button" class="primary">送出</button></div>
   <div id="status" style="margin-top:10px">請選員工與工作,再掃碼</div>
-  <div class="meta"><span id="pending"></span><button class="link" id="kb">切換手動鍵盤</button></div>
+  <div class="meta"><span id="pending"></span><button class="link" id="kb">收起鍵盤</button></div>
 </div>
 <div class="card"><label>最近掃描</label><ul id="recent"></ul></div>
 <div class="card stage" id="stage" data-job="pick" aria-hidden="true">
@@ -266,7 +266,7 @@ function fixZy(v){return String(v).replace(/[ㄅㄉˇˋㄓˊ˙ㄚㄞㄢ]/g,c=>ZY
 /* 掃描途中不改欄位內容(改了會打斷輸入法、吃掉後面的字),只在送出時才轉換 */
 /* 送出後把輸入法的暫存也清掉(重新聚焦),避免上一筆的尾段殘留;停頓超過 1.5 秒再輸入也從頭開始 */
 let lastIn=0;
-function resetScan(){const e=$('scan');e.value='';e.blur();setTimeout(()=>e.focus(),30);}
+function resetScan(){const e=$('scan'),zy=/[ㄅㄉˇˋㄓˊ˙ㄚㄞㄢ]/.test(e.value);e.value='';if(zy){e.blur();setTimeout(()=>e.focus(),30);}else e.focus();}
 $('scan').addEventListener('beforeinput',()=>{const t=Date.now();if(t-lastIn>1500&&$('scan').value)$('scan').value='';lastIn=t;});
 $('scan').addEventListener('keydown',ev=>{
   if(ev.key==='Enter'||ev.keyCode===13){ev.preventDefault();const v=fixZy($('scan').value);resetScan();if(v.trim())submit(v);}
@@ -276,7 +276,7 @@ $('emp').addEventListener('change',()=>{updPin();$('pin').value='';ls.set('emp:'
 $('pin').addEventListener('keydown',ev=>{if(ev.key==='Enter')$('scan').focus();});
 $('clrBtn').onclick=()=>{resetScan();};
 $('sendBtn').onclick=()=>{const v=fixZy($('scan').value);resetScan();if(v.trim())submit(v);};
-let kbOn=false;$('kb').onclick=()=>{kbOn=!kbOn;$('scan').setAttribute('virtualkeyboardpolicy',kbOn?'auto':'manual');$('scan').inputMode='numeric';$('scan').blur();$('scan').focus();};
+let kbOn=true;$('kb').onclick=()=>{kbOn=!kbOn;$('scan').setAttribute('virtualkeyboardpolicy',kbOn?'auto':'manual');$('kb').textContent=kbOn?'收起鍵盤':'顯示鍵盤';$('scan').blur();$('scan').focus();};
 // 掃碼槍需要輸入框一直有焦點(選單與 PIN 除外)
 document.addEventListener('click',ev=>{if($('gate').style.display==='block')return;if(!ev.target.closest('select,#pin,#kb,#gate'))$('scan').focus();});
 $('machine').addEventListener('change',()=>{ls.set('machine:'+job,$('machine').value);$('scan').focus();});
@@ -286,5 +286,5 @@ $('gbtn').onclick=tryPw;$('gpw').addEventListener('keydown',ev=>{if(ev.key==='En
 if(!PW)showGate();
 renderJobs();renderMachines();renderRecent();if(PW){loadEmps();loadMachines();loadSettings();}setInterval(flush,15000);setInterval(()=>{if(PW)loadSettings();},300000);window.addEventListener('online',flush);flush();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{});}
-</script><p style="text-align:center;font-size:11px;color:var(--mut);margin:14px 0 20px">版本更新:2026/11/30 17:14</p>
+</script><p style="text-align:center;font-size:11px;color:var(--mut);margin:14px 0 20px">版本更新:2026/11/30 17:15</p>
 </body></html>
