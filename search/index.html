@@ -211,7 +211,7 @@ function cancelUI(o,onChange){
   return {btn,panel,pk};
 }
 function renderOrder(o,code,onChange,big){
-  const BG=big?'font-size:17px;font-weight:800;color:var(--bad);border-color:var(--bad)':'';
+  const BG=big?'font-size:17px;font-weight:800;color:var(--tx)':'';
   const card=el('div',{class:'order'});
   const cu=cancelUI(o,(x)=>{const n=renderOrder(x,code,onChange,big);card.replaceWith(n);if(onChange)onChange(x);});
   const digits=(code||'').replace(/\D/g,'');
