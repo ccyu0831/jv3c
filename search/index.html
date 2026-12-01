@@ -163,7 +163,7 @@ function hlKey(key,code,cls){
 const CREASONS=['取消','挑','其他'];
 function cancelUI(o,onChange){
   const cm=o.cancel_mark;
-  const btn=el('button',{type:'button',text:cm?'修改取消':'取消訂單',style:'margin-left:auto'});
+  const btn=el('button',{type:'button',text:cm?'修改取消':'取消訂單'});
   const panel=el('div',{class:'job',style:'margin-bottom:10px',hidden:true});
   let sel=cm?cm.reason:'';
   const note=el('input',{type:'text',maxLength:300,value:cm&&cm.note||'',placeholder:'原因(選「其他」必填,其他選項可不填)',style:'margin-top:8px'});
@@ -196,10 +196,22 @@ function cancelUI(o,onChange){
   };
   panel.append(el('div',{style:'font-weight:600;margin-bottom:8px',text:'取消訂單原因'}),list,note,el('div',{class:'row',style:'margin-top:10px'},save,cancel,del),m);
   btn.onclick=()=>{panel.hidden=!panel.hidden;};
-  return {btn,panel};
+  let pk=null;
+  if(cm){
+    const cb=el('input',{type:'checkbox',checked:!!cm.picked,style:'width:22px;height:22px;flex:none'});
+    pk=el('label',{style:'display:inline-flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:6px 12px;cursor:pointer;font-weight:600;background:var(--field)'},cb,el('span',{text:'已挑'}));
+    cb.onchange=async()=>{
+      cb.disabled=true;
+      const {data,error}=await rpc('cancel_mark_set_picked',{p_order_key:o.key,p_picked:cb.checked});
+      cb.disabled=false;
+      if(error||!data||!data.ok){cb.checked=!cb.checked;return;}
+      o.cancel_mark.picked=cb.checked;
+    };
+  }
+  return {btn,panel,pk};
 }
 function renderOrder(o,code,onChange,big){
-  const BG=big?'font-size:17px;font-weight:800;color:var(--tx)':'';
+  const BG=big?'font-size:17px;font-weight:800;color:var(--bad);border-color:var(--bad)':'';
   const card=el('div',{class:'order'});
   const cu=cancelUI(o,(x)=>{const n=renderOrder(x,code,onChange,big);card.replaceWith(n);if(onChange)onChange(x);});
   const digits=(code||'').replace(/\D/g,'');
@@ -207,7 +219,7 @@ function renderOrder(o,code,onChange,big){
     o.platform_order_no?el('span',{class:'tag',style:BG},'平台單號 ',hlKey(o.platform_order_no,code,'')):null,
     o.cancelled?el('span',{class:'tag',style:'color:var(--bad);border-color:var(--bad)',text:'已取消'}):null,
     o.cancel_mark?el('span',{class:'tag',style:'color:var(--bad);border-color:var(--bad)',text:'取消標記:'+o.cancel_mark.reason+(o.cancel_mark.note?'|'+o.cancel_mark.note:'')}):null,
-    cu.btn));
+    el('span',{style:'margin-left:auto;display:inline-flex;gap:8px;flex-wrap:wrap;align-items:center'},cu.pk,cu.btn)));
   card.append(cu.panel);
   const grid=el('div',{class:'jobs'});
   for(const [j,label] of JOBS){
@@ -280,7 +292,7 @@ function cRender(){
   if(!cData.length){msg('cmsg',d+' 沒有取消訂單記錄');return;}
   const f=$('cpack').value;
   const rows=f?cData.filter(o=>cPacker(o)===f):cData;
-  msg('cmsg',d+' 共 '+rows.length+' 張取消訂單'+(f?'(包貨人:'+f+')':''),'ok');
+  msg('cmsg',d+' 共 '+rows.length+' 張取消訂單,已挑 '+rows.filter(o=>o.cancel_mark&&o.cancel_mark.picked).length+' 張'+(f?'(包貨人:'+f+')':''),'ok');
   const groups={};for(const o of rows)(groups[cPacker(o)]=groups[cPacker(o)]||[]).push(o);
   Object.keys(groups).sort((a,b)=>a===NOPACK?1:b===NOPACK?-1:a.localeCompare(b,'zh-TW')).forEach(name=>{
     box.append(el('h3',{style:'margin:18px 0 0;font-size:17px',text:'包貨人:'+name+'(共 '+groups[name].length+' 張)'}));
