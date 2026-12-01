@@ -234,7 +234,7 @@ function renderOrder(o,code,onChange,big){
     }
     grid.append(box);
   }
-  card.append(grid);
+  if(!big)card.append(grid);
   if(o.lines.length){
     const tot=o.lines.reduce((a,l)=>a+(l.qty||0),0);
     const t=el('table',{class:'lines'},el('thead',null,el('tr',null,el('th',{text:'品名'}),el('th',{text:'樣式'}),el('th',{text:'數量'}))));
