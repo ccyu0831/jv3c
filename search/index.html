@@ -64,17 +64,22 @@ tr.off td{opacity:.5}
   <div class="tabs" id="tabs">
     <button data-t="search" class="on">搜尋訂單</button>
     <button data-t="item">品項反查</button>
-    <button data-t="ptime">包貨時間查詢</button>
   </div>
   <div id="tSearch">
     <div class="card">
       <div class="row">
-        <div style="flex:1;min-width:220px"><label class="l" for="code">交易序號或平台訂單編號(輸入一段即可,至少 4 個字元)</label>
+        <div style="flex:1;min-width:220px"><label class="l" for="code">交易序號或平台訂單編號(輸入一段即可,至少 4 個字元;有選包貨時間時可留空)</label>
           <input id="code" type="text" autocomplete="off" placeholder="例如 1117124 或平台訂單編號"></div>
         <button id="sbtn" class="pri">搜尋</button>
       </div>
       <label class="l" style="margin-top:12px">平台(不選 = 全部)</label>
       <div class="chips" id="plats"></div>
+      <label class="l" style="margin-top:12px">包貨時間(選填,只找這段時間內包貨的訂單;單號可以留空)</label>
+      <div class="row">
+        <div><select id="pmode"><option value="">不限包貨時間</option><option value="day">日</option><option value="month">月</option><option value="year">年</option></select></div>
+        <div id="pfromWrap" hidden><label class="l" for="pfrom">從</label><span id="pfromBox"></span></div>
+        <div id="ptoWrap" hidden><label class="l" for="pto">到</label><span id="ptoBox"></span></div>
+      </div>
       <div id="smsg" class="msg"></div>
     </div>
     <div id="results"></div>
@@ -95,21 +100,6 @@ tr.off td{opacity:.5}
     </div>
     <div id="isum"></div>
     <div class="card" id="iresCard" hidden><div class="scroll"><table id="ires"><thead><tr><th>交易序號</th><th>平台訂單編號</th><th>訂單日期</th><th>平台</th><th>品項條碼</th><th class="c">數量</th><th>包貨人</th><th>包貨時間</th><th></th></tr></thead><tbody></tbody></table></div></div>
-  </div>
-  <div id="tPtime" hidden>
-    <div class="card">
-      <div class="row">
-        <div><label class="l" for="pmode">區間單位</label><select id="pmode"><option value="day">日</option><option value="month">月</option><option value="year">年</option></select></div>
-        <div><label class="l" for="pfrom">從</label><span id="pfromBox"></span></div>
-        <div><label class="l" for="pto">到</label><span id="ptoBox"></span></div>
-        <div><label class="l" for="ppack">包貨人</label><select id="ppack"></select></div>
-        <button id="pbtn" class="pri">查詢</button>
-      </div>
-      <div id="pmsg" class="msg"></div>
-      <div class="note">依「包貨掃描的時間」查詢。日 = 選日期區間;月 = 選年月區間(整月);年 = 選年份區間(整年)。同一張單被重掃覆蓋過的,只算目前有效的那筆。</div>
-    </div>
-    <div id="psum"></div>
-    <div class="card" id="pres" hidden><div class="scroll"><table id="ptbl"><thead><tr><th>包貨時間</th><th>包貨人</th><th>機台</th><th>訂單編號</th><th>平台</th><th>平台訂單編號</th><th></th></tr></thead><tbody></tbody></table></div></div>
   </div>
 </section>
 </main>
@@ -141,7 +131,7 @@ async function tryPw(){const v=$('gpw').value;if(!v)return;PW=v;const r=await fe
 $('gbtn').onclick=tryPw;$('gpw').addEventListener('keydown',e=>{if(e.key==='Enter')tryPw();});
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
-  $('tSearch').hidden=b.dataset.t!=='search';$('tItem').hidden=b.dataset.t!=='item';$('tPtime').hidden=b.dataset.t!=='ptime';
+  $('tSearch').hidden=b.dataset.t!=='search';$('tItem').hidden=b.dataset.t!=='item';
 });
 /* ---------- 搜尋 ---------- */
 PLATS.forEach(p=>{
@@ -158,7 +148,7 @@ function hlKey(key,code,cls){
 }
 function renderOrder(o,code){
   const card=el('div',{class:'order'});
-  const digits=code.replace(/\D/g,'');
+  const digits=(code||'').replace(/\D/g,'');
   card.append(el('div',{class:'oh'},hlKey(o.key,digits.length>=4?digits:''),el('span',{class:'tag',text:o.platform}),
     o.platform_order_no?el('span',{class:'tag'},'平台單號 ',hlKey(o.platform_order_no,code,'')):null,
     o.cancelled?el('span',{class:'tag',style:'color:var(--bad);border-color:var(--bad)',text:'已取消'}):null));
@@ -184,16 +174,34 @@ function renderOrder(o,code){
   }else card.append(el('div',{class:'lines muted',text:'尚未匯入這張單的 ERP 明細'}));
   return card;
 }
+function setPInputs(){
+  const m=$('pmode').value,t=todayTpe();$('pfromWrap').hidden=$('ptoWrap').hidden=!m;if(!m)return;let a,b;
+  if(m==='day'){a=el('input',{type:'date',id:'pfrom',value:t});b=el('input',{type:'date',id:'pto',value:t});}
+  else if(m==='month'){a=el('input',{type:'month',id:'pfrom',value:t.slice(0,7)});b=el('input',{type:'month',id:'pto',value:t.slice(0,7)});}
+  else{a=el('input',{type:'number',id:'pfrom',min:'2020',max:'2100',step:'1',value:t.slice(0,4),style:'width:110px'});b=el('input',{type:'number',id:'pto',min:'2020',max:'2100',step:'1',value:t.slice(0,4),style:'width:110px'});}
+  $('pfromBox').replaceChildren(a);$('ptoBox').replaceChildren(b);
+}
+function pRange(){
+  const m=$('pmode').value;if(!m)return {none:true};const f=$('pfrom').value,t=$('pto').value;if(!f||!t)return null;
+  const lastDay=(y,mo)=>new Date(Date.UTC(y,mo,0)).getUTCDate();
+  if(m==='day')return {from:f,to:t};
+  if(m==='month'){const [ty,tm]=t.split('-').map(Number);return {from:f+'-01',to:t+'-'+String(lastDay(ty,tm)).padStart(2,'0')};}
+  const fy=parseInt(f,10),ty=parseInt(t,10);if(isNaN(fy)||isNaN(ty))return null;return {from:fy+'-01-01',to:ty+'-12-31'};
+}
+$('pmode').onchange=setPInputs;
 async function doSearch(){
-  const code=$('code').value.trim();
-  if(code.length<4){msg('smsg','請至少輸入 4 個字元','bad');return;}
+  const code=$('code').value.trim();const pr=pRange();
+  if(pr===null){msg('smsg','請選好包貨時間的起訖','bad');return;}
+  if(!pr.none&&pr.to<pr.from){msg('smsg','包貨時間的結束不能早於開始','bad');return;}
+  if(pr.none&&code.length<4){msg('smsg','請至少輸入 4 個字元','bad');return;}
+  if(!pr.none&&code&&code.length<4){msg('smsg','單號至少 4 個字元,或留空','bad');return;}
   msg('smsg','搜尋中…');$('sbtn').disabled=true;$('results').replaceChildren();
-  const {data,error}=await rpc('search_orders',{p_code:code,p_platforms:selPlats(),p_limit:40});
+  const {data,error}=await rpc('search_orders_t',{p_code:code,p_platforms:selPlats(),p_limit:40,p_pack_from:pr.none?null:pr.from,p_pack_to:pr.none?null:pr.to});
   $('sbtn').disabled=false;
   if(error){msg('smsg',errText(error),'bad');return;}
   const n=data.orders.length;
-  if(!n){msg('smsg','找不到符合的訂單');return;}
-  msg('smsg','共 '+data.total+' 張符合'+(data.total>n?',只顯示前 '+n+' 張,請多輸入幾個字縮小範圍':''));
+  if(!n){msg('smsg',pr.none?'找不到符合的訂單':'這段包貨時間內找不到符合的訂單');return;}
+  msg('smsg',(pr.none?'':'包貨時間 '+pr.from+' ~ '+pr.to+':')+'共 '+data.total+' 張符合'+(data.total>n?',只顯示前 '+n+' 張,請'+(pr.none?'多輸入幾個字':'縮小時間區間或多輸入幾個字')+'縮小範圍':''));
   for(const o of data.orders)$('results').append(renderOrder(o,code));
 }
 $('sbtn').onclick=doSearch;
@@ -207,8 +215,7 @@ async function loadPackers(){
   if(error)return;
   $('ipack').replaceChildren(el('option',{value:'',text:'全部包貨人'}));
   for(const e of data)$('ipack').append(el('option',{value:String(e.id),text:e.name+(e.active?'':'(停用)')}));
-  $('ppack').replaceChildren(el('option',{value:'',text:'全部包貨人'}));
-  for(const e of data)$('ppack').append(el('option',{value:String(e.id),text:e.name+(e.active?'':'(停用)')}));
+
 }
 async function doItem(){
   const code=$('icode').value.trim();
@@ -236,46 +243,6 @@ async function doItem(){
 $('ibtn').onclick=doItem;
 $('icode').addEventListener('keydown',e=>{if(e.key==='Enter')doItem();});
 
-
-/* ---------- 包貨時間查詢 ---------- */
-function setPInputs(){
-  const m=$('pmode').value,t=todayTpe();let a,b;
-  if(m==='day'){a=el('input',{type:'date',id:'pfrom',value:t});b=el('input',{type:'date',id:'pto',value:t});}
-  else if(m==='month'){a=el('input',{type:'month',id:'pfrom',value:t.slice(0,7)});b=el('input',{type:'month',id:'pto',value:t.slice(0,7)});}
-  else{a=el('input',{type:'number',id:'pfrom',min:'2020',max:'2100',step:'1',value:t.slice(0,4),style:'width:110px'});b=el('input',{type:'number',id:'pto',min:'2020',max:'2100',step:'1',value:t.slice(0,4),style:'width:110px'});}
-  $('pfromBox').replaceChildren(a);$('ptoBox').replaceChildren(b);
-}
-function pRange(){
-  const m=$('pmode').value,f=$('pfrom').value,t=$('pto').value;if(!f||!t)return null;
-  const lastDay=(y,mo)=>new Date(Date.UTC(y,mo,0)).getUTCDate();
-  if(m==='day')return [f,t];
-  if(m==='month'){const [fy,fm]=f.split('-').map(Number),[ty,tm]=t.split('-').map(Number);
-    return [f+'-01',t+'-'+String(lastDay(ty,tm)).padStart(2,'0')];}
-  const fy=parseInt(f,10),ty=parseInt(t,10);if(isNaN(fy)||isNaN(ty))return null;return [fy+'-01-01',ty+'-12-31'];
-}
-$('pmode').onchange=setPInputs;setPInputs();
-async function doPtime(){
-  const r=pRange();if(!r){msg('pmsg','請選好起訖','bad');return;}
-  if(r[1]<r[0]){msg('pmsg','結束不能早於開始','bad');return;}
-  msg('pmsg','查詢中…');$('pbtn').disabled=true;$('psum').replaceChildren();$('pres').hidden=true;
-  const emp=$('ppack').value?parseInt($('ppack').value,10):null;
-  const {data,error}=await rpc('pack_time_search',{p_from:r[0],p_to:r[1],p_employee:emp,p_limit:500});
-  $('pbtn').disabled=false;
-  if(error){msg('pmsg',/range_too_long/.test(errText(error))?'區間太長,最多約 2 年':errText(error),'bad');return;}
-  if(!data.total){msg('pmsg','這段期間 ('+r[0]+' ~ '+r[1]+') 沒有包貨紀錄');return;}
-  const shown=data.rows.length;
-  msg('pmsg',r[0]+' ~ '+r[1]+':共 '+data.total+' 張'+(data.total>shown?',只顯示最近 '+shown+' 張(可縮小區間或指定包貨人)':''));
-  const sum=el('div',{class:'card'},el('div',{class:'muted',text:'依包貨人統計'}));const chips=el('div',{class:'chips',style:'margin-top:8px'});
-  for(const g of data.by_packer)chips.append(el('span',{class:'chip on',text:(g.name||'(未知)')+':'+g.orders+' 單'}));
-  sum.append(chips);$('psum').append(sum);
-  const tb=$('ptbl').tBodies[0];tb.replaceChildren();
-  for(const o of data.rows){
-    const b=el('button',{text:'看明細'});b.onclick=()=>{$('code').value=o.key.replace(/^0+/,'');document.querySelector('#tabs [data-t=search]').click();doSearch();};
-    tb.append(el('tr',null,el('td',{text:fmt(o.at)}),el('td',{text:o.packer||'?'}),el('td',{text:o.machine||'—'}),el('td',null,el('span',{class:'key',text:o.key.replace(/^0+/,'')})),el('td',{text:o.platform||'—'}),el('td',{text:o.pon||'—'}),el('td',null,b)));
-  }
-  $('pres').hidden=false;
-}
-$('pbtn').onclick=doPtime;
 
 if(PW)showApp();else showGate();
 </script></body></html>
