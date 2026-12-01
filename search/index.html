@@ -198,12 +198,13 @@ function cancelUI(o,onChange){
   btn.onclick=()=>{panel.hidden=!panel.hidden;};
   return {btn,panel};
 }
-function renderOrder(o,code,onChange){
+function renderOrder(o,code,onChange,big){
+  const BG=big?'font-size:17px;font-weight:800;color:var(--tx)':'';
   const card=el('div',{class:'order'});
-  const cu=cancelUI(o,(x)=>{const n=renderOrder(x,code,onChange);card.replaceWith(n);if(onChange)onChange(x);});
+  const cu=cancelUI(o,(x)=>{const n=renderOrder(x,code,onChange,big);card.replaceWith(n);if(onChange)onChange(x);});
   const digits=(code||'').replace(/\D/g,'');
-  card.append(el('div',{class:'oh'},hlKey(o.key,digits.length>=4?digits:''),el('span',{class:'tag',text:o.platform}),o.ship_type?el('span',{class:'tag',text:o.ship_type}):null,
-    o.platform_order_no?el('span',{class:'tag'},'平台單號 ',hlKey(o.platform_order_no,code,'')):null,
+  card.append(el('div',{class:'oh'},hlKey(o.key,digits.length>=4?digits:''),el('span',{class:'tag',text:o.platform}),o.ship_type?el('span',{class:'tag',style:BG,text:o.ship_type}):null,
+    o.platform_order_no?el('span',{class:'tag',style:BG},'平台單號 ',hlKey(o.platform_order_no,code,'')):null,
     o.cancelled?el('span',{class:'tag',style:'color:var(--bad);border-color:var(--bad)',text:'已取消'}):null,
     o.cancel_mark?el('span',{class:'tag',style:'color:var(--bad);border-color:var(--bad)',text:'取消標記:'+o.cancel_mark.reason+(o.cancel_mark.note?'|'+o.cancel_mark.note:'')}):null,
     cu.btn));
@@ -283,7 +284,7 @@ function cRender(){
   const groups={};for(const o of rows)(groups[cPacker(o)]=groups[cPacker(o)]||[]).push(o);
   Object.keys(groups).sort((a,b)=>a===NOPACK?1:b===NOPACK?-1:a.localeCompare(b,'zh-TW')).forEach(name=>{
     box.append(el('h3',{style:'margin:18px 0 0;font-size:17px',text:'包貨人:'+name+'(共 '+groups[name].length+' 張)'}));
-    for(const o of groups[name])box.append(renderOrder(o,'',()=>{}));
+    for(const o of groups[name])box.append(renderOrder(o,'',()=>{},true));
   });
 }
 /* ---------- 品項反查 ---------- */
