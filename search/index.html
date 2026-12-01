@@ -149,8 +149,8 @@ function hlKey(key,code,cls){
 function renderOrder(o,code){
   const card=el('div',{class:'order'});
   const digits=(code||'').replace(/\D/g,'');
-  card.append(el('div',{class:'oh'},hlKey(o.key,digits.length>=4?digits:''),el('span',{class:'tag',text:o.platform}),o.ship_type?el('span',{class:'tag',style:'font-size:17px;font-weight:800;color:var(--bad);border-color:var(--bad)',text:o.ship_type}):null,
-    o.platform_order_no?el('span',{class:'tag'},'平台單號 ',hlKey(o.platform_order_no,code,'')):null,
+  card.append(el('div',{class:'oh'},hlKey(o.key,digits.length>=4?digits:''),el('span',{class:'tag',style:'font-size:17px;font-weight:800;color:var(--tx)',text:o.platform}),o.ship_type?el('span',{class:'tag',style:'font-size:17px;font-weight:800;color:var(--bad);border-color:var(--bad)',text:o.ship_type}):null,
+    o.platform_order_no?el('span',{class:'tag',style:'font-size:17px;font-weight:800;color:var(--tx)'},'平台單號 ',hlKey(o.platform_order_no,code,'')):null,
     o.cancelled?el('span',{class:'tag',style:'color:var(--bad);border-color:var(--bad)',text:'已取消'}):null));
   const grid=el('div',{class:'jobs'});
   for(const [j,label] of JOBS){
