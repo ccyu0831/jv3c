@@ -166,9 +166,9 @@ function renderOrder(o,code){
   card.append(grid);
   if(o.lines.length){
     const tot=o.lines.reduce((a,l)=>a+(l.qty||0),0);
-    const t=el('table',{class:'lines'},el('thead',null,el('tr',null,el('th',{text:'品項條碼'}),el('th',{text:'數量'}),el('th',{text:'區'}),el('th',{text:'儲位'}))));
+    const t=el('table',{class:'lines'},el('thead',null,el('tr',null,el('th',{text:'品名'}),el('th',{text:'樣式'}),el('th',{text:'數量'}))));
     const tb=el('tbody');
-    for(const l of o.lines)tb.append(el('tr',null,el('td',{text:l.barcode}),el('td',{text:String(l.qty)}),el('td',{text:l.zone||'—'}),el('td',{text:l.location||'—'})));
+    for(const l of o.lines)tb.append(el('tr',null,el('td',{style:'white-space:normal;min-width:180px',text:l.name||l.product_no||l.barcode}),el('td',{style:'white-space:normal',text:l.spec||'—'}),el('td',{text:String(l.qty)})));
     t.append(tb);
     card.append(el('div',{class:'lines'},el('div',{class:'muted',text:'ERP 明細:'+o.lines.length+' 項,共 '+tot+' 件'+(o.lines[0].date?'(出貨日 '+o.lines[0].date+')':'')}),el('div',{class:'scroll'},t)));
   }else card.append(el('div',{class:'lines muted',text:'尚未匯入這張單的 ERP 明細'}));
