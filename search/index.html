@@ -76,9 +76,9 @@ tr.off td{opacity:.5}
       <div class="chips" id="plats"></div>
       <label class="l" style="margin-top:12px">包貨時間(選填,只找這段時間內包貨的訂單;單號可以留空)</label>
       <div class="row">
-        <div><select id="pmode"><option value="">不限包貨時間</option><option value="day">日</option><option value="month">月</option><option value="year">年</option></select></div>
-        <div id="pfromWrap" hidden><label class="l" for="pfrom">從</label><span id="pfromBox"></span></div>
-        <div id="ptoWrap" hidden><label class="l" for="pto">到</label><span id="ptoBox"></span></div>
+        <div><select id="pmode"><option value="">不限包貨時間</option><option value="day" selected>日</option><option value="month">月</option><option value="year">年</option></select></div>
+        <div id="pfromWrap"><label class="l" for="pfrom">從</label><span id="pfromBox"></span></div>
+        <div id="ptoWrap"><label class="l" for="pto">到</label><span id="ptoBox"></span></div>
       </div>
       <div id="smsg" class="msg"></div>
     </div>
@@ -188,7 +188,7 @@ function pRange(){
   if(m==='month'){const [ty,tm]=t.split('-').map(Number);return {from:f+'-01',to:t+'-'+String(lastDay(ty,tm)).padStart(2,'0')};}
   const fy=parseInt(f,10),ty=parseInt(t,10);if(isNaN(fy)||isNaN(ty))return null;return {from:fy+'-01-01',to:ty+'-12-31'};
 }
-$('pmode').onchange=setPInputs;
+$('pmode').onchange=setPInputs;setPInputs();
 async function doSearch(){
   const code=$('code').value.trim();const pr=pRange();
   if(pr===null){msg('smsg','請選好包貨時間的起訖','bad');return;}
