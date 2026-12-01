@@ -222,9 +222,10 @@ function renderOrder(o,code,onChange,big){
     el('span',{style:'margin-left:auto;display:inline-flex;gap:8px;flex-wrap:wrap;align-items:center'},cu.pk,cu.btn)));
   card.append(cu.panel);
   const grid=el('div',{class:'jobs'});
-  for(const [j,label] of JOBS){
+  for(const [j,label] of (big?JOBS.filter(x=>x[0]==='pack'):JOBS)){
     const box=el('div',{class:'job'},el('h4',{text:label}));
-    const list=o.scans.filter(s=>s.job===j);
+    let list=o.scans.filter(s=>s.job===j);
+    if(big)list=list.filter(s=>!s.superseded).slice(-1);   // 取消記錄:只留最後一筆有效的
     if(!list.length)box.append(el('div',{class:'none',text:'尚無紀錄'}));
     for(const s of list){
       const sty='';
@@ -240,7 +241,7 @@ function renderOrder(o,code,onChange,big){
     const tb=el('tbody');
     for(const l of o.lines)tb.append(el('tr',null,el('td',{style:'white-space:normal;min-width:180px',text:l.name||l.product_no||l.barcode}),el('td',{style:'white-space:normal',text:l.spec||'—'}),el('td',{text:String(l.qty)})));
     t.append(tb);
-    card.append(el('div',{class:'lines'},el('div',{class:'muted',text:'ERP 明細:'+o.lines.length+' 項,共 '+tot+' 件'+(o.lines[0].date?'(出貨日 '+o.lines[0].date+')':'')}),el('div',{class:'scroll'},t)));
+    card.append(el('div',{class:'lines'},big?null:el('div',{class:'muted',text:'ERP 明細:'+o.lines.length+' 項,共 '+tot+' 件'+(o.lines[0].date?'(出貨日 '+o.lines[0].date+')':'')}),el('div',{class:'scroll'},t)));
   }else card.append(el('div',{class:'lines muted',text:'尚未匯入這張單的 ERP 明細'}));
   return card;
 }
