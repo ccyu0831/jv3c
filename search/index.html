@@ -218,7 +218,7 @@ function renderOrder(o,code,onChange,big){
   card.append(el('div',{class:'oh'},hlKey(o.key,digits.length>=4?digits:''),el('span',{class:'tag',text:o.platform}),o.ship_type?el('span',{class:'tag',style:BG,text:o.ship_type}):null,
     o.platform_order_no?el('span',{class:'tag',style:BG},'平台單號 ',hlKey(o.platform_order_no,code,'')):null,
     o.cancelled?el('span',{class:'tag',style:'color:var(--bad);border-color:var(--bad)',text:'已取消'}):null,
-    o.cancel_mark?el('span',{class:'tag',style:'color:var(--bad);border-color:var(--bad)'+(big?';font-size:17px;font-weight:800':''),text:'取消標記:'+o.cancel_mark.reason+(o.cancel_mark.note?'|'+o.cancel_mark.note:'')}):null,
+    o.cancel_mark?el('span',{class:'tag',style:'color:var(--bad);border-color:var(--bad)'+(big?';font-size:17px;font-weight:800':''),text:(o.cancel_mark.reason==='其他'&&o.cancel_mark.note)?o.cancel_mark.note:o.cancel_mark.reason+(o.cancel_mark.note?'|'+o.cancel_mark.note:'')}):null,
     el('span',{style:'margin-left:auto;display:inline-flex;gap:8px;flex-wrap:wrap;align-items:center'},cu.pk,cu.btn)));
   card.append(cu.panel);
   const grid=el('div',{class:'jobs'});
