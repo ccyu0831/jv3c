@@ -117,7 +117,7 @@ tr.off td{opacity:.5}
     </div>
     <div class="card" style="max-width:520px;margin-bottom:14px">
       <h3 style="margin:0 0 10px;font-size:16px">掃碼音量</h3>
-      <div class="row" style="align-items:center;gap:12px"><input id="volRng" type="range" min="0" max="100" step="5" style="flex:1"><b id="volVal" style="width:44px;text-align:right">80</b><button id="volTest" type="button">試聽</button></div>
+      <div class="row" style="align-items:center;gap:12px"><input id="volRng" type="range" min="0" max="200" step="5" style="flex:1"><b id="volVal" style="width:44px;text-align:right">80</b><button id="volTest" type="button">試聽</button></div>
       <div id="vmsg" class="msg"></div>
       <div class="note">所有掃碼頁共用,放開滑桿就儲存。已開著的掃碼頁約 5 分鐘內、或重新整理後套用。手機本身的音量也要開大。</div>
     </div>
@@ -316,8 +316,8 @@ $('volRng').oninput=()=>{$('volVal').textContent=$('volRng').value;};
 $('volRng').onchange=async()=>{const v=parseInt($('volRng').value,10);
   const {error}=await sb.rpc('admin_set_scan_volume',{p_vol:v});
   if(error){msg('vmsg',errText(error),'bad');return;}msg('vmsg','已儲存音量 '+v,'ok');};
-$('volTest').onclick=()=>{try{const A=window.AudioContext||window.webkitAudioContext,a=new A(),vol=Math.max(.001,$('volRng').value/100);
-  [[660,.09,0,880],[990,.14,.09,1320]].forEach(([f,d,t0,f2])=>{const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+t0;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.02);});}catch(e){}};
+$('volTest').onclick=()=>{try{const A=window.AudioContext||window.webkitAudioContext,a=new A(),vol=Math.max(.001,$('volRng').value/100),sh=a.createWaveShaper(),nn=2048,cv=new Float32Array(nn);for(let i=0;i<nn;i++){const x=(i/(nn-1))*2-1,ax=Math.abs(x)*2;cv[i]=Math.sign(x)*(ax<=.7?ax:.7+.3*Math.tanh((ax-.7)/.3));}sh.curve=cv;sh.connect(a.destination);
+  [[1000,.09,0,1400],[1500,.16,.09,2000]].forEach(([f,d,t0,f2])=>{const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+t0;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(sh);o.start(t);o.stop(t+d+.02);});}catch(e){}};
 $('animChk').onchange=async()=>{
   const on=$('animChk').checked;
   const {error}=await sb.rpc('admin_set_scan_anim',{p_on:on});
