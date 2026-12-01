@@ -68,17 +68,17 @@ tr.off td{opacity:.5}
   <div id="tSearch">
     <div class="card">
       <div class="row">
-        <div style="flex:1;min-width:220px"><label class="l" for="code">交易序號或平台訂單編號(輸入一段即可,至少 4 個字元;有選包貨時間時可留空)</label>
+        <div style="flex:1;min-width:220px"><label class="l" for="code">交易序號或平台訂單編號(輸入一段即可,至少 4 個字元;有選包貨日期時可留空)</label>
           <input id="code" type="text" autocomplete="off" placeholder="例如 1117124 或平台訂單編號"></div>
         <button id="sbtn" class="pri">搜尋</button>
       </div>
       <label class="l" style="margin-top:12px">平台(不選 = 全部)</label>
       <div class="chips" id="plats"></div>
-      <label class="l" style="margin-top:12px">包貨時間(選填,只找這段時間內包貨的訂單;單號可以留空)</label>
+      <label class="l" style="margin-top:12px">包貨日期(只找這段日期內包貨的訂單;單號可以留空;清空兩格或按「不限日期」就不限制)</label>
       <div class="row">
-        <div><select id="pmode"><option value="">不限包貨時間</option><option value="day" selected>日</option><option value="month">月</option><option value="year">年</option></select></div>
-        <div id="pfromWrap"><label class="l" for="pfrom">從</label><span id="pfromBox"></span></div>
-        <div id="ptoWrap"><label class="l" for="pto">到</label><span id="ptoBox"></span></div>
+        <div><label class="l" for="sfrom">從</label><input id="sfrom" type="date"></div>
+        <div><label class="l" for="sto">到</label><input id="sto" type="date"></div>
+        <button id="stoday" type="button">今天</button><button id="sall" type="button">不限日期</button>
       </div>
       <div id="smsg" class="msg"></div>
     </div>
@@ -90,11 +90,11 @@ tr.off td{opacity:.5}
       <div class="row">
         <div style="flex:1;min-width:220px"><label class="l" for="icode">品項條碼(可輸入完整或一部分,例如 JV030031-004 或 JV030031)</label>
           <input id="icode" type="text" autocomplete="off" placeholder="JV030031-004"></div>
-        <div><label class="l" for="ifrom">訂單日期從</label><input id="ifrom" type="date"></div>
+        <div><label class="l" for="ifrom">包貨日期從</label><input id="ifrom" type="date"></div>
         <div><label class="l" for="ito">到</label><input id="ito" type="date"></div>
         <button id="ibtn" class="pri">反查</button>
       </div>
-      <label class="l" style="margin-top:12px">包貨人員(選「全部」會包含尚未包貨的訂單)</label>
+      <label class="l" style="margin-top:12px">包貨人員(只查這個人包的)</label>
       <select id="ipack"></select>
       <div id="imsg" class="msg"></div>
     </div>
@@ -174,25 +174,13 @@ function renderOrder(o,code){
   }else card.append(el('div',{class:'lines muted',text:'尚未匯入這張單的 ERP 明細'}));
   return card;
 }
-function setPInputs(){
-  const m=$('pmode').value,t=todayTpe();$('pfromWrap').hidden=$('ptoWrap').hidden=!m;if(!m)return;let a,b;
-  if(m==='day'){a=el('input',{type:'date',id:'pfrom',value:t});b=el('input',{type:'date',id:'pto',value:t});}
-  else if(m==='month'){a=el('input',{type:'month',id:'pfrom',value:t.slice(0,7)});b=el('input',{type:'month',id:'pto',value:t.slice(0,7)});}
-  else{a=el('input',{type:'number',id:'pfrom',min:'2020',max:'2100',step:'1',value:t.slice(0,4),style:'width:110px'});b=el('input',{type:'number',id:'pto',min:'2020',max:'2100',step:'1',value:t.slice(0,4),style:'width:110px'});}
-  $('pfromBox').replaceChildren(a);$('ptoBox').replaceChildren(b);
-}
-function pRange(){
-  const m=$('pmode').value;if(!m)return {none:true};const f=$('pfrom').value,t=$('pto').value;if(!f||!t)return null;
-  const lastDay=(y,mo)=>new Date(Date.UTC(y,mo,0)).getUTCDate();
-  if(m==='day')return {from:f,to:t};
-  if(m==='month'){const [ty,tm]=t.split('-').map(Number);return {from:f+'-01',to:t+'-'+String(lastDay(ty,tm)).padStart(2,'0')};}
-  const fy=parseInt(f,10),ty=parseInt(t,10);if(isNaN(fy)||isNaN(ty))return null;return {from:fy+'-01-01',to:ty+'-12-31'};
-}
-$('pmode').onchange=setPInputs;setPInputs();
+function sRange(){const f=$('sfrom').value,t=$('sto').value;if(!f&&!t)return {none:true};if(!f||!t)return null;return {from:f,to:t};}
+function setToday(){$('sfrom').value=$('sto').value=todayTpe();}
+$('stoday').onclick=setToday;$('sall').onclick=()=>{$('sfrom').value=$('sto').value='';};
 async function doSearch(){
-  const code=$('code').value.trim();const pr=pRange();
-  if(pr===null){msg('smsg','請選好包貨時間的起訖','bad');return;}
-  if(!pr.none&&pr.to<pr.from){msg('smsg','包貨時間的結束不能早於開始','bad');return;}
+  const code=$('code').value.trim();const pr=sRange();
+  if(pr===null){msg('smsg','包貨日期請選好起訖,或兩格都清空','bad');return;}
+  if(!pr.none&&pr.to<pr.from){msg('smsg','包貨日期的結束不能早於開始','bad');return;}
   if(pr.none&&code.length<4){msg('smsg','請至少輸入 4 個字元','bad');return;}
   if(!pr.none&&code&&code.length<4){msg('smsg','單號至少 4 個字元,或留空','bad');return;}
   msg('smsg','搜尋中…');$('sbtn').disabled=true;$('results').replaceChildren();
@@ -200,8 +188,8 @@ async function doSearch(){
   $('sbtn').disabled=false;
   if(error){msg('smsg',errText(error),'bad');return;}
   const n=data.orders.length;
-  if(!n){msg('smsg',pr.none?'找不到符合的訂單':'這段包貨時間內找不到符合的訂單');return;}
-  msg('smsg',(pr.none?'':'包貨時間 '+pr.from+' ~ '+pr.to+':')+'共 '+data.total+' 張符合'+(data.total>n?',只顯示前 '+n+' 張,請'+(pr.none?'多輸入幾個字':'縮小時間區間或多輸入幾個字')+'縮小範圍':''));
+  if(!n){msg('smsg',pr.none?'找不到符合的訂單':'這段包貨日期內找不到符合的訂單');return;}
+  msg('smsg',(pr.none?'':'包貨日期 '+pr.from+' ~ '+pr.to+':')+'共 '+data.total+' 張符合'+(data.total>n?',只顯示前 '+n+' 張,請'+(pr.none?'多輸入幾個字':'縮小日期區間或多輸入幾個字')+'縮小範圍':''));
   for(const o of data.orders)$('results').append(renderOrder(o,code));
 }
 $('sbtn').onclick=doSearch;
@@ -209,7 +197,7 @@ $('code').addEventListener('keydown',e=>{if(e.key==='Enter')doSearch();});
 
 /* ---------- 品項反查 ---------- */
 function todayTpe(){return new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'});}
-$('ifrom').value=$('ito').value=todayTpe();
+$('ifrom').value=$('ito').value=todayTpe();setToday();
 async function loadPackers(){
   const {data,error}=await rpc('pack_employees',{});
   if(error)return;
@@ -222,10 +210,10 @@ async function doItem(){
   if(code.length<3){msg('imsg','請至少輸入 3 個字元','bad');return;}
   const emps=$('ipack').value?[parseInt($('ipack').value,10)]:[];
   msg('imsg','查詢中…');$('ibtn').disabled=true;$('isum').replaceChildren();$('iresCard').hidden=true;
-  const {data,error}=await rpc('item_trace',{p_code:code,p_from:$('ifrom').value,p_to:$('ito').value,p_employees:emps.length?emps:null,p_limit:300});
+  const {data,error}=await rpc('item_trace_t',{p_code:code,p_from:$('ifrom').value,p_to:$('ito').value,p_employees:emps.length?emps:null,p_limit:300});
   $('ibtn').disabled=false;
   if(error){msg('imsg',errText(error),'bad');return;}
-  if(!data.total){msg('imsg','這段期間沒有訂單包含這個品項'+(emps.length?'(或不是這些人包的)':''));return;}
+  if(!data.total){msg('imsg','這段包貨日期內沒有包貨的訂單包含這個品項'+(emps.length?'(或不是這些人包的)':''));return;}
   const shown=data.orders.length;
   msg('imsg','共 '+data.total+' 張訂單、'+data.pieces+' 件'+(data.total>shown?',只顯示前 '+shown+' 張':''));
   const sum=el('div',{class:'card'},el('div',{class:'muted',text:'依包貨人統計'}));
