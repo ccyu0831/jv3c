@@ -190,7 +190,7 @@ body.mode-monthly .channels-strip,body.mode-monthly .order-status{display:none}
 <script>
 const URL_='https://aysqixafbevuslimnbkc.supabase.co';
 const KEY='sb_publishable__vC0NiiQFsXdvX0E_ykeYQ_MUMgmlLU';
-const REFRESH_S=5*60;
+const REFRESH_S=10;
 const CH=[["蝦皮","🛒","#ff5e3a"],["四大","📦","#ffd84a"],["新竹","🚚","#3dffa6"],["黑貓","🐈","#9aa4b8"],["官網四大","🏪","#7da3ff"],["嘉里大榮","📮","#b66dff"],["補寄","🔄","#ff8a3d"]];
 const $=s=>document.querySelector(s);
 const fmt=n=>Number(n||0).toLocaleString('en-US');
@@ -210,7 +210,9 @@ let data=null, mode='daily', countdown=REFRESH_S;
 const prev={};
 function mk(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
 
-async function load(){
+let loading=false;
+async function load(){if(loading)return;loading=true;try{await load1();}finally{loading=false;}}
+async function load1(){
   setSync('syncing','同步中…');
   try{
     let fn='rank_data',body=DAY?{p_key:KEYV,p_day:DAY}:{p_key:KEYV};
