@@ -87,7 +87,7 @@ body::after{content:"";position:fixed;inset:0;background:repeating-linear-gradie
 .rank-2 .medal{background:linear-gradient(135deg,#e8edff,#b6c5e8)}
 .rank-3 .medal{background:linear-gradient(135deg,#ffc99c,var(--orange))}
 .player-text{min-width:0}
-.ttl{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;font:700 11px/1.5 "Noto Sans TC",sans-serif;letter-spacing:.04em;color:#1a1305;background:linear-gradient(135deg,#fde68a,#f59e0b);vertical-align:middle;white-space:nowrap}
+.ttl{display:inline-block;margin-right:8px;padding:1px 8px;border-radius:999px;font:700 11px/1.5 "Noto Sans TC",sans-serif;letter-spacing:.04em;color:#1a1305;background:linear-gradient(135deg,#fde68a,#f59e0b);vertical-align:middle;white-space:nowrap}
 .player-text .role{font-family:"Russo One","Noto Sans TC",sans-serif;font-size:17px;letter-spacing:.04em;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ref-score{font-family:"Bebas Neue",sans-serif;font-size:16px;color:var(--muted);letter-spacing:.04em;line-height:1;white-space:nowrap;font-weight:700}
 .player-text .real{margin-top:4px}
@@ -276,13 +276,13 @@ function division(job,rows,sd,sm,found){
   if(!sorted.length){pod.appendChild(mk('div','division-empty','— 尚無出動紀錄 —'));return;}
   sorted.slice(0,3).forEach((p,i)=>{
     const row=mk('div','podium-row rank-'+(i+1)); if(i===0)row.appendChild(mk('div','shine')); row.appendChild(mk('div','tier',TIERS[i])); {const m=mk('div','medal');m.innerHTML=medalSvg(i);row.appendChild(m);}
-    const pt=mk('div','player-text'); {const r=mk('div','role',p.name);if(p.title)r.appendChild(mk('span','ttl',p.title));pt.appendChild(r);}
+    const pt=mk('div','player-text'); {const r=mk('div','role');if(p.title)r.appendChild(mk('span','ttl',p.title));r.appendChild(document.createTextNode(p.name));pt.appendChild(r);}
     const rl=mk('div','real'); rl.appendChild(scoreLine(p.name,sd,sm)); pt.appendChild(rl); row.appendChild(pt);
     const eb=errBlock(job,p,'podium',found); if(eb)row.appendChild(eb);
     row.appendChild(mk('div','podium-score',fmt(p.orders))); pod.appendChild(row);});
   sorted.slice(3).forEach((p,i)=>{
     const row=mk('div','rest-row'); row.appendChild(mk('div','rest-rank',String(i+4)));
-    const rn=mk('div','rest-name'); rn.appendChild(mk('span','role-name',p.name));if(p.title)rn.appendChild(mk('span','ttl',p.title)); rn.appendChild(scoreLine(p.name,sd,sm)); row.appendChild(rn);
+    const rn=mk('div','rest-name'); if(p.title)rn.appendChild(mk('span','ttl',p.title));rn.appendChild(mk('span','role-name',p.name)); rn.appendChild(scoreLine(p.name,sd,sm)); row.appendChild(rn);
     const eb=errBlock(job,p,'rest',found); if(eb)row.appendChild(eb);
     row.appendChild(mk('div','rest-score',fmt(p.orders))); rest.appendChild(row);});
 }
