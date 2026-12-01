@@ -178,7 +178,9 @@ function renderOrder(o,code){
 function sRange(){const f=$('sfrom').value,t=$('sto').value;if(!f&&!t)return {none:true};if(!f||!t)return null;return {from:f,to:t};}
 function setToday(){$('sfrom').value=$('sto').value=todayTpe();}
 $('stoday').onclick=setToday;$('sall').onclick=()=>{$('sfrom').value=$('sto').value='';};
+let sSeq=0;
 async function doSearch(){
+  const my=++sSeq;
   const code=$('code').value.trim();const pr=sRange();
   if(pr===null){msg('smsg','包貨日期請選好起訖,或兩格都清空','bad');return;}
   if(!pr.none&&pr.to<pr.from){msg('smsg','包貨日期的結束不能早於開始','bad');return;}
@@ -186,12 +188,13 @@ async function doSearch(){
   if(!pr.none&&code&&code.length<4){msg('smsg','單號至少 4 個字元,或留空','bad');return;}
   msg('smsg','搜尋中…');$('sbtn').disabled=true;$('results').replaceChildren();
   const {data,error}=await rpc('search_orders_t',{p_code:code,p_platforms:selPlats(),p_limit:40,p_pack_from:pr.none?null:pr.from,p_pack_to:pr.none?null:pr.to});
+  if(my!==sSeq)return;   // 連按兩次/掃描槍送兩次 Enter 時,只採用最後一次的結果
   $('sbtn').disabled=false;
   if(error){msg('smsg',errText(error),'bad');return;}
   const n=data.orders.length;
   if(!n){msg('smsg',pr.none?'找不到符合的訂單':'這段包貨日期內找不到符合的訂單');return;}
   msg('smsg',(pr.none?'':'包貨日期 '+pr.from+' ~ '+pr.to+':')+'共 '+data.total+' 張符合'+(data.total>n?',只顯示前 '+n+' 張,請'+(pr.none?'多輸入幾個字':'縮小日期區間或多輸入幾個字')+'縮小範圍':''));
-  for(const o of data.orders)$('results').append(renderOrder(o,code));
+  $('results').replaceChildren(...data.orders.map(o=>renderOrder(o,code)));
 }
 $('sbtn').onclick=doSearch;
 $('code').addEventListener('keydown',e=>{if(e.key==='Enter')doSearch();});
