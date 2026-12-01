@@ -110,8 +110,8 @@ tr.off td{opacity:.5}
         <button id="wlbtn" class="pri">查詢</button>
       </div>
       <div id="wlmsg" class="msg"></div>
-      <div class="scroll"><table id="wltbl" hidden><thead><tr><th>輸入日期</th><th>訂單編號</th><th>寄錯的商品</th><th>檢貨人</th><th>包貨人</th><th>備註原因</th><th></th></tr></thead><tbody></tbody></table></div>
-      <div class="note">只顯示被勾選有問題的那個商品;只有被勾選為責任人的那一欄會顯示名字,沒有責任的欄位留空。輸入日期是登記的日期。</div>
+      <div id="wlres"></div>
+      <div class="note">只顯示被勾選有問題的那個商品(品名、樣式、數量);只有被勾選為責任人的那一欄會顯示名字,沒有責任的欄位留空。輸入日期是登記的日期。</div>
     </div>
   </div>
 
@@ -318,18 +318,21 @@ $('scode').addEventListener('keydown',e=>{if(e.key==='Enter')scanSearch();});
 /* ---------- 寄錯貨 ---------- */
 function wrongCard(o){
   const card=el('div',{class:'order',style:'border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px'});
-  card.append(el('div',{style:'font-weight:600;margin-bottom:8px'},(o.platform_order_no||'')+'  ',el('span',{class:'muted',text:o.order_key.replace(/^0+/,'')})));
+  card.append(el('div',{class:'oh'},el('span',{class:'key',text:o.platform_order_no||o.order_key.replace(/^0+/,'')}),o.platform_order_no?el('span',{class:'tag',text:'交易序號 '+o.order_key.replace(/^0+/,'')}):null));
   const sv=o.saved||{};const savedBc=new Set((sv.items||[]).map(i=>i.barcode));
   // 商品明細(勾選哪一個有問題)
   const icbs=[];
   if(o.lines&&o.lines.length){
-    const t=el('table',{style:'margin-bottom:10px'},el('thead',null,el('tr',null,el('th',{class:'c',text:'有問題'}),el('th',{text:'商品編號(條碼)'}),el('th',{class:'c',text:'數量'}),el('th',{text:'儲位'}),el('th',{text:'區'}))));
-    const tb=el('tbody');
+    const list=el('div',{style:'display:grid;gap:8px;margin-bottom:10px'});
     for(const l of o.lines){
-      const cb=el('input',{type:'checkbox',checked:savedBc.has(l.barcode),style:'width:20px;height:20px'});cb.dataset.bc=l.barcode;icbs.push(cb);
-      tb.append(el('tr',null,el('td',{class:'c'},cb),el('td',{text:l.barcode}),el('td',{class:'c',text:String(l.qty)}),el('td',{text:l.location||'—'}),el('td',{text:l.zone||'—'})));
+      const cb=el('input',{type:'checkbox',checked:savedBc.has(l.barcode),style:'width:22px;height:22px;flex:none'});cb.dataset.bc=l.barcode;icbs.push(cb);
+      list.append(el('label',{style:'display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer;min-width:0'},cb,
+        el('div',{style:'flex:1;min-width:0'},
+          el('div',{style:'font-weight:600;overflow-wrap:anywhere',text:l.name||l.product_no||l.barcode}),
+          el('div',{style:'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:3px'},l.spec?el('span',{class:'tag',text:'樣式 '+l.spec}):null,el('small',{class:'muted',text:l.barcode}))),
+        el('b',{style:'flex:none',text:'× '+l.qty})));
     }
-    t.append(tb);card.append(el('div',{class:'muted',style:'font-size:13px;margin-bottom:4px',text:'訂單商品(勾選是哪一個有問題)'}),el('div',{class:'scroll'},t));
+    card.append(el('div',{class:'muted',style:'font-size:13px;margin-bottom:6px',text:'訂單商品(勾選是哪一個有問題)'}),list);
   }else card.append(el('div',{class:'muted',style:'margin-bottom:8px',text:'這張單沒有 ERP 商品明細(尚未匯入)'}));
   const mk=(label,p,on)=>{
     const cb=el('input',{type:'checkbox',disabled:!p,checked:!!(p&&on),style:'width:20px;height:20px'});
@@ -370,10 +373,10 @@ async function wrongList(){
   const [ty,tm]=t.split('-').map(Number);const last=new Date(Date.UTC(ty,tm,0)).getUTCDate();
   msg('wlmsg','查詢中…');
   const {data,error}=await sb.rpc('admin_wrong_list',{p_from:f+'-01',p_to:t+'-'+String(last).padStart(2,'0')});
-  const tb=$('wltbl').tBodies[0];tb.replaceChildren();
-  if(error){msg('wlmsg',errText(error),'bad');$('wltbl').hidden=true;return;}
-  if(!data.length){msg('wlmsg','這段期間沒有寄錯貨登記');$('wltbl').hidden=true;return;}
-  msg('wlmsg','共 '+data.length+' 筆','ok');$('wltbl').hidden=false;
+  const box=$('wlres');box.replaceChildren();
+  if(error){msg('wlmsg',errText(error),'bad');return;}
+  if(!data.length){msg('wlmsg','這段期間沒有寄錯貨登記');return;}
+  msg('wlmsg','共 '+data.length+' 筆','ok');
   for(const r of data){
     const b=el('button',{text:'刪除',class:'danger'});
     b.onclick=async()=>{
@@ -381,7 +384,20 @@ async function wrongList(){
       b.disabled=true;const x=await sb.rpc('admin_wrong_delete',{p_id:r.id});
       if(x.error){msg('wlmsg',errText(x.error),'bad');b.disabled=false;return;}wrongList();
     };
-    tb.append(el('tr',null,el('td',{text:fmt(r.created_at).slice(0,16)}),el('td',{text:r.platform_order_no||r.order_key.replace(/^0+/,'')}),el('td',{style:'white-space:pre-line;min-width:150px',text:(r.items||[]).map(i=>i.barcode+' × '+i.qty).join('\n')}),el('td',{text:r.check_name||''}),el('td',{text:r.pack_name||''}),el('td',{style:'white-space:normal;min-width:160px',text:r.note||''}),el('td',null,b)));
+    const card=el('div',{class:'order'});
+    card.append(el('div',{class:'oh'},el('span',{class:'key',text:r.platform_order_no||r.order_key.replace(/^0+/,'')}),
+      r.platform_order_no?el('span',{class:'tag',text:'交易序號 '+r.order_key.replace(/^0+/,'')}):null,
+      el('span',{class:'tag',text:'登記 '+fmt(r.created_at).slice(0,16)}),el('span',{style:'flex:1'}),b));
+    const items=el('div',{style:'display:grid;gap:8px;margin-bottom:10px'});
+    for(const i of (r.items||[]))items.append(el('div',{style:'display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0'},
+      el('div',{style:'flex:1;min-width:0'},el('div',{style:'font-weight:600;overflow-wrap:anywhere',text:i.name||i.barcode}),
+        el('div',{style:'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:3px'},i.spec?el('span',{class:'tag',text:'樣式 '+i.spec}):null,el('small',{class:'muted',text:i.barcode}))),
+      el('b',{style:'flex:none',text:'× '+i.qty})));
+    if(!(r.items||[]).length)items.append(el('div',{class:'muted',text:'(登記時沒有勾選商品)'}));
+    const who=(label,n)=>el('div',{class:'job'},el('h4',{text:label}),n?el('b',{text:n}):el('span',{class:'none',text:'—'}));
+    card.append(items,el('div',{class:'jobs',style:'grid-template-columns:repeat(auto-fit,minmax(140px,1fr))'},who('檢貨人',r.check_name),who('包貨人',r.pack_name)));
+    if(r.note)card.append(el('div',{style:'margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere'},el('span',{class:'muted',text:'備註原因:'}),r.note));
+    box.append(card);
   }
 }
 $('wlbtn').onclick=wrongList;
