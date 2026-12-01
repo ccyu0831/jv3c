@@ -396,7 +396,7 @@ async function wrongList(){
     if(!(r.items||[]).length)items.append(el('div',{class:'muted',text:'(登記時沒有勾選商品)'}));
     const who=(label,n)=>el('div',{class:'job'},el('h4',{text:label}),n?el('b',{text:n}):el('span',{class:'none',text:'—'}));
     card.append(items,el('div',{class:'jobs',style:'grid-template-columns:repeat(auto-fit,minmax(140px,1fr))'},who('檢貨人',r.check_name),who('包貨人',r.pack_name)));
-    if(r.note)card.append(el('div',{style:'margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere'},el('span',{class:'muted',text:'備註原因:'}),r.note));
+    card.append(el('div',{class:'job',style:'margin-top:10px'},el('h4',{text:'備註原因'}),r.note?el('div',{style:'font-size:16px;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere',text:r.note}):el('span',{class:'none',text:'(沒有填寫)'})));
     box.append(card);
   }
 }
