@@ -95,7 +95,7 @@ button.link{background:none;border:0;color:var(--acc);font-size:14px;padding:6px
   <div class="meta"><span id="pending"></span></div>
   <div id="lastraw" style="font-size:12px;color:var(--mut);text-align:center;min-height:16px"></div>
 </div>
-<div class="card" style="display:flex;align-items:center;gap:10px;padding:10px 14px"><span style="font-size:20px">🔊</span><input id="volRng" type="range" min="0" max="100" step="5" style="flex:1;height:36px"><b id="volVal" style="width:38px;text-align:right">80</b><label style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:14px"><input id="catChk" type="checkbox" style="width:20px;height:20px">🐱</label></div>
+<div class="card" style="display:flex;align-items:center;gap:10px;padding:10px 14px"><span style="font-size:20px">🔊</span><input id="volRng" type="range" min="0" max="100" step="5" style="flex:1;height:36px"><b id="volVal" style="width:38px;text-align:right">80</b></div>
 <div class="card"><label>最近掃描</label><ul id="recent"></ul></div>
 </div>
 <div class="card stage" id="stage" data-job="pick" aria-hidden="true">
@@ -194,40 +194,12 @@ function bus(a){if(a._bus)return a._bus;const sh=a.createWaveShaper(),n=2048,c=n
  sh.curve=c;sh.connect(a.destination);return a._bus=sh;}
 function tone(f,d,t0,type,f2){const a=audioCtx();if(!a)return;const go=()=>{const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+t0;o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.001,vol()),t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(bus(a));o.start(t);o.stop(t+d+.02);};
   if(a.state==='running')go();else{try{a.resume().then(go).catch(()=>audioHint());}catch(e){audioHint();}}}
-/* ---- 貓咪音效(用程式合成,不需要音檔) ---- */
-function catRun(fn){const a=audioCtx();if(!a)return;if(a.state==='running')fn(a);else{try{a.resume().then(()=>fn(a)).catch(()=>audioHint());}catch(e){audioHint();}}}
-function catMeow(a,t,o){ // 一聲「咪~嗚」:鋸齒波 + 兩個共振峰,音高與共振峰一起滑動
-  const d=o.d,osc=a.createOscillator(),g=a.createGain(),bp1=a.createBiquadFilter(),bp2=a.createBiquadFilter(),g2=a.createGain(),lfo=a.createOscillator(),lg=a.createGain();
-  osc.type='sawtooth';osc.frequency.setValueAtTime(o.f0,t);osc.frequency.linearRampToValueAtTime(o.f1,t+d*o.pk);osc.frequency.linearRampToValueAtTime(o.f2,t+d);
-  lfo.frequency.value=o.vr;lg.gain.value=o.f1*o.vd;lfo.connect(lg);lg.connect(osc.frequency);
-  bp1.type='bandpass';bp1.Q.value=o.q;bp1.frequency.setValueAtTime(o.a0,t);bp1.frequency.linearRampToValueAtTime(o.a1,t+d*o.pk);bp1.frequency.linearRampToValueAtTime(o.a2,t+d);
-  bp2.type='bandpass';bp2.Q.value=o.q*1.4;bp2.frequency.setValueAtTime(o.b0,t);bp2.frequency.linearRampToValueAtTime(o.b1,t+d*o.pk);bp2.frequency.linearRampToValueAtTime(o.b2,t+d);g2.gain.value=.55;
-  osc.connect(bp1);osc.connect(bp2);bp2.connect(g2);bp1.connect(g);g2.connect(g);
-  const pk=Math.max(.001,vol()*o.amp);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(pk,t+.04);g.gain.setValueAtTime(pk,t+d*.7);g.gain.exponentialRampToValueAtTime(.0001,t+d);
-  g.connect(bus(a));osc.start(t);lfo.start(t);osc.stop(t+d+.05);lfo.stop(t+d+.05);}
-function catHiss(a,t,d,amp){ // 哈~(噪音 + 高通)
-  const n=Math.floor(a.sampleRate*d),buf=a.createBuffer(1,n,a.sampleRate),ch=buf.getChannelData(0);for(let i=0;i<n;i++)ch[i]=Math.random()*2-1;
-  const src=a.createBufferSource(),hp=a.createBiquadFilter(),bp=a.createBiquadFilter(),g=a.createGain();src.buffer=buf;hp.type='highpass';hp.frequency.value=2500;bp.type='peaking';bp.frequency.value=6000;bp.gain.value=8;
-  src.connect(hp);hp.connect(bp);bp.connect(g);const pk=Math.max(.001,vol()*amp);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(pk,t+.05);g.gain.setValueAtTime(pk,t+d*.55);g.gain.exponentialRampToValueAtTime(.0001,t+d);g.connect(bus(a));src.start(t);src.stop(t+d+.02);}
-function catSound(kind){catRun(a=>{const t=a.currentTime+.01;
-  if(kind==='ok'){ // 撒嬌:高音、短、尾巴上揚的「咪~嗚?」
-    catMeow(a,t,{d:.16,f0:700,f1:1000,f2:950,pk:.8,vr:7,vd:.012,q:5,a0:600,a1:900,a2:900,b0:2000,b1:2600,b2:2500,amp:.55});
-    catMeow(a,t+.17,{d:.42,f0:950,f1:1050,f2:720,pk:.25,vr:6,vd:.02,q:5,a0:900,a1:700,a2:500,b0:2300,b1:1800,b2:1300,amp:.6});}
-  else if(kind==='dup'){ // 輕輕兩聲短短的「咪咪」
-    catMeow(a,t,{d:.14,f0:800,f1:1000,f2:880,pk:.6,vr:6,vd:.01,q:5,a0:700,a1:900,a2:800,b0:2200,b1:2500,b2:2300,amp:.5});
-    catMeow(a,t+.2,{d:.14,f0:800,f1:1000,f2:880,pk:.6,vr:6,vd:.01,q:5,a0:700,a1:900,a2:800,b0:2200,b1:2500,b2:2300,amp:.5});}
-  else{ // 生氣:先「哈!」再低沉嚎叫「嗷嗚~」
-    catHiss(a,t,.4,.07);
-    catMeow(a,t+.3,{d:.85,f0:300,f1:520,f2:260,pk:.35,vr:28,vd:.06,q:3,a0:700,a1:1100,a2:600,b0:1500,b1:2100,b2:1200,amp:.3});
-    catMeow(a,t+.3,{d:.85,f0:150,f1:260,f2:130,pk:.35,vr:30,vd:.08,q:2,a0:500,a1:800,a2:500,b0:1200,b1:1600,b2:1000,amp:.16});}});}
 function beep(kind){try{if(kind===true)kind='ok';if(kind===false)kind='bad';
- if(ls.get('cat',false)){catSound(kind==='ok'||kind==='dup'?kind:'bad');return;}
  if(kind==='ok'){tone(1000,.09,0,'sine',1400);tone(1500,.16,.09,'sine',2000);}
  else if(kind==='dup'){tone(900,.12,0);tone(900,.12,.2);}
  else{tone(700,.16,0,'triangle',450);tone(450,.3,.16,'triangle',230);}}catch(e){}}
 let view='job';
 function showVol(){const v=Math.round(vol()*50);$('volRng').value=v;$('volVal').textContent=v;}
-$('catChk').checked=!!ls.get('cat',false);$('catChk').addEventListener('change',()=>{ls.set('cat',$('catChk').checked);beep('ok');setTimeout(()=>beep('bad'),900);$('catChk').blur();$('scan').focus();});
 $('volRng').addEventListener('input',()=>{$('volVal').textContent=$('volRng').value;});
 $('volRng').addEventListener('change',()=>{ls.set('vol_local',+$('volRng').value);showVol();beep('ok');$('volRng').blur();$('scan').focus();});
 
@@ -364,5 +336,5 @@ $('gbtn').onclick=tryPw;$('gpw').addEventListener('keydown',ev=>{if(ev.key==='En
 if(!PW)showGate();
 renderJobs();showView('job');showVol();renderMachines();renderRecent();if(PW){loadEmps();loadMachines();loadSettings();}setInterval(flush,15000);setInterval(()=>{if(PW)loadSettings();},300000);window.addEventListener('online',flush);flush();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{});}
-</script><p style="text-align:center;font-size:11px;color:var(--mut);margin:14px 0 20px">版本更新:2026/12/01 20:11</p>
+</script><p style="text-align:center;font-size:11px;color:var(--mut);margin:14px 0 20px">版本更新:2026/12/01 19:51</p>
 </body></html>
