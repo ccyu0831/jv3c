@@ -17,6 +17,7 @@ button,.btn{font:inherit;cursor:pointer;border-radius:9px;border:1px solid var(-
 button.pri{background:var(--acc);border-color:var(--acc);color:var(--accfg);font-weight:600}
 button:disabled{opacity:.5;cursor:default}
 input[type=text],input[type=email],input[type=password],input[type=number]{font:inherit;width:100%;padding:10px 12px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--tx)}
+input[type=date],input[type=month],select{font:inherit;padding:9px 10px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--tx)}
 input:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px;min-width:0}
 .tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
@@ -63,6 +64,7 @@ tr.off td{opacity:.5}
   <div class="tabs" id="tabs">
     <button data-t="search" class="on">搜尋訂單</button>
     <button data-t="item">品項反查</button>
+    <button data-t="ptime">包貨時間查詢</button>
   </div>
   <div id="tSearch">
     <div class="card">
@@ -94,6 +96,21 @@ tr.off td{opacity:.5}
     <div id="isum"></div>
     <div class="card" id="iresCard" hidden><div class="scroll"><table id="ires"><thead><tr><th>交易序號</th><th>平台訂單編號</th><th>訂單日期</th><th>平台</th><th>品項條碼</th><th class="c">數量</th><th>包貨人</th><th>包貨時間</th><th></th></tr></thead><tbody></tbody></table></div></div>
   </div>
+  <div id="tPtime" hidden>
+    <div class="card">
+      <div class="row">
+        <div><label class="l" for="pmode">區間單位</label><select id="pmode"><option value="day">日</option><option value="month">月</option><option value="year">年</option></select></div>
+        <div><label class="l" for="pfrom">從</label><span id="pfromBox"></span></div>
+        <div><label class="l" for="pto">到</label><span id="ptoBox"></span></div>
+        <div><label class="l" for="ppack">包貨人</label><select id="ppack"></select></div>
+        <button id="pbtn" class="pri">查詢</button>
+      </div>
+      <div id="pmsg" class="msg"></div>
+      <div class="note">依「包貨掃描的時間」查詢。日 = 選日期區間;月 = 選年月區間(整月);年 = 選年份區間(整年)。同一張單被重掃覆蓋過的,只算目前有效的那筆。</div>
+    </div>
+    <div id="psum"></div>
+    <div class="card" id="pres" hidden><div class="scroll"><table id="ptbl"><thead><tr><th>包貨時間</th><th>包貨人</th><th>機台</th><th>訂單編號</th><th>平台</th><th>平台訂單編號</th><th></th></tr></thead><tbody></tbody></table></div></div>
+  </div>
 </section>
 </main>
 <script>
@@ -124,7 +141,7 @@ async function tryPw(){const v=$('gpw').value;if(!v)return;PW=v;const r=await fe
 $('gbtn').onclick=tryPw;$('gpw').addEventListener('keydown',e=>{if(e.key==='Enter')tryPw();});
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
-  $('tSearch').hidden=b.dataset.t!=='search';$('tItem').hidden=b.dataset.t!=='item';
+  $('tSearch').hidden=b.dataset.t!=='search';$('tItem').hidden=b.dataset.t!=='item';$('tPtime').hidden=b.dataset.t!=='ptime';
 });
 /* ---------- 搜尋 ---------- */
 PLATS.forEach(p=>{
@@ -190,6 +207,8 @@ async function loadPackers(){
   if(error)return;
   $('ipack').replaceChildren(el('option',{value:'',text:'全部包貨人'}));
   for(const e of data)$('ipack').append(el('option',{value:String(e.id),text:e.name+(e.active?'':'(停用)')}));
+  $('ppack').replaceChildren(el('option',{value:'',text:'全部包貨人'}));
+  for(const e of data)$('ppack').append(el('option',{value:String(e.id),text:e.name+(e.active?'':'(停用)')}));
 }
 async function doItem(){
   const code=$('icode').value.trim();
@@ -217,6 +236,46 @@ async function doItem(){
 $('ibtn').onclick=doItem;
 $('icode').addEventListener('keydown',e=>{if(e.key==='Enter')doItem();});
 
+
+/* ---------- 包貨時間查詢 ---------- */
+function setPInputs(){
+  const m=$('pmode').value,t=todayTpe();let a,b;
+  if(m==='day'){a=el('input',{type:'date',id:'pfrom',value:t});b=el('input',{type:'date',id:'pto',value:t});}
+  else if(m==='month'){a=el('input',{type:'month',id:'pfrom',value:t.slice(0,7)});b=el('input',{type:'month',id:'pto',value:t.slice(0,7)});}
+  else{a=el('input',{type:'number',id:'pfrom',min:'2020',max:'2100',step:'1',value:t.slice(0,4),style:'width:110px'});b=el('input',{type:'number',id:'pto',min:'2020',max:'2100',step:'1',value:t.slice(0,4),style:'width:110px'});}
+  $('pfromBox').replaceChildren(a);$('ptoBox').replaceChildren(b);
+}
+function pRange(){
+  const m=$('pmode').value,f=$('pfrom').value,t=$('pto').value;if(!f||!t)return null;
+  const lastDay=(y,mo)=>new Date(Date.UTC(y,mo,0)).getUTCDate();
+  if(m==='day')return [f,t];
+  if(m==='month'){const [fy,fm]=f.split('-').map(Number),[ty,tm]=t.split('-').map(Number);
+    return [f+'-01',t+'-'+String(lastDay(ty,tm)).padStart(2,'0')];}
+  const fy=parseInt(f,10),ty=parseInt(t,10);if(isNaN(fy)||isNaN(ty))return null;return [fy+'-01-01',ty+'-12-31'];
+}
+$('pmode').onchange=setPInputs;setPInputs();
+async function doPtime(){
+  const r=pRange();if(!r){msg('pmsg','請選好起訖','bad');return;}
+  if(r[1]<r[0]){msg('pmsg','結束不能早於開始','bad');return;}
+  msg('pmsg','查詢中…');$('pbtn').disabled=true;$('psum').replaceChildren();$('pres').hidden=true;
+  const emp=$('ppack').value?parseInt($('ppack').value,10):null;
+  const {data,error}=await rpc('pack_time_search',{p_from:r[0],p_to:r[1],p_employee:emp,p_limit:500});
+  $('pbtn').disabled=false;
+  if(error){msg('pmsg',/range_too_long/.test(errText(error))?'區間太長,最多約 2 年':errText(error),'bad');return;}
+  if(!data.total){msg('pmsg','這段期間 ('+r[0]+' ~ '+r[1]+') 沒有包貨紀錄');return;}
+  const shown=data.rows.length;
+  msg('pmsg',r[0]+' ~ '+r[1]+':共 '+data.total+' 張'+(data.total>shown?',只顯示最近 '+shown+' 張(可縮小區間或指定包貨人)':''));
+  const sum=el('div',{class:'card'},el('div',{class:'muted',text:'依包貨人統計'}));const chips=el('div',{class:'chips',style:'margin-top:8px'});
+  for(const g of data.by_packer)chips.append(el('span',{class:'chip on',text:(g.name||'(未知)')+':'+g.orders+' 單'}));
+  sum.append(chips);$('psum').append(sum);
+  const tb=$('ptbl').tBodies[0];tb.replaceChildren();
+  for(const o of data.rows){
+    const b=el('button',{text:'看明細'});b.onclick=()=>{$('code').value=o.key.replace(/^0+/,'');document.querySelector('#tabs [data-t=search]').click();doSearch();};
+    tb.append(el('tr',null,el('td',{text:fmt(o.at)}),el('td',{text:o.packer||'?'}),el('td',{text:o.machine||'—'}),el('td',null,el('span',{class:'key',text:o.key.replace(/^0+/,'')})),el('td',{text:o.platform||'—'}),el('td',{text:o.pon||'—'}),el('td',null,b)));
+  }
+  $('pres').hidden=false;
+}
+$('pbtn').onclick=doPtime;
 
 if(PW)showApp();else showGate();
 </script></body></html>

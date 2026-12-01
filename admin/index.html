@@ -17,6 +17,7 @@ button,.btn{font:inherit;cursor:pointer;border-radius:9px;border:1px solid var(-
 button.pri{background:var(--acc);border-color:var(--acc);color:var(--accfg);font-weight:600}
 button.danger{color:#dc2626;border-color:#dc2626}
 button:disabled{opacity:.5;cursor:default}
+input[type=date],input[type=month],select{font:inherit;padding:9px 10px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--tx)}
 input[type=text],input[type=email],input[type=password],input[type=number]{font:inherit;width:100%;padding:10px 12px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--tx)}
 input:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px;min-width:0}
@@ -71,6 +72,8 @@ tr.off td{opacity:.5}
   <div class="tabs" id="tabs">
     <button data-t="staff" class="on">員工與工作權限</button>
     <button data-t="scans">訂單掃描紀錄</button>
+    <button data-t="wrong">寄錯貨登記</button>
+    <button data-t="wronglist">寄錯貨清單</button>
     <button data-t="renames">更名紀錄</button>
     <button data-t="settings">設定</button>
   </div>
@@ -86,6 +89,29 @@ tr.off td{opacity:.5}
       <h3 style="margin:0 0 10px;font-size:16px">新增員工</h3>
       <div class="row"><div style="flex:1;min-width:200px"><label class="l" for="newName">名字</label><input id="newName" type="text"></div><button id="addBtn" class="pri">新增</button></div>
       <div class="note">新增後在上方表格勾選他可以做的工作。</div>
+    </div>
+  </div>
+
+  <div id="tWrong" hidden>
+    <div class="card">
+      <label class="l" for="wcode">訂單編號(14 碼條碼,或平台訂單編號)</label>
+      <div class="row"><div style="flex:1;min-width:200px"><input id="wcode" type="text" inputmode="numeric" autocomplete="off"></div><button id="wbtn" class="pri">查詢</button></div>
+      <div id="wmsg" class="msg"></div>
+      <div id="wres"></div>
+      <div class="note">顯示這張單目前有效的檢貨人、包貨人。勾選誰,就代表寄錯貨的責任在誰,可以只勾一位,也可以兩位都勾;備註自己填原因。同一張單再儲存一次就是修改先前的登記。</div>
+    </div>
+  </div>
+
+  <div id="tWrongList" hidden>
+    <div class="card">
+      <div class="row">
+        <div><label class="l" for="wlfrom">輸入日期從(年月)</label><input id="wlfrom" type="month"></div>
+        <div><label class="l" for="wlto">到(年月)</label><input id="wlto" type="month"></div>
+        <button id="wlbtn" class="pri">查詢</button>
+      </div>
+      <div id="wlmsg" class="msg"></div>
+      <div class="scroll"><table id="wltbl" hidden><thead><tr><th>輸入日期</th><th>訂單編號</th><th>檢貨人</th><th>包貨人</th><th>備註原因</th><th></th></tr></thead><tbody></tbody></table></div>
+      <div class="note">只有被勾選為責任人的那一欄會顯示名字,沒有責任的欄位留空。輸入日期是登記的日期。</div>
     </div>
   </div>
 
@@ -172,7 +198,7 @@ $('out').onclick=async()=>{await sb.auth.signOut();boot();};
 
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
-  $('tStaff').hidden=b.dataset.t!=='staff';$('tScans').hidden=b.dataset.t!=='scans';$('tRenames').hidden=b.dataset.t!=='renames';if(b.dataset.t==='renames')loadRenames();$('tSettings').hidden=b.dataset.t!=='settings';
+  $('tStaff').hidden=b.dataset.t!=='staff';$('tScans').hidden=b.dataset.t!=='scans';$('tRenames').hidden=b.dataset.t!=='renames';if(b.dataset.t==='renames')loadRenames();$('tSettings').hidden=b.dataset.t!=='settings';$('tWrong').hidden=b.dataset.t!=='wrong';$('tWrongList').hidden=b.dataset.t!=='wronglist';if(b.dataset.t==='wronglist')wrongList();
 });
 
 function todayTpe(){return new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'});}
@@ -288,6 +314,66 @@ async function scanSearch(){
 }
 $('sbtn').onclick=scanSearch;
 $('scode').addEventListener('keydown',e=>{if(e.key==='Enter')scanSearch();});
+
+/* ---------- 寄錯貨 ---------- */
+function wrongCard(o){
+  const card=el('div',{class:'order',style:'border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px'});
+  card.append(el('div',{style:'font-weight:600;margin-bottom:8px'},(o.platform_order_no||'')+'  ',el('span',{class:'muted',text:o.order_key.replace(/^0+/,'')})));
+  const sv=o.saved||{};
+  const mk=(label,p,on)=>{
+    const cb=el('input',{type:'checkbox',disabled:!p,checked:!!(p&&on),style:'width:20px;height:20px'});
+    const t=p?(p.name||'?')+'  '+fmt(p.at):'沒有紀錄';
+    return {cb,node:el('label',{style:'display:flex;gap:10px;align-items:center;padding:6px 0;cursor:'+(p?'pointer':'default')},cb,el('b',{text:label}),el('span',{class:p?'':'muted',text:t}))};
+  };
+  const c=mk('檢貨人',o.check,sv.check_resp),k=mk('包貨人',o.pack,sv.pack_resp);
+  const note=el('input',{type:'text',maxLength:500,value:sv.note||'',placeholder:'備註原因(自己輸入)'});
+  const b=el('button',{class:'pri',text:sv.id?'更新登記':'儲存登記'});const m=el('div',{class:'msg'});
+  b.onclick=async()=>{
+    b.disabled=true;
+    const {data,error}=await sb.rpc('admin_wrong_save',{p_order_key:o.order_key,p_check_resp:c.cb.checked,p_pack_resp:k.cb.checked,p_note:note.value});
+    b.disabled=false;
+    if(error){m.textContent=errText(error);m.className='msg bad';return;}
+    if(!data.ok){m.textContent=data.msg;m.className='msg bad';return;}
+    m.textContent='已儲存';m.className='msg ok';b.textContent='更新登記';
+  };
+  card.append(el('div',{style:'display:flex;gap:18px;flex-wrap:wrap;align-items:center'},el('div',{style:'min-width:0'},c.node,k.node),el('div',{style:'flex:1;min-width:220px'},note)),el('div',{class:'row',style:'margin-top:10px'},b),m);
+  if(sv.id)card.append(el('div',{class:'note',text:'這張單已登記過,可直接修改後更新。'}));
+  return card;
+}
+async function wrongSearch(){
+  const code=$('wcode').value.trim();
+  if(!code){msg('wmsg','請輸入訂單編號','bad');return;}
+  msg('wmsg','查詢中…');$('wres').replaceChildren();
+  const {data,error}=await sb.rpc('admin_wrong_lookup',{p_code:code});
+  if(error){msg('wmsg',errText(error),'bad');return;}
+  if(!data.length){msg('wmsg','查無這張單的掃描紀錄','bad');return;}
+  msg('wmsg','共 '+data.length+' 張','ok');
+  for(const o of data)$('wres').append(wrongCard(o));
+}
+$('wbtn').onclick=wrongSearch;$('wcode').addEventListener('keydown',e=>{if(e.key==='Enter')wrongSearch();});
+$('wlfrom').value=$('wlto').value=todayTpe().slice(0,7);
+async function wrongList(){
+  const f=$('wlfrom').value,t=$('wlto').value;
+  if(!f||!t){msg('wlmsg','請選好起訖年月','bad');return;}
+  if(t<f){msg('wlmsg','結束不能早於開始','bad');return;}
+  const [ty,tm]=t.split('-').map(Number);const last=new Date(Date.UTC(ty,tm,0)).getUTCDate();
+  msg('wlmsg','查詢中…');
+  const {data,error}=await sb.rpc('admin_wrong_list',{p_from:f+'-01',p_to:t+'-'+String(last).padStart(2,'0')});
+  const tb=$('wltbl').tBodies[0];tb.replaceChildren();
+  if(error){msg('wlmsg',errText(error),'bad');$('wltbl').hidden=true;return;}
+  if(!data.length){msg('wlmsg','這段期間沒有寄錯貨登記');$('wltbl').hidden=true;return;}
+  msg('wlmsg','共 '+data.length+' 筆','ok');$('wltbl').hidden=false;
+  for(const r of data){
+    const b=el('button',{text:'刪除',class:'danger'});
+    b.onclick=async()=>{
+      if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='再按一次確認';setTimeout(()=>{b.dataset.arm='';b.textContent='刪除';},4000);return;}
+      b.disabled=true;const x=await sb.rpc('admin_wrong_delete',{p_id:r.id});
+      if(x.error){msg('wlmsg',errText(x.error),'bad');b.disabled=false;return;}wrongList();
+    };
+    tb.append(el('tr',null,el('td',{text:fmt(r.created_at).slice(0,16)}),el('td',{text:r.platform_order_no||r.order_key.replace(/^0+/,'')}),el('td',{text:r.check_name||''}),el('td',{text:r.pack_name||''}),el('td',{style:'white-space:normal;min-width:160px',text:r.note||''}),el('td',null,b)));
+  }
+}
+$('wlbtn').onclick=wrongList;
 
 /* ---------- 設定 ---------- */
 const RANK_BASE=location.origin+'/rank/#';
