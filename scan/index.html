@@ -223,7 +223,7 @@ async function loadMachines(){try{machines=await rpc('list_machines',{});ls.set(
 const END_CODE='00000019999999';
 function checkBarcode(raw){
   let d=String(raw).trim();
-  if(d.replace(/^['’‘`]+/,'')===END_CODE)return job==='pick'?'':'這個條碼只有拿貨可以使用';
+  if(/^0*19999999$/.test(d.replace(/^['’‘`]+/,'')))return job==='pick'?'':'這個條碼只有拿貨可以使用';
   if(!/^\d+$/.test(d))return '條碼錯誤:含有非數字字元';
   d=d.replace(/^0+/,'');
   if(d.length!==14)return '條碼錯誤:長度不對(應為 14 碼,收到 '+d.length+' 碼)';
@@ -328,5 +328,5 @@ $('gbtn').onclick=tryPw;$('gpw').addEventListener('keydown',ev=>{if(ev.key==='En
 if(!PW)showGate();
 renderJobs();showView('job');renderMachines();renderRecent();if(PW){loadEmps();loadMachines();loadSettings();}setInterval(flush,15000);setInterval(()=>{if(PW)loadSettings();},300000);window.addEventListener('online',flush);flush();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{});}
-</script><p style="text-align:center;font-size:11px;color:var(--mut);margin:14px 0 20px">版本更新:2026/11/30 19:35</p>
+</script><p style="text-align:center;font-size:11px;color:var(--mut);margin:14px 0 20px">版本更新:2026/12/01 10:53</p>
 </body></html>
