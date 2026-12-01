@@ -158,7 +158,8 @@ function renderOrder(o,code){
     const list=o.scans.filter(s=>s.job===j);
     if(!list.length)box.append(el('div',{class:'none',text:'尚無紀錄'}));
     for(const s of list){
-      const row=el('div',{class:'s'+(s.superseded?' old':'')},el('b',{style:j==='pack'?'font-size:18px;font-weight:800;color:var(--bad)':'',text:s.employee||'(未知)'}),el('small',{style:j==='pack'?'font-size:14px;font-weight:700;color:var(--bad)':'',text:fmt(s.at)+(s.machine?'  '+s.machine:'')+(s.superseded?'  已被取代':'')}));
+      const sty=j==='pack'?'font-size:14px;font-weight:700;color:var(--bad)':'';
+      const row=el('div',{class:'s'+(s.superseded?' old':'')},el('b',{style:j==='pack'?'font-size:18px;font-weight:800;color:var(--bad)':'',text:s.employee||'(未知)'}),el('small',{style:sty,text:fmt(s.at)}),s.machine?el('small',{style:sty,text:s.machine}):null,s.superseded?el('small',{style:sty,text:'已被取代'}):null);
       box.append(row);
     }
     grid.append(box);
