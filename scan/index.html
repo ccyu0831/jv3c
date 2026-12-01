@@ -95,7 +95,7 @@ button.link{background:none;border:0;color:var(--acc);font-size:14px;padding:6px
   <div class="meta"><span id="pending"></span></div>
   <div id="lastraw" style="font-size:12px;color:var(--mut);text-align:center;min-height:16px"></div>
 </div>
-<div class="card" style="display:flex;align-items:center;gap:10px;padding:10px 14px"><span style="font-size:20px">🔊</span><input id="volRng" type="range" min="0" max="100" step="5" style="flex:1;height:36px"><b id="volVal" style="width:38px;text-align:right">80</b></div>
+<div class="card" style="display:flex;align-items:center;gap:10px;padding:10px 14px"><span style="font-size:20px">🔊</span><input id="volRng" type="range" min="0" max="100" step="5" style="flex:1;height:36px"><b id="volVal" style="width:38px;text-align:right">80</b><label style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:14px"><input id="sfxChk" type="checkbox" style="width:20px;height:20px">🔔</label></div>
 <div class="card"><label>最近掃描</label><ul id="recent"></ul></div>
 </div>
 <div class="card stage" id="stage" data-job="pick" aria-hidden="true">
@@ -194,12 +194,21 @@ function bus(a){if(a._bus)return a._bus;const sh=a.createWaveShaper(),n=2048,c=n
  sh.curve=c;sh.connect(a.destination);return a._bus=sh;}
 function tone(f,d,t0,type,f2){const a=audioCtx();if(!a)return;const go=()=>{const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+t0;o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.001,vol()),t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(bus(a));o.start(t);o.stop(t+d+.02);};
   if(a.state==='running')go();else{try{a.resume().then(go).catch(()=>audioHint());}catch(e){audioHint();}}}
+/* ---- 自訂成功/失敗音效(scan/sfx/ok.mp3、bad.mp3),載入失敗就用原本的嗶聲 ---- */
+const SFX={};
+function sfxLoad(){const a=audioCtx();if(!a)return;['ok','bad'].forEach(k=>{if(SFX[k]||SFX['l'+k])return;SFX['l'+k]=1;
+  fetch('./sfx/'+k+'.mp3').then(r=>r.arrayBuffer()).then(b=>new Promise((res,rej)=>a.decodeAudioData(b,res,rej))).then(buf=>{SFX[k]=buf;}).catch(()=>{SFX['l'+k]=0;});});}
+function sfxPlay(k){const a=audioCtx(),buf=SFX[k];if(!a||!buf||a.state!=='running')return false;
+  const src=a.createBufferSource(),g=a.createGain();src.buffer=buf;g.gain.value=Math.max(.001,vol()*.9);src.connect(g);g.connect(bus(a));src.start();return true;}
+document.addEventListener('pointerdown',sfxLoad,{capture:true,passive:true});document.addEventListener('keydown',sfxLoad,{capture:true,passive:true});setTimeout(sfxLoad,1500);
 function beep(kind){try{if(kind===true)kind='ok';if(kind===false)kind='bad';
+ if(ls.get('sfx',true)&&(kind==='ok'||kind==='bad')&&sfxPlay(kind))return;
  if(kind==='ok'){tone(1000,.09,0,'sine',1400);tone(1500,.16,.09,'sine',2000);}
  else if(kind==='dup'){tone(900,.12,0);tone(900,.12,.2);}
  else{tone(700,.16,0,'triangle',450);tone(450,.3,.16,'triangle',230);}}catch(e){}}
 let view='job';
 function showVol(){const v=Math.round(vol()*50);$('volRng').value=v;$('volVal').textContent=v;}
+$('sfxChk').checked=!!ls.get('sfx',true);$('sfxChk').addEventListener('change',()=>{ls.set('sfx',$('sfxChk').checked);sfxLoad();beep('ok');setTimeout(()=>beep('bad'),1300);$('sfxChk').blur();$('scan').focus();});
 $('volRng').addEventListener('input',()=>{$('volVal').textContent=$('volRng').value;});
 $('volRng').addEventListener('change',()=>{ls.set('vol_local',+$('volRng').value);showVol();beep('ok');$('volRng').blur();$('scan').focus();});
 
@@ -336,5 +345,5 @@ $('gbtn').onclick=tryPw;$('gpw').addEventListener('keydown',ev=>{if(ev.key==='En
 if(!PW)showGate();
 renderJobs();showView('job');showVol();renderMachines();renderRecent();if(PW){loadEmps();loadMachines();loadSettings();}setInterval(flush,15000);setInterval(()=>{if(PW)loadSettings();},300000);window.addEventListener('online',flush);flush();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{});}
-</script><p style="text-align:center;font-size:11px;color:var(--mut);margin:14px 0 20px">版本更新:2026/12/01 20:13</p>
+</script><p style="text-align:center;font-size:11px;color:var(--mut);margin:14px 0 20px">版本更新:2026/12/01 20:20</p>
 </body></html>
