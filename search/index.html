@@ -64,6 +64,7 @@ tr.off td{opacity:.5}
   <div class="tabs" id="tabs">
     <button data-t="search" class="on">搜尋訂單</button>
     <button data-t="item">品項反查</button>
+    <button data-t="cancel">取消訂單記錄</button>
   </div>
   <div id="tSearch">
     <div class="card">
@@ -101,6 +102,18 @@ tr.off td{opacity:.5}
     <div id="isum"></div>
     <div class="card" id="iresCard" hidden><div class="scroll"><table id="ires"><thead><tr><th>交易序號</th><th>平台訂單編號</th><th>訂單日期</th><th>平台</th><th>品項條碼</th><th class="c">數量</th><th>包貨人</th><th>包貨時間</th><th></th></tr></thead><tbody></tbody></table></div></div>
   </div>
+  <div id="tCancel" hidden>
+    <div class="card">
+      <div class="row">
+        <div><label class="l" for="cday">日期(標記取消的日子)</label><input id="cday" type="date"></div>
+        <button id="ctoday" type="button">今天</button>
+        <button id="cbtn" class="pri">查詢</button>
+      </div>
+      <div id="cmsg" class="msg"></div>
+      <div class="note">依「包貨人」分組。每張單顯示的資訊跟搜尋訂單一樣,另外多出取消原因。</div>
+    </div>
+    <div id="cres"></div>
+  </div>
 </section>
 </main>
 <script>
@@ -131,7 +144,7 @@ async function tryPw(){const v=$('gpw').value;if(!v)return;PW=v;const r=await fe
 $('gbtn').onclick=tryPw;$('gpw').addEventListener('keydown',e=>{if(e.key==='Enter')tryPw();});
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
-  $('tSearch').hidden=b.dataset.t!=='search';$('tItem').hidden=b.dataset.t!=='item';
+  $('tSearch').hidden=b.dataset.t!=='search';$('tItem').hidden=b.dataset.t!=='item';$('tCancel').hidden=b.dataset.t!=='cancel';if(b.dataset.t==='cancel')cancelList();
 });
 /* ---------- 搜尋 ---------- */
 PLATS.forEach(p=>{
@@ -146,20 +159,62 @@ function hlKey(key,code,cls){
   if(!code||i<0){s.textContent=key;return s;}
   s.append(key.slice(0,i),el('mark',{text:key.slice(i,i+code.length)}),key.slice(i+code.length));return s;
 }
-function renderOrder(o,code){
+const CREASONS=['取消','挑','其他'];
+function cancelUI(o,onChange){
+  const cm=o.cancel_mark;
+  const btn=el('button',{type:'button',text:cm?'修改取消':'取消訂單',style:'margin-left:auto'});
+  const panel=el('div',{class:'job',style:'margin-bottom:10px',hidden:true});
+  let sel=cm?cm.reason:'';
+  const note=el('input',{type:'text',maxLength:300,value:cm&&cm.note||'',placeholder:'原因(選「其他」必填,其他選項可不填)',style:'margin-top:8px'});
+  const m=el('div',{class:'msg'});
+  const list=el('div',{style:'display:grid;gap:6px'});
+  CREASONS.forEach((r,i)=>{
+    const rb=el('input',{type:'radio',name:'cr'+o.key,value:r,checked:r===sel,style:'width:20px;height:20px;flex:none'});
+    rb.onchange=()=>{sel=r;if(r==='其他')note.focus();};
+    list.append(el('label',{style:'display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;cursor:pointer'},rb,el('span',{text:(i+1)+'. '+r})));
+  });
+  const save=el('button',{type:'button',class:'pri',text:'儲存'}),cancel=el('button',{type:'button',text:'關閉'});
+  const del=cm?el('button',{type:'button',text:'移除取消標記'}):null;
+  cancel.onclick=()=>{panel.hidden=true;};
+  save.onclick=async()=>{
+    if(!sel){m.textContent='請先選一個選項';m.className='msg bad';return;}
+    if(sel==='其他'&&!note.value.trim()){m.textContent='選「其他」請輸入原因';m.className='msg bad';note.focus();return;}
+    save.disabled=true;
+    const {data,error}=await rpc('cancel_mark_save',{p_order_key:o.key,p_reason:sel,p_note:note.value});
+    save.disabled=false;
+    if(error||!data||!data.ok){m.textContent=error?errText(error):(data&&data.msg)||'儲存失敗';m.className='msg bad';return;}
+    m.textContent='已記錄';m.className='msg ok';
+    o.cancel_mark={reason:sel,note:note.value.trim()||null,at:new Date().toISOString()};
+    if(onChange)onChange(o);
+  };
+  if(del)del.onclick=async()=>{
+    del.disabled=true;
+    const {error}=await rpc('cancel_mark_delete',{p_order_key:o.key});
+    if(error){del.disabled=false;m.textContent=errText(error);m.className='msg bad';return;}
+    o.cancel_mark=null;if(onChange)onChange(o);
+  };
+  panel.append(el('div',{style:'font-weight:600;margin-bottom:8px',text:'取消訂單原因'}),list,note,el('div',{class:'row',style:'margin-top:10px'},save,cancel,del),m);
+  btn.onclick=()=>{panel.hidden=!panel.hidden;};
+  return {btn,panel};
+}
+function renderOrder(o,code,onChange){
   const card=el('div',{class:'order'});
+  const cu=cancelUI(o,(x)=>{const n=renderOrder(x,code,onChange);card.replaceWith(n);if(onChange)onChange(x);});
   const digits=(code||'').replace(/\D/g,'');
-  card.append(el('div',{class:'oh'},hlKey(o.key,digits.length>=4?digits:''),el('span',{class:'tag',style:'font-size:17px;font-weight:800;color:var(--tx)',text:o.platform}),o.ship_type?el('span',{class:'tag',style:'font-size:17px;font-weight:800;color:var(--bad);border-color:var(--bad)',text:o.ship_type}):null,
-    o.platform_order_no?el('span',{class:'tag',style:'font-size:17px;font-weight:800;color:var(--tx)'},'平台單號 ',hlKey(o.platform_order_no,code,'')):null,
-    o.cancelled?el('span',{class:'tag',style:'color:var(--bad);border-color:var(--bad)',text:'已取消'}):null));
+  card.append(el('div',{class:'oh'},hlKey(o.key,digits.length>=4?digits:''),el('span',{class:'tag',text:o.platform}),o.ship_type?el('span',{class:'tag',text:o.ship_type}):null,
+    o.platform_order_no?el('span',{class:'tag'},'平台單號 ',hlKey(o.platform_order_no,code,'')):null,
+    o.cancelled?el('span',{class:'tag',style:'color:var(--bad);border-color:var(--bad)',text:'已取消'}):null,
+    o.cancel_mark?el('span',{class:'tag',style:'color:var(--bad);border-color:var(--bad)',text:'取消標記:'+o.cancel_mark.reason+(o.cancel_mark.note?'|'+o.cancel_mark.note:'')}):null,
+    cu.btn));
+  card.append(cu.panel);
   const grid=el('div',{class:'jobs'});
   for(const [j,label] of JOBS){
-    const box=el('div',{class:'job'},el('h4',{text:label,style:j==='pack'?'font-size:18px;font-weight:800;color:var(--bad)':''}));
+    const box=el('div',{class:'job'},el('h4',{text:label}));
     const list=o.scans.filter(s=>s.job===j);
     if(!list.length)box.append(el('div',{class:'none',text:'尚無紀錄'}));
     for(const s of list){
-      const sty=j==='pack'?'font-size:14px;font-weight:700;color:var(--bad)':'';
-      const row=el('div',{class:'s'+(s.superseded?' old':'')},el('b',{style:j==='pack'?'font-size:18px;font-weight:800;color:var(--bad)':'',text:s.employee||'(未知)'}),el('small',{style:sty,text:fmt(s.at)}),s.machine?el('small',{style:sty,text:s.machine}):null,s.superseded?el('small',{style:sty,text:'已被取代'}):null);
+      const sty='';
+      const row=el('div',{class:'s'+(s.superseded?' old':'')},el('b',{text:s.employee||'(未知)'}),el('small',{style:sty,text:fmt(s.at)}),s.machine?el('small',{style:sty,text:s.machine}):null,s.superseded?el('small',{style:sty,text:'已被取代'}):null);
       box.append(row);
     }
     grid.append(box);
@@ -199,6 +254,24 @@ async function doSearch(){
 $('sbtn').onclick=doSearch;
 $('code').addEventListener('keydown',e=>{if(e.key==='Enter')doSearch();});
 
+/* ---------- 取消訂單記錄 ---------- */
+$('cday').value=todayTpe();
+$('ctoday').onclick=()=>{$('cday').value=todayTpe();cancelList();};
+$('cbtn').onclick=()=>cancelList();
+async function cancelList(){
+  const d=$('cday').value;if(!d){msg('cmsg','請選日期','bad');return;}
+  msg('cmsg','查詢中…');
+  const {data,error}=await rpc('cancel_mark_list',{p_day:d});
+  if(error){msg('cmsg',errText(error),'bad');return;}
+  const box=$('cres');box.replaceChildren();
+  if(!data.length){msg('cmsg',d+' 沒有取消訂單記錄');return;}
+  msg('cmsg',d+' 共 '+data.length+' 張取消訂單','ok');
+  const groups={};for(const o of data)(groups[o.packer||'(尚未包貨)']=groups[o.packer||'(尚未包貨)']||[]).push(o);
+  Object.keys(groups).sort((a,b)=>a.localeCompare(b,'zh-TW')).forEach(name=>{
+    box.append(el('h3',{style:'margin:18px 0 0;font-size:17px',text:'包貨人:'+name+'(共 '+groups[name].length+' 張)'}));
+    for(const o of groups[name])box.append(renderOrder(o,'',()=>{}));
+  });
+}
 /* ---------- 品項反查 ---------- */
 function todayTpe(){return new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'});}
 $('ifrom').value=$('ito').value=todayTpe();setToday();
