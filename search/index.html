@@ -106,6 +106,7 @@ tr.off td{opacity:.5}
     <div class="card">
       <div class="row">
         <div><label class="l" for="cday">日期(標記取消的日子)</label><input id="cday" type="date"></div>
+        <div><label class="l" for="cpack">包貨人</label><select id="cpack"><option value="">全部</option></select></div>
         <button id="ctoday" type="button">今天</button>
         <button id="cbtn" class="pri">查詢</button>
       </div>
@@ -256,18 +257,31 @@ $('code').addEventListener('keydown',e=>{if(e.key==='Enter')doSearch();});
 
 /* ---------- 取消訂單記錄 ---------- */
 $('cday').value=todayTpe();
-$('ctoday').onclick=()=>{$('cday').value=todayTpe();cancelList();};
+$('ctoday').onclick=()=>{$('cday').value=todayTpe();cancelList();};$('cday').onchange=()=>cancelList();
 $('cbtn').onclick=()=>cancelList();
+let cData=[];const NOPACK='尚無紀錄';
+function cPacker(o){return (!o.packer||o.packer==='(尚未包貨)')?NOPACK:o.packer;}
+$('cpack').onchange=()=>cRender();
 async function cancelList(){
   const d=$('cday').value;if(!d){msg('cmsg','請選日期','bad');return;}
   msg('cmsg','查詢中…');
   const {data,error}=await rpc('cancel_mark_list',{p_day:d});
   if(error){msg('cmsg',errText(error),'bad');return;}
-  const box=$('cres');box.replaceChildren();
-  if(!data.length){msg('cmsg',d+' 沒有取消訂單記錄');return;}
-  msg('cmsg',d+' 共 '+data.length+' 張取消訂單','ok');
-  const groups={};for(const o of data)(groups[o.packer||'(尚未包貨)']=groups[o.packer||'(尚未包貨)']||[]).push(o);
-  Object.keys(groups).sort((a,b)=>a.localeCompare(b,'zh-TW')).forEach(name=>{
+  cData=data;
+  const cur=$('cpack').value;
+  const names=[...new Set(data.map(cPacker))].sort((a,b)=>a===NOPACK?1:b===NOPACK?-1:a.localeCompare(b,'zh-TW'));
+  $('cpack').replaceChildren(el('option',{value:'',text:'全部'}),...names.map(n=>el('option',{value:n,text:n})));
+  if(names.includes(cur))$('cpack').value=cur;
+  cRender();
+}
+function cRender(){
+  const d=$('cday').value,box=$('cres');box.replaceChildren();
+  if(!cData.length){msg('cmsg',d+' 沒有取消訂單記錄');return;}
+  const f=$('cpack').value;
+  const rows=f?cData.filter(o=>cPacker(o)===f):cData;
+  msg('cmsg',d+' 共 '+rows.length+' 張取消訂單'+(f?'(包貨人:'+f+')':''),'ok');
+  const groups={};for(const o of rows)(groups[cPacker(o)]=groups[cPacker(o)]||[]).push(o);
+  Object.keys(groups).sort((a,b)=>a===NOPACK?1:b===NOPACK?-1:a.localeCompare(b,'zh-TW')).forEach(name=>{
     box.append(el('h3',{style:'margin:18px 0 0;font-size:17px',text:'包貨人:'+name+'(共 '+groups[name].length+' 張)'}));
     for(const o of groups[name])box.append(renderOrder(o,'',()=>{}));
   });
