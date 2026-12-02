@@ -75,11 +75,11 @@ tr.off td{opacity:.5}
       </div>
       <label class="l" style="margin-top:12px">平台(不選 = 全部)</label>
       <div class="chips" id="plats"></div>
-      <label class="l" style="margin-top:12px">包貨日期(只找這段日期內包貨的訂單;單號可以留空;清空兩格或按「不限日期」就不限制)</label>
+      <label class="l" style="margin-top:12px">訂單日期(ERP 的訂單/出貨日,還沒包貨的單也找得到;單號可以留空;預設近 7 天,清空兩格或按「不限日期」就不限制)</label>
       <div class="row">
         <div><label class="l" for="sfrom">從</label><input id="sfrom" type="date"></div>
         <div><label class="l" for="sto">到</label><input id="sto" type="date"></div>
-        <button id="stoday" type="button">今天</button><button id="sall" type="button">不限日期</button>
+        <button id="s7" type="button">近7天</button><button id="stoday" type="button">今天</button><button id="sall" type="button">不限日期</button>
       </div>
       <div id="smsg" class="msg"></div>
     </div>
@@ -250,13 +250,15 @@ function renderOrder(o,code,onChange,big){
 }
 function sRange(){const f=$('sfrom').value,t=$('sto').value;if(!f&&!t)return {none:true};if(!f||!t)return null;return {from:f,to:t};}
 function setToday(){$('sfrom').value=$('sto').value=todayTpe();}
+function set7(){const t=todayTpe();$('sto').value=t;$('sfrom').value=new Date(Date.parse(t+'T00:00:00Z')-6*864e5).toISOString().slice(0,10);}
+$('s7').onclick=set7;
 $('stoday').onclick=setToday;$('sall').onclick=()=>{$('sfrom').value=$('sto').value='';};
 let sSeq=0;
 async function doSearch(){
   const my=++sSeq;
   const code=$('code').value.trim();const pr=sRange();
-  if(pr===null){msg('smsg','包貨日期請選好起訖,或兩格都清空','bad');return;}
-  if(!pr.none&&pr.to<pr.from){msg('smsg','包貨日期的結束不能早於開始','bad');return;}
+  if(pr===null){msg('smsg','訂單日期請選好起訖,或兩格都清空','bad');return;}
+  if(!pr.none&&pr.to<pr.from){msg('smsg','訂單日期的結束不能早於開始','bad');return;}
   if(pr.none&&code.length<4){msg('smsg','請至少輸入 4 個字元','bad');return;}
   if(!pr.none&&code&&code.length<4){msg('smsg','單號至少 4 個字元,或留空','bad');return;}
   msg('smsg','搜尋中…');$('sbtn').disabled=true;$('results').replaceChildren();
@@ -265,8 +267,8 @@ async function doSearch(){
   $('sbtn').disabled=false;
   if(error){msg('smsg',errText(error),'bad');return;}
   const n=data.orders.length;
-  if(!n){msg('smsg',pr.none?'找不到符合的訂單':'這段包貨日期內找不到符合的訂單');return;}
-  msg('smsg',(pr.none?'':'包貨日期 '+pr.from+' ~ '+pr.to+':')+'共 '+data.total+' 張符合'+(data.total>n?',只顯示前 '+n+' 張,請'+(pr.none?'多輸入幾個字':'縮小日期區間或多輸入幾個字')+'縮小範圍':''));
+  if(!n){msg('smsg',pr.none?'找不到符合的訂單':'這段訂單日期內找不到符合的訂單');return;}
+  msg('smsg',(pr.none?'':'訂單日期 '+pr.from+' ~ '+pr.to+':')+'共 '+data.total+' 張符合'+(data.total>n?',只顯示前 '+n+' 張,請'+(pr.none?'多輸入幾個字':'縮小日期區間或多輸入幾個字')+'縮小範圍':''));
   $('results').replaceChildren(...data.orders.map(o=>renderOrder(o,code)));
 }
 $('sbtn').onclick=doSearch;
@@ -305,7 +307,7 @@ function cRender(){
 }
 /* ---------- 品項反查 ---------- */
 function todayTpe(){return new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'});}
-$('ifrom').value=$('ito').value=todayTpe();setToday();
+$('ifrom').value=$('ito').value=todayTpe();set7();
 async function loadPackers(){
   const {data,error}=await rpc('pack_employees',{});
   if(error)return;
