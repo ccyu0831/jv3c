@@ -212,7 +212,7 @@ function showView(v){view=v;resetBatch();$('v1').style.display=v==='job'?'block'
 function renderJobs(){const jb=$('jobbar');if(jb)jb.textContent='工作:'+(JN[job]||job)+'  ▾ 點此切換';document.querySelectorAll('#jobs button').forEach(b=>b.classList.toggle('on',b.dataset.j===job));const st=$('stage');if(st)st.dataset.job=job;}
 let animBusy=false,warnT=0;
 function playOk(){if(animBusy)return;const st=$('stage');animBusy=true;st.classList.remove('warn');st.classList.add('go');setTimeout(()=>{st.classList.remove('go');animBusy=false;},900);}
-function playBad(msg){const st=$('stage');st.classList.remove('go','warn');animBusy=false;void st.offsetWidth;$('stagetx').textContent=msg||'條碼不正常';st.classList.add('warn');clearTimeout(warnT);warnT=setTimeout(()=>st.classList.remove('warn'),2200);}
+function playBad(msg,ms){const st=$('stage');st.classList.remove('go','warn');animBusy=false;void st.offsetWidth;$('stagetx').textContent=msg||'條碼不正常';st.classList.add('warn');clearTimeout(warnT);warnT=setTimeout(()=>st.classList.remove('warn'),ms||2200);}
 
 function renderRecent(){$('recent').innerHTML='';recent.slice(0,8).forEach(r=>{const li=document.createElement('li');if(r.q)li.className='q';
   const a=document.createElement('span');a.textContent=JN[r.job]+' '+r.order;const b=document.createElement('span');b.textContent=r.x?r.x:(r.q?'待上傳':r.time);if(r.x)li.style.color=r.x==='重複'?'var(--warn)':'var(--bad)';li.append(a,b);$('recent').append(li);});
@@ -276,8 +276,11 @@ async function submit(raw){
   try{
     const r=await send(item);
     if(r.ok&&r.mark){resetBatch();say('辛苦了!已記錄結束時間','ok');beep('ok');playOk();recent.unshift({job,order:'辛苦了',time});}
+    else if(r.ok&&r.cancel){say('⛔ 訂單取消,請給客服人員('+r.order.slice(-8)+')','bad');beep('bad');playBad('訂單取消,請給客服人員',5000);
+      today.n++;ls.set('today',today);if(job==='pick')addBatch(r.pieces,+e.id);recent.unshift({job,order:r.order.slice(-8),time,x:'訂單取消'});}
     else if(r.ok){say(r.replaced?'✔ 已覆蓋 '+r.order.slice(-8)+'(原:'+r.prev+')':'✔ '+JN[job]+' '+r.order.slice(-8),r.replaced?'warn':'ok');beep('ok');
       today.n++;ls.set('today',today);if(job==='pick')addBatch(r.pieces,+e.id);recent.unshift({job,order:r.order.slice(-8),time});playOk();}
+    else if(r.code==='dup'&&r.cancel){say('⛔ 訂單取消,請給客服人員('+r.order.slice(-8)+')','bad');beep('bad');playBad('訂單取消,請給客服人員',5000);recent.unshift({job,order:order.slice(-8),time,x:'訂單取消'});}
     else if(r.code==='dup'){say(r.msg,'warn');beep('dup');recent.unshift({job,order:order.slice(-8),time,x:'重複'});}
     else{say(r.msg||'失敗','bad');beep('bad');recent.unshift({job,order:order.slice(-8),time,x:'失敗'});}
   }catch(err){
