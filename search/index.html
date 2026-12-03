@@ -118,6 +118,7 @@ tr.off td{opacity:.5}
 </section>
 </main>
 <script>
+if(!Element.prototype.replaceChildren){Element.prototype.replaceChildren=function(){while(this.firstChild)this.removeChild(this.firstChild);for(var i=0;i<arguments.length;i++)this.append(arguments[i]);};}
 const URL_='https://aysqixafbevuslimnbkc.supabase.co';
 const KEY='sb_publishable__vC0NiiQFsXdvX0E_ykeYQ_MUMgmlLU';
 const $=id=>document.getElementById(id);
@@ -130,13 +131,16 @@ function msg(id,t,cls){const m=$(id);m.textContent=t||'';m.className='msg'+(cls?
 function fmt(at){try{return new Date(at).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});}catch(e){return at;}}
 function errText(e){return (e&&e.message)||'失敗';}
 async function rpc(fn,body){
+  let tm=null;
   try{
-    const r=await fetch(URL_+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(Object.assign({},body,{p_key:PW}))});
+    const ac=window.AbortController?new AbortController():null;if(ac)tm=setTimeout(()=>ac.abort(),25000);
+    const r=await fetch(URL_+'/rest/v1/rpc/'+fn,{method:'POST',signal:ac?ac.signal:undefined,headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(Object.assign({},body,{p_key:PW}))});
+    clearTimeout(tm);
     if(r.status===401||r.status===403){showGate('密碼錯誤或已更換');return {data:null,error:{message:'需要重新輸入密碼'}};}
     const j=await r.json();
     if(!r.ok)return {data:null,error:{message:(j&&j.message)||('http '+r.status)}};
     return {data:j,error:null};
-  }catch(e){return {data:null,error:{message:'連線失敗,請再試一次'}};}
+  }catch(e){clearTimeout(tm);return {data:null,error:{message:(e&&e.name==='AbortError')?'連線逾時,請再試一次':'連線失敗,請再試一次'}};}
 }
 function showGate(t){$('vGate').hidden=false;$('vApp').hidden=true;$('gmsg').textContent=t||'';setTimeout(()=>$('gpw').focus(),50);}
 function showApp(){$('vGate').hidden=true;$('vApp').hidden=false;loadPackers();}
@@ -254,7 +258,8 @@ function set7(){const t=todayTpe();$('sto').value=t;$('sfrom').value=new Date(Da
 $('s7').onclick=set7;
 $('stoday').onclick=setToday;$('sall').onclick=()=>{$('sfrom').value=$('sto').value='';};
 let sSeq=0;
-async function doSearch(){
+async function doSearch(){try{await doSearch0();}catch(e){$('sbtn').disabled=false;msg('smsg','顯示失敗:'+((e&&e.message)||e),'bad');}}
+async function doSearch0(){
   const my=++sSeq;
   const code=$('code').value.trim();const pr=sRange();
   if(pr===null){msg('smsg','訂單日期請選好起訖,或兩格都清空','bad');return;}
@@ -281,7 +286,8 @@ $('cbtn').onclick=()=>cancelList();
 let cData=[];const NOPACK='尚無紀錄';
 function cPacker(o){return (!o.packer||o.packer==='(尚未包貨)')?NOPACK:o.packer;}
 $('cpack').onchange=()=>cRender();
-async function cancelList(){
+async function cancelList(){try{await cancelList0();}catch(e){msg('cmsg','顯示失敗:'+((e&&e.message)||e),'bad');}}
+async function cancelList0(){
   const d=$('cday').value;if(!d){msg('cmsg','請選日期','bad');return;}
   msg('cmsg','查詢中…');
   const {data,error}=await rpc('cancel_mark_list',{p_day:d});
