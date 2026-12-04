@@ -68,6 +68,8 @@ tr.off td{opacity:.5}
   </div>
   <div id="tSearch">
     <div class="card">
+      <label class="l">訂單狀態(不選 = 全部)</label>
+      <div class="chips" id="stats" style="margin-bottom:12px"></div>
       <div class="row">
         <div style="flex:1;min-width:220px"><label class="l" for="code">交易序號或平台訂單編號(輸入一段即可,至少 4 個字元;有選包貨日期時可留空)</label>
           <input id="code" type="text" autocomplete="off" placeholder="例如 1117124 或平台訂單編號"></div>
@@ -166,6 +168,15 @@ PLATS.forEach(p=>{
   cb.onchange=()=>lab.classList.toggle('on',cb.checked);
   $('plats').append(lab);
 });
+const STATS=['新訂單','已出貨','已取消'];
+STATS.forEach(p=>{
+  const cb=el('input',{type:'checkbox',value:p});
+  const lab=el('label',{class:'chip'},cb,el('span',{text:p}));
+  cb.onchange=()=>lab.classList.toggle('on',cb.checked);
+  $('stats').append(lab);
+});
+function selStats(){return [...document.querySelectorAll('#stats input:checked')].map(i=>i.value);}
+const STCOL={'新訂單':'#1a73e8','已出貨':'#188038','已取消':'var(--bad)'};
 function selPlats(){return [...document.querySelectorAll('#plats input:checked')].map(i=>i.value);}
 function hlKey(key,code,cls){
   const s=el('span',{class:cls===undefined?'key':cls});const i=code?key.toLowerCase().indexOf(code.toLowerCase()):-1;
@@ -228,9 +239,8 @@ function renderOrder(o,code,onChange,big){
   const cu=cancelUI(o,(x)=>{const n=renderOrder(x,code,onChange,big);card.replaceWith(n);if(onChange)onChange(x);});
   const digits=(code||'').replace(/\D/g,'');
   const reasonTxt=o.cancel_mark?((o.cancel_mark.reason==='其他'&&o.cancel_mark.note)?o.cancel_mark.note:o.cancel_mark.reason+(o.cancel_mark.note?'|'+o.cancel_mark.note:'')):'';
-  const tags=el('div',{class:'oh',style:'margin-bottom:0'},hlKey(o.key,digits.length>=4?digits:''),el('span',{class:'tag',text:o.platform}),o.ship_type?el('span',{class:'tag',style:BG,text:o.ship_type}):null,
-    o.platform_order_no?el('span',{class:'tag',style:BG},'平台單號 ',hlKey(o.platform_order_no,code,'')):null,
-    o.cancelled?el('span',{class:'tag',style:'color:var(--bad);border-color:var(--bad)',text:'已取消'}):null);
+  const tags=el('div',{class:'oh',style:'margin-bottom:0'},hlKey(o.key,digits.length>=4?digits:''),el('span',{class:'tag',text:o.platform}),(o.status||o.cancelled)?el('span',{class:'tag',style:'font-weight:700;color:'+STCOL[o.status||'已取消']+';border-color:'+STCOL[o.status||'已取消'],text:o.status||'已取消'}):null,o.ship_type?el('span',{class:'tag',style:BG,text:o.ship_type}):null,
+    o.platform_order_no?el('span',{class:'tag',style:BG},'平台單號 ',hlKey(o.platform_order_no,code,'')):null,);
   const left=el('div',{style:'flex:1 1 0;min-width:0'},tags,
     o.cancel_mark?el('div',{style:'margin-top:8px;color:var(--bad);font-weight:800;font-size:'+(big?'18px':'15px')+';overflow-wrap:anywhere;white-space:pre-wrap',text:reasonTxt}):null);
   card.append(el('div',{style:'display:flex;gap:10px;align-items:flex-start;justify-content:space-between;margin-bottom:10px'},left,
@@ -275,7 +285,7 @@ async function doSearch0(){
   if(pr.none&&code.length<4){msg('smsg','請至少輸入 4 個字元','bad');return;}
   if(!pr.none&&code&&code.length<4){msg('smsg','單號至少 4 個字元,或留空','bad');return;}
   msg('smsg','搜尋中…');$('sbtn').disabled=true;$('results').replaceChildren();
-  const {data,error}=await rpc('search_orders_t',{p_code:code,p_platforms:selPlats(),p_limit:40,p_pack_from:pr.none?null:pr.from,p_pack_to:pr.none?null:pr.to});
+  const {data,error}=await rpc('search_orders_t',{p_code:code,p_platforms:selPlats(),p_statuses:selStats(),p_limit:40,p_pack_from:pr.none?null:pr.from,p_pack_to:pr.none?null:pr.to});
   if(my!==sSeq)return;   // 連按兩次/掃描槍送兩次 Enter 時,只採用最後一次的結果
   $('sbtn').disabled=false;
   if(error){msg('smsg',errText(error),'bad');return;}
