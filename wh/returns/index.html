@@ -37,6 +37,18 @@ td .x{border:0;background:none;color:var(--mut);font-size:18px;cursor:pointer;pa
 .list .m{color:var(--mut);font-size:13px}
 .srow{display:flex;gap:8px}.srow input{flex:1}.srow button{width:auto;margin:0;padding:0 18px}
 .muted{color:var(--mut)}
+.help h2{font-size:19px;margin:26px 0 8px;display:flex;align-items:center;gap:10px}
+.help h2 .no{flex:none;width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:15px}
+.help h3{font-size:16px;margin:16px 0 6px}
+.help p,.help li{line-height:1.7}.help ol,.help ul{padding-left:22px;margin:6px 0}
+.help .tip{border-left:4px solid var(--acc);background:var(--accbg);padding:10px 14px;border-radius:8px;margin:10px 0}
+.help .warn{border-left:4px solid #d97706;background:rgba(217,119,6,.10);padding:10px 14px;border-radius:8px;margin:10px 0}
+.help .flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 4px;font-size:14px}
+.help .flow span{padding:6px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line)}
+.help .flow i{color:var(--mut);font-style:normal}
+.help .sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+.help table{font-size:14px}.help td,.help th{white-space:normal}
+.help kbd{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--card);border:1px solid var(--line);border-radius:5px;padding:1px 6px}
 .stat{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px}
 .stat.y{background:rgba(22,163,74,.14);color:#16a34a}.stat.n{background:rgba(100,116,139,.14);color:var(--mut)}
 .stat small{font-weight:400;color:var(--mut)}
@@ -69,7 +81,7 @@ td .lk{border:0;background:none;color:var(--acc);font-size:12px;cursor:pointer;p
 
 <div id="app" hidden>
 <div class="row"><h1>蝦皮退貨</h1><button class="sec" id="lock">登出</button></div>
-<div class="tabs" id="tabs"><button data-v="up" class="on">拍照上傳</button><button data-v="scan">收貨掃描</button><button data-v="rec">廠退紀錄</button><button data-v="find">查詢</button></div>
+<div class="tabs" id="tabs"><button data-v="up" class="on">拍照上傳</button><button data-v="scan">收貨掃描</button><button data-v="rec">廠退紀錄</button><button data-v="find">查詢</button><button data-v="help">使用說明</button></div>
 
 <!-- 上傳 -->
 <section id="v-up">
@@ -138,8 +150,104 @@ td .lk{border:0;background:none;color:var(--acc);font-size:12px;cursor:pointer;p
   <div class="msg" id="qmsg"></div></div>
   <div class="tw" id="qres" hidden style="margin-top:12px"><table><thead><tr><th>廠退日期</th><th>編號</th><th>蝦皮訂單編號</th><th>店到店寄件編號</th><th>賣家編號</th><th>廠退原因</th><th>狀態</th></tr></thead><tbody id="qtb"></tbody></table></div>
 </section>
+<!-- 使用說明 -->
+<section id="v-help" class="help" hidden>
+<div class="card">
+<h2 style="margin-top:0">蝦皮退貨 使用說明</h2>
+<p>這個功能用來管理蝦皮廠商退回的包裹:把廠退單拍照轉成資料,包裹寄到時用條碼槍掃描,就能知道哪些已經收到、哪些還沒收到。</p>
+<div class="flow"><span>① 收到廠退單</span><i>→</i><span>② 拍照上傳</span><i>→</i><span>③ 核對後儲存</span><i>→</i><span>④ 包裹到貨掃描</span><i>→</i><span>⑤ 追蹤未收到</span></div>
+<div class="warn"><b>重要:</b>拿到廠退單時,<b>先拍照上傳,再做任何手寫</b>。紙上的打勾、圈、劃線會蓋住印刷字,AI 會讀不出來。之後的處理狀態都在網站上標記,紙本不需要再手寫。</div>
 </div>
-<p class="ver">版本更新:2026/12/04 17:50</p>
+
+<div class="card" style="margin-top:12px">
+<h2><span class="no">1</span>拍照上傳</h2>
+<ol>
+<li>點上方的「<b>拍照上傳</b>」分頁,按「拍照或選擇廠退單照片」。</li>
+<li>手機可以直接拍照,或從相簿選。<b>同一次廠退有好幾頁時,可以一次選多張</b>;也可以辨識完再按一次加下一頁。</li>
+<li>每頁大約幾秒鐘辨識完成,下方會顯示「第 N 頁 讀到 X 列」。</li>
+</ol>
+<h3>拍照技巧</h3>
+<ul>
+<li>整張表格都要入鏡,包含最上面的廠退日期、編號、退貨總件數。</li>
+<li>拍正、拍清楚,不要反光、不要有陰影蓋住字。</li>
+<li>如果顯示「沒有讀到表格,請重拍」,請重拍那一頁。</li>
+</ul>
+</div>
+
+<div class="card" style="margin-top:12px">
+<h2><span class="no">2</span>核對後儲存</h2>
+<p>辨識完會列出表格,表頭(廠退日期、編號、賣家名稱、退貨總件數)會自動帶入,每一格都可以直接修改。</p>
+<table style="margin:8px 0"><tbody>
+<tr><td style="width:150px"><span class="sw" style="background:var(--bad)"></span><b>紅色格子</b></td><td>格式不對或空白,一定要檢查。例如寄件編號少字、廠退原因空白。</td></tr>
+<tr><td><span class="sw" style="background:#d97706"></span><b>橘色格子</b></td><td>AI 不確定,或這筆訂單重複、以前已經存過。請對照紙本確認。</td></tr>
+</tbody></table>
+<ul>
+<li>表格上方會比對<b>筆數和退貨總件數</b>。顯示「還少 X 列」通常代表還有頁沒拍。</li>
+<li>需要時可以按「× 」刪除一列,或按「+ 新增一列」手動補上。</li>
+<li>確認沒問題後,按「<b>確認無誤,儲存</b>」。</li>
+</ul>
+<div class="tip"><b>小提醒:</b><br>・<b>寄件編號最重要</b>,收貨掃描就是用它比對,核對時請優先確認。<br>・蝦皮訂單編號有 14 碼也有 15 碼,都算正確;廠商印的訂單編號有時本身就有誤,不影響掃描。<br>・<b>儲存之前不要重新整理頁面</b>,否則辨識結果會不見,要重新上傳。</div>
+</div>
+
+<div class="card" style="margin-top:12px">
+<h2><span class="no">3</span>收貨掃描</h2>
+<ol>
+<li>點「<b>收貨掃描</b>」分頁。電腦可以把 <kbd>orderstats.jv3c.com/wh/returns/#scan</kbd> 加到書籤,一打開就是掃描畫面。</li>
+<li>用條碼槍掃包裹上的<b>寄件編號</b>(TW… 或 SPXTW… 開頭),不用點任何地方、不用按按鈕。</li>
+<li>看畫面和聽聲音確認結果:</li>
+</ol>
+<table style="margin:8px 0"><tbody>
+<tr><td style="width:150px"><b style="color:#16a34a">✓ 已收到</b>(綠色)</td><td>成功,會顯示蝦皮訂單、廠退原因、屬於哪張廠退單、這張單已收到幾件。</td></tr>
+<tr><td><b style="color:#d97706">! 已經掃過了</b>(橘色)</td><td>這個包裹之前掃過,會顯示第一次掃的時間。不用處理。</td></tr>
+<tr><td><b style="color:var(--bad)">✕ 不在廠退清單</b>(紅色)</td><td>系統找不到。可能是廠退單還沒上傳、上傳時寄件編號認錯,或掃到的不是寄件編號。請先放一邊,查清楚再處理。</td></tr>
+</tbody></table>
+<ul>
+<li>掃描欄下方會顯示「上一筆收到 15 碼:TW…」,<b>字數不對代表沒掃完整</b>,請再掃一次。</li>
+<li>條碼壞掉掃不到時,在「手動輸入寄件編號」欄位打上編號,按送出。</li>
+<li>如果掃了沒反應,先點一下畫面空白處,再掃一次。</li>
+<li>可以連續快速掃,系統會依序處理,不會漏掉。</li>
+<li>右側可以開關音效。</li>
+</ul>
+</div>
+
+<div class="card" style="margin-top:12px">
+<h2><span class="no">4</span>廠退紀錄與追蹤</h2>
+<ul>
+<li>點「<b>廠退紀錄</b>」分頁,可以用「廠退日期從~到」篩選。只選一天就是那天的廠退。</li>
+<li>上方有三個分類:
+  <ul>
+  <li><b>全部廠退單</b>:每張廠退單一列,顯示「已收到 x / 總數」,全部收到會變綠色。點進去看明細。</li>
+  <li><b>已收到</b>:所有已掃到的包裹,最近掃的排最前面。</li>
+  <li><b>未收到</b>:所有還沒掃到的包裹,<b>拿這份清單去追蹤</b>。</li>
+  </ul></li>
+<li>明細的最後一欄是狀態:
+  <ul>
+  <li>掃錯了:在「已收到」旁按「<b>取消</b>」,改回未收到。</li>
+  <li>包裹有收到但條碼掃不到:在「未收到」旁按「<b>標為已收到</b>」。</li>
+  </ul></li>
+<li>整張廠退單上傳錯了,可以在明細右上角「刪除這次廠退」,刪除後無法復原,請小心使用。</li>
+</ul>
+</div>
+
+<div class="card" style="margin-top:12px">
+<h2><span class="no">5</span>查詢</h2>
+<p>點「<b>查詢</b>」分頁,輸入蝦皮訂單編號或寄件編號(至少 4 個字,可以只打一部分),就能找到這個包裹屬於哪張廠退單、目前是否已收到。用訂單編號找不到時,改用寄件編號試試。</p>
+</div>
+
+<div class="card" style="margin-top:12px">
+<h2><span class="no">?</span>常見問題</h2>
+<table><tbody>
+<tr><td style="width:190px"><b>顯示「今天的免費辨識次數用完了」</b></td><td>辨識用的是免費額度,每天有上限,隔天就會恢復。急的話請通知管理人員。</td></tr>
+<tr><td><b>顯示「密碼錯誤或已更換」</b></td><td>倉儲密碼被更換了,請向主管取得新密碼,重新登入。</td></tr>
+<tr><td><b>掃描出現奇怪的符號或少字</b></td><td>先點一下畫面空白處再掃。還是不行,把電腦的輸入法切成英文後再試。</td></tr>
+<tr><td><b>不在廠退清單的包裹很多</b></td><td>確認那批廠退單有沒有上傳、有沒有漏頁;也可以到「查詢」輸入寄件編號後幾碼找找看,可能是辨識時認錯字。</td></tr>
+<tr><td><b>原因欄空白</b></td><td>通常是紙上那一格被手寫蓋住,對照紙本手動填上。</td></tr>
+</tbody></table>
+</div>
+</section>
+
+</div>
+<p class="ver">版本更新:2026/12/04 18:00</p>
 </main>
 <script src="../../assets/dept.js"></script>
 <script>
@@ -159,7 +267,7 @@ async function rpc(fn,body){
 /* ---------- 分頁切換 ---------- */
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
-  ['up','scan','rec','find'].forEach(v=>$('v-'+v).hidden=v!==b.dataset.v);
+  ['up','scan','rec','find','help'].forEach(v=>$('v-'+v).hidden=v!==b.dataset.v);
   if(b.dataset.v==='rec')loadList();
   if(b.dataset.v==='scan'){loadLog();$('code').focus();}
   try{history.replaceState(null,'','#'+b.dataset.v);}catch(e){}
