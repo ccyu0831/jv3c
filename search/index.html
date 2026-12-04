@@ -336,7 +336,10 @@ function cRender(){
   const rows=cVisible();
   const sf=[...cSelSt].filter(x=>cStatuses().includes(x));
   if(!rows.length){$('cbatch').hidden=true;msg('cmsg','這個篩選下沒有訂單');return;}
-  msg('cmsg','共 '+rows.length+' 張取消訂單,已挑 '+rows.filter(o=>o.cancel_mark&&o.cancel_mark.picked).length+' 張'+(f?'(包貨人:'+f+')':'')+(sf.length?'(狀態:'+sf.join('、')+')':''),'ok');
+  const rshort=l=>String(l||'(無原因)').split(/[,,]/)[0].trim()||l;
+  const rc=new Map();CREASONS.forEach(x=>rc.set(rshort(x.label),0));
+  rows.forEach(o=>{const k=rshort(o.cancel_mark&&o.cancel_mark.reason);rc.set(k,(rc.get(k)||0)+1);});
+  msg('cmsg','共 '+rows.length+' 筆,已挑 '+rows.filter(o=>o.cancel_mark&&o.cancel_mark.picked).length+' 張,'+[...rc].map(([k,n])=>k+' '+n+' 張').join(',')+(f?'(包貨人:'+f+')':'')+(sf.length?'(狀態:'+sf.join('、')+')':''),'ok');
   const groups={};for(const o of rows)(groups[cPacker(o)]=groups[cPacker(o)]||[]).push(o);
   Object.keys(groups).sort((a,b)=>a===NOPACK?1:b===NOPACK?-1:a.localeCompare(b,'zh-TW')).forEach(name=>{
     box.append(el('h3',{style:'margin:18px 0 0;font-size:17px',text:'包貨人:'+name+'(共 '+groups[name].length+' 張)'}));
