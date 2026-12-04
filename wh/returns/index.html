@@ -102,7 +102,9 @@ td .lk{border:0;background:none;color:var(--acc);font-size:12px;cursor:pointer;p
 <!-- 收貨掃描 -->
 <section id="v-scan" hidden>
 <p class="sub">用條碼槍掃包裹上的寄件編號(TW… 或 SPXTW…),也可以手動輸入後按 Enter。</p>
-<input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="請掃描條碼">
+<input id="code" type="tel" readonly lang="en" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="off" placeholder="請直接用條碼槍掃描">
+<div class="muted" id="lastraw" style="font-size:13px;min-height:20px;margin-top:4px"></div>
+<div class="srow" style="margin-top:8px"><input type="text" id="manual" autocomplete="off" spellcheck="false" placeholder="條碼掃不到時,手動輸入寄件編號"><button class="pri" id="mbtn" style="width:auto;margin:0;padding:0 18px">送出</button></div>
 <div class="res" id="res"><p class="muted" style="margin:0">等待掃描…</p></div>
 <div class="row" style="margin-top:6px"><div class="cnt" id="cnt"></div><label class="vol">音效 <input type="checkbox" id="snd" checked></label></div>
 <h2 style="font-size:16px;margin:16px 0 8px">最近掃描</h2>
@@ -137,7 +139,7 @@ td .lk{border:0;background:none;color:var(--acc);font-size:12px;cursor:pointer;p
   <div class="tw" id="qres" hidden style="margin-top:12px"><table><thead><tr><th>廠退日期</th><th>編號</th><th>蝦皮訂單編號</th><th>店到店寄件編號</th><th>賣家編號</th><th>廠退原因</th><th>狀態</th></tr></thead><tbody id="qtb"></tbody></table></div>
 </section>
 </div>
-<p class="ver">版本更新:2026/12/04 17:45</p>
+<p class="ver">版本更新:2026/12/04 17:50</p>
 </main>
 <script src="../../assets/dept.js"></script>
 <script>
@@ -372,11 +374,47 @@ async function loadLog(){
     $('log').innerHTML=d.length?d.map(x=>`<div><span class="t">${fmtS(x.scanned_at)}</span><span class="c">${esc(x.code)}</span><span class="r ${x.result}">${LBL[x.result]||x.result}</span></div>`).join(''):'<div class="muted">還沒有掃描紀錄</div>';
   }catch(e){}
 }
-let busy=false;
-async function scan(){
-  const c=$('code').value.trim().toUpperCase().replace(/\s/g,'');$('code').value='';
-  if(!c||busy)return;busy=true;
-  const box=$('res');box.className='res';box.innerHTML=`<p class="muted" style="margin:0">查詢中… ${esc(c)}</p>`;
+/* 條碼槍輸入:跟出貨掃碼頁同樣做法——欄位唯讀(輸入法不介入),在整頁攔截實體按鍵 */
+const ZY={'ㄅ':'1','ㄉ':'2','ˇ':'3','ˋ':'4','ㄓ':'5','ˊ':'6','˙':'7','ㄚ':'8','ㄞ':'9','ㄢ':'0'};
+const fixZy=v=>String(v).replace(/[ㄅㄉˇˋㄓˊ˙ㄚㄞㄢ]/g,c=>ZY[c]);
+function keyChar(ev){
+  const code=ev.code||'';
+  if(/^[0-9]$/.test(ev.key))return ev.key;
+  if(/^Digit\d$/.test(code))return code.slice(5);
+  if(/^Numpad\d$/.test(code))return code.slice(6);
+  if(/^Key[A-Z]$/.test(code))return code.slice(3);       // 英文字母看實體按鍵位置,注音輸入法開著也不受影響
+  if(/^[a-zA-Z]$/.test(ev.key))return ev.key.toUpperCase();
+  if(ev.keyCode>=48&&ev.keyCode<=57)return String.fromCharCode(ev.keyCode);
+  if(ev.keyCode>=96&&ev.keyCode<=105)return String(ev.keyCode-96);
+  if(ev.keyCode>=65&&ev.keyCode<=90)return String.fromCharCode(ev.keyCode);
+  if(ev.key==='-'||code==='Minus')return '-';
+  return null;
+}
+let lastIn=0;
+const scanOn=()=>!$('app').hidden&&!$('v-scan').hidden&&$('gate').hidden;
+document.addEventListener('keydown',ev=>{
+  if(!scanOn())return;
+  const sc=$('code'),a=document.activeElement;
+  if(a&&a!==sc&&a!==document.body&&/^(SELECT|INPUT|TEXTAREA)$/.test(a.tagName))return;
+  if(ev.ctrlKey||ev.metaKey||ev.altKey)return;
+  if(ev.key==='Enter'||ev.keyCode===13||ev.code==='Enter'||ev.code==='NumpadEnter'||ev.key==='Tab'){ev.preventDefault();const v=sc.value;sc.value='';showRaw(v);if(v.trim())enqueue(v);return;}
+  if(ev.key==='Escape'||ev.key==='Backspace'||ev.key==='Delete'){ev.preventDefault();sc.value='';return;}
+  const ch=keyChar(ev);
+  if(ch===null){if(ev.key&&(ev.key.length===1||ev.key==='Unidentified'||ev.key==='Process'))$('lastraw').textContent='未辨識按鍵:key='+ev.key+' code='+ev.code+' keyCode='+ev.keyCode;return;}
+  ev.preventDefault();const t=Date.now();if(t-lastIn>1500)sc.value='';lastIn=t;sc.value+=ch;
+},true);
+function showRaw(v){$('lastraw').textContent=v?('上一筆收到 '+String(v).length+' 碼:'+v):'';}
+
+/* 依序處理,掃很快也不會漏掉 */
+const queue=[];let busy=false;
+function enqueue(v){const c=fixZy(v).toUpperCase().replace(/[^A-Z0-9]/g,'');if(c){queue.push(c);run();}}
+async function run(){
+  if(busy)return;busy=true;
+  while(queue.length){await scanOne(queue.shift());}
+  busy=false;
+}
+async function scanOne(c){
+  const box=$('res');box.className='res';box.innerHTML=`<p class="muted" style="margin:0">查詢中… ${esc(c)}${queue.length?`(後面還有 ${queue.length} 筆)`:''}</p>`;
   try{
     const [r]=await rpc('wh_return_receive',{p_code:c});
     n[r.result]=(n[r.result]||0)+1;counts();
@@ -388,12 +426,14 @@ async function scan(){
       else{box.className='res already';box.innerHTML=`<p class="bigt">! 已經掃過了</p>${kv}<p class="muted" style="margin:8px 0 0">第一次掃描時間:${fmtS(r.received_at)}</p>`;beep('already');}
     }
     loadLog();
-  }catch(e){box.className='res bad';box.innerHTML=`<p class="bigt">連線失敗</p><p class="muted" style="margin:0">${esc(e.message)},請再掃一次。</p>`;beep('bad');}
-  busy=false;$('code').focus();
+  }catch(e){box.className='res bad';box.innerHTML=`<p class="bigt">連線失敗</p><p class="muted" style="margin:0">${esc(e.message)},請再掃一次。(${esc(c)})</p>`;beep('bad');}
 }
-$('code').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();scan();}});
-// 條碼槍需要輸入框一直有焦點
-document.addEventListener('click',e=>{if(!$('v-scan').hidden&&!$('app').hidden&&!e.target.closest('input,button,a,label'))$('code').focus();});
+/* 手動輸入 */
+function sendManual(){const v=$('manual').value;$('manual').value='';showRaw(v);if(v.trim())enqueue(v);$('manual').blur();$('code').focus();}
+$('mbtn').onclick=sendManual;
+$('manual').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();sendManual();}});
+// 點畫面空白處,焦點回到掃描欄
+document.addEventListener('click',e=>{if(scanOn()&&!e.target.closest('input,button,a,label,select'))$('code').focus();});
 // 網址後面加 #scan 會直接打開收貨掃描
 const startTab=(location.hash||'').slice(1);if(startTab){const bt=document.querySelector(`#tabs button[data-v="${startTab}"]`);if(bt)bt.click();}
 counts();
