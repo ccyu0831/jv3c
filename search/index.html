@@ -105,13 +105,11 @@ tr.off td{opacity:.5}
   <div id="tCancel" hidden>
     <div class="card">
       <div class="row">
-        <div><label class="l" for="cday">日期(標記取消的日子)</label><input id="cday" type="date"></div>
         <div><label class="l" for="cpack">包貨人</label><select id="cpack"><option value="">全部</option></select></div>
-        <button id="ctoday" type="button">今天</button>
-        <button id="cbtn" class="pri">查詢</button>
+        <button id="cbtn" class="pri">重新整理</button>
       </div>
       <div id="cmsg" class="msg"></div>
-      <div class="note">依「包貨人」分組。每張單顯示的資訊跟搜尋訂單一樣,另外多出取消原因。</div>
+      <div class="note">顯示所有已標記取消、尚未移除標記的訂單,依「包貨人」分組。客服處理完後,請移除取消標記。</div>
     </div>
     <div class="card" id="cbatch" hidden>
       <div style="font-weight:600;margin-bottom:8px">批次修改取消原因</div>
@@ -292,17 +290,14 @@ $('sbtn').onclick=doSearch;
 $('code').addEventListener('keydown',e=>{if(e.key==='Enter')doSearch();});
 
 /* ---------- 取消訂單記錄 ---------- */
-$('cday').value=todayTpe();
-$('ctoday').onclick=()=>{$('cday').value=todayTpe();cancelList();};$('cday').onchange=()=>cancelList();
 $('cbtn').onclick=()=>cancelList();
 let cData=[];const NOPACK='尚無紀錄';
 function cPacker(o){return (!o.packer||o.packer==='(尚未包貨)')?NOPACK:o.packer;}
 $('cpack').onchange=()=>cRender();
 async function cancelList(){try{await cancelList0();}catch(e){msg('cmsg','顯示失敗:'+((e&&e.message)||e),'bad');}}
 async function cancelList0(){
-  const d=$('cday').value;if(!d){msg('cmsg','請選日期','bad');return;}
   msg('cmsg','查詢中…');
-  const {data,error}=await rpc('cancel_mark_list',{p_day:d});
+  const {data,error}=await rpc('cancel_mark_list',{p_day:null});
   if(error){msg('cmsg',errText(error),'bad');return;}
   cData=data;cSel.clear();
   const cur=$('cpack').value;
@@ -312,11 +307,11 @@ async function cancelList0(){
   cRender();
 }
 function cRender(){
-  const d=$('cday').value,box=$('cres');box.replaceChildren();
-  if(!cData.length){$('cbatch').hidden=true;msg('cmsg',d+' 沒有取消訂單記錄');return;}
+  const box=$('cres');box.replaceChildren();
+  if(!cData.length){$('cbatch').hidden=true;msg('cmsg','目前沒有取消訂單記錄');return;}
   const f=$('cpack').value;
   const rows=f?cData.filter(o=>cPacker(o)===f):cData;
-  msg('cmsg',d+' 共 '+rows.length+' 張取消訂單,已挑 '+rows.filter(o=>o.cancel_mark&&o.cancel_mark.picked).length+' 張'+(f?'(包貨人:'+f+')':''),'ok');
+  msg('cmsg','共 '+rows.length+' 張取消訂單,已挑 '+rows.filter(o=>o.cancel_mark&&o.cancel_mark.picked).length+' 張'+(f?'(包貨人:'+f+')':''),'ok');
   const groups={};for(const o of rows)(groups[cPacker(o)]=groups[cPacker(o)]||[]).push(o);
   Object.keys(groups).sort((a,b)=>a===NOPACK?1:b===NOPACK?-1:a.localeCompare(b,'zh-TW')).forEach(name=>{
     box.append(el('h3',{style:'margin:18px 0 0;font-size:17px',text:'包貨人:'+name+'(共 '+groups[name].length+' 張)'}));
