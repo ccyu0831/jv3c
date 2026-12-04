@@ -153,7 +153,7 @@ async function rpc(fn,body){
   }catch(e){clearTimeout(tm);return {data:null,error:{message:(e&&e.name==='AbortError')?'連線逾時,請再試一次':'連線失敗,請再試一次'}};}
 }
 function showGate(t){$('vGate').hidden=false;$('vApp').hidden=true;$('gmsg').textContent=t||'';setTimeout(()=>$('gpw').focus(),50);}
-function showApp(){$('vGate').hidden=true;$('vApp').hidden=false;loadPackers();}
+function showApp(){$('vGate').hidden=true;$('vApp').hidden=false;loadPackers();loadStats();}
 async function tryPw(){const v=$('gpw').value;if(!v)return;PW=v;const r=await fetch(URL_+'/rest/v1/rpc/list_machines',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({p_key:PW})}).catch(()=>null);
   if(r&&r.ok){ls.set('pw',v);$('gpw').value='';showApp();}else{PW='';$('gmsg').textContent=r&&(r.status===401||r.status===403)?'密碼不對':'連線失敗';}}
 $('gbtn').onclick=tryPw;$('gpw').addEventListener('keydown',e=>{if(e.key==='Enter')tryPw();});
@@ -168,15 +168,22 @@ PLATS.forEach(p=>{
   cb.onchange=()=>lab.classList.toggle('on',cb.checked);
   $('plats').append(lab);
 });
-const STATS=['新訂單','已出貨','已取消'];
-STATS.forEach(p=>{
+const STDEF=['新訂單','已出貨','取消中'];
+function stColor(t){return t==='新訂單'?'#1a73e8':t==='已出貨'?'#188038':/取消/.test(t)?'var(--bad)':'#b06000';}
+function addStat(p){
+  if([...document.querySelectorAll('#stats input')].some(i=>i.value===p))return;
   const cb=el('input',{type:'checkbox',value:p});
   const lab=el('label',{class:'chip'},cb,el('span',{text:p}));
   cb.onchange=()=>lab.classList.toggle('on',cb.checked);
   $('stats').append(lab);
-});
+}
+STDEF.forEach(addStat);
+async function loadStats(){
+  const {data,error}=await rpc('order_status_list',{});
+  if(error||!Array.isArray(data))return;
+  data.forEach(addStat);
+}
 function selStats(){return [...document.querySelectorAll('#stats input:checked')].map(i=>i.value);}
-const STCOL={'新訂單':'#1a73e8','已出貨':'#188038','已取消':'var(--bad)'};
 function selPlats(){return [...document.querySelectorAll('#plats input:checked')].map(i=>i.value);}
 function hlKey(key,code,cls){
   const s=el('span',{class:cls===undefined?'key':cls});const i=code?key.toLowerCase().indexOf(code.toLowerCase()):-1;
@@ -239,7 +246,7 @@ function renderOrder(o,code,onChange,big){
   const cu=cancelUI(o,(x)=>{const n=renderOrder(x,code,onChange,big);card.replaceWith(n);if(onChange)onChange(x);});
   const digits=(code||'').replace(/\D/g,'');
   const reasonTxt=o.cancel_mark?((o.cancel_mark.reason==='其他'&&o.cancel_mark.note)?o.cancel_mark.note:o.cancel_mark.reason+(o.cancel_mark.note?'|'+o.cancel_mark.note:'')):'';
-  const tags=el('div',{class:'oh',style:'margin-bottom:0'},hlKey(o.key,digits.length>=4?digits:''),el('span',{class:'tag',text:o.platform}),(o.status||o.cancelled)?el('span',{class:'tag',style:'font-weight:700;color:'+STCOL[o.status||'已取消']+';border-color:'+STCOL[o.status||'已取消'],text:o.status||'已取消'}):null,o.ship_type?el('span',{class:'tag',style:BG,text:o.ship_type}):null,
+  const tags=el('div',{class:'oh',style:'margin-bottom:0'},hlKey(o.key,digits.length>=4?digits:''),el('span',{class:'tag',text:o.platform}),o.status?el('span',{class:'tag',style:'font-weight:700;color:'+stColor(o.status)+';border-color:'+stColor(o.status),text:o.status}):null,o.ship_type?el('span',{class:'tag',style:BG,text:o.ship_type}):null,
     o.platform_order_no?el('span',{class:'tag',style:BG},'平台單號 ',hlKey(o.platform_order_no,code,'')):null,);
   const left=el('div',{style:'flex:1 1 0;min-width:0'},tags,
     o.cancel_mark?el('div',{style:'margin-top:8px;color:var(--bad);font-weight:800;font-size:'+(big?'18px':'15px')+';overflow-wrap:anywhere;white-space:pre-wrap',text:reasonTxt}):null);
