@@ -37,6 +37,11 @@ td .x{border:0;background:none;color:var(--mut);font-size:18px;cursor:pointer;pa
 .list .m{color:var(--mut);font-size:13px}
 .srow{display:flex;gap:8px}.srow input{flex:1}.srow button{width:auto;margin:0;padding:0 18px}
 .muted{color:var(--mut)}
+.stat{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px}
+.stat.y{background:rgba(22,163,74,.14);color:#16a34a}.stat.n{background:rgba(100,116,139,.14);color:var(--mut)}
+.stat small{font-weight:400;color:var(--mut)}
+td .lk{border:0;background:none;color:var(--acc);font-size:12px;cursor:pointer;padding:0 0 0 6px}
+.prog{font-size:13px}.prog.done{color:#16a34a}
 </style>
 </head><body><main data-dept="wh" data-ls="pw_wh">
 <a class="back" href="../">← 回倉儲</a>
@@ -78,10 +83,15 @@ td .x{border:0;background:none;color:var(--mut);font-size:18px;cursor:pointer;pa
 
 <!-- 紀錄 -->
 <section id="v-rec" hidden>
+  <div class="card" id="recFilter" style="margin-bottom:12px"><div class="hdr" style="margin:0;align-items:end">
+    <div><label class="l">廠退日期從</label><input id="f_from" type="date"></div>
+    <div><label class="l">到</label><input id="f_to" type="date"></div>
+    <div style="display:flex;gap:8px"><button class="pri" id="f_go" style="margin:0">查詢</button><button class="sec" id="f_all">全部</button></div>
+  </div></div>
   <div id="recList" class="card list" style="padding:0"></div>
   <div id="recDetail" hidden>
     <div class="row" style="margin:16px 0 8px"><b id="dTitle"></b><span><button class="sec" id="dBack">返回</button> <button class="sec" id="dDel" style="color:var(--bad)">刪除這次廠退</button></span></div>
-    <div class="tw"><table><thead><tr><th>#</th><th>頁</th><th>蝦皮訂單編號</th><th>店到店寄件編號</th><th>賣家編號</th><th>廠退原因</th></tr></thead><tbody id="dTb"></tbody></table></div>
+    <div class="tw"><table><thead><tr><th>#</th><th>頁</th><th>蝦皮訂單編號</th><th>店到店寄件編號</th><th>賣家編號</th><th>廠退原因</th><th>狀態</th></tr></thead><tbody id="dTb"></tbody></table></div>
   </div>
 </section>
 
@@ -90,10 +100,10 @@ td .x{border:0;background:none;color:var(--mut);font-size:18px;cursor:pointer;pa
   <div class="card"><label class="l">輸入蝦皮訂單編號或寄件編號(至少 4 個字)</label>
   <div class="srow"><input type="text" id="q" autocomplete="off"><button class="pri" id="qbtn">查詢</button></div>
   <div class="msg" id="qmsg"></div></div>
-  <div class="tw" id="qres" hidden style="margin-top:12px"><table><thead><tr><th>廠退日期</th><th>編號</th><th>蝦皮訂單編號</th><th>店到店寄件編號</th><th>賣家編號</th><th>廠退原因</th></tr></thead><tbody id="qtb"></tbody></table></div>
+  <div class="tw" id="qres" hidden style="margin-top:12px"><table><thead><tr><th>廠退日期</th><th>編號</th><th>蝦皮訂單編號</th><th>店到店寄件編號</th><th>賣家編號</th><th>廠退原因</th><th>狀態</th></tr></thead><tbody id="qtb"></tbody></table></div>
 </section>
 </div>
-<p class="ver">版本更新:2026/12/04 16:55</p>
+<p class="ver">版本更新:2026/12/04 17:06</p>
 </main>
 <script src="../../assets/dept.js"></script>
 <script>
@@ -231,29 +241,44 @@ $('save').onclick=async()=>{
   $('save').disabled=false;
 };
 
+/* ---------- 收到狀態 ---------- */
+const fmtT=t=>new Date(t).toLocaleString('zh-TW',{hour12:false,month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+function statCell(r){return r.received_at
+  ?`<span class="stat y">已收到 <small>${fmtT(r.received_at)}</small></span><button class="lk" data-un="${r.id}">取消</button>`
+  :`<span class="stat n">未收到</span><button class="lk" data-mk="${r.id}">標為已收到</button>`;}
+function bindStat(root,again){
+  root.querySelectorAll('[data-un]').forEach(b=>b.onclick=async()=>{if(!confirm('確定要把這筆改回「未收到」嗎?'))return;try{await rpc('wh_return_unreceive',{p_item:+b.dataset.un});again();}catch(e){alert(e.message);}});
+  root.querySelectorAll('[data-mk]').forEach(b=>b.onclick=async()=>{try{await rpc('wh_return_mark',{p_item:+b.dataset.mk});again();}catch(e){alert(e.message);}});
+}
 /* ---------- 紀錄 ---------- */
 let curBatch=null;
 async function loadList(){
-  $('recDetail').hidden=true;$('recList').hidden=false;
+  $('recDetail').hidden=true;$('recList').hidden=false;$('recFilter').hidden=false;
   const box=$('recList');box.innerHTML='<div class="item muted">載入中…</div>';
   try{
-    const d=await rpc('wh_return_list',{p_limit:100});
-    if(!d.length){box.innerHTML='<div class="item muted">還沒有任何廠退紀錄</div>';return;}
+    const d=await rpc('wh_return_list',{p_from:$('f_from').value||null,p_to:$('f_to').value||null,p_limit:200});
+    if(!d.length){box.innerHTML='<div class="item muted">'+($('f_from').value||$('f_to').value?'這段日期沒有廠退紀錄':'還沒有任何廠退紀錄')+'</div>';return;}
     box.textContent='';
     for(const b of d){const it=document.createElement('div');it.className='item';
-      it.innerHTML=`<div><b>${esc(b.return_date||'(無日期)')} ${esc(b.batch_code||'')}</b><div class="m">${esc(b.seller_name||'')} · ${b.pages} 頁 · 上傳於 ${new Date(b.created_at).toLocaleString('zh-TW',{hour12:false})}</div></div><div style="margin-left:auto;text-align:right"><b>${b.item_count}</b> 列${b.total_qty?`<div class="m ${b.total_qty==b.item_count?'':'note'}">總件數 ${b.total_qty}</div>`:''}</div>`;
+      it.innerHTML=`<div><b>${esc(b.return_date||'(無日期)')} ${esc(b.batch_code||'')}</b><div class="m">${esc(b.seller_name||'')} · ${b.pages} 頁 · 上傳於 ${new Date(b.created_at).toLocaleString('zh-TW',{hour12:false})}</div></div><div style="margin-left:auto;text-align:right"><b>${b.item_count}</b> 列<div class="prog ${b.received_count==b.item_count?'done':'m'}">已收到 ${b.received_count} / ${b.item_count}</div></div>`;
       it.onclick=()=>openBatch(b);box.append(it);}
   }catch(e){box.innerHTML=`<div class="item" style="color:var(--bad)">${esc(e.message)}</div>`;}
 }
 async function openBatch(b){
-  curBatch=b;$('recList').hidden=true;$('recDetail').hidden=false;
-  $('dTitle').textContent=`${b.return_date||''} ${b.batch_code||''} ${b.seller_name||''}(${b.item_count} 列)`;
-  const tb=$('dTb');tb.innerHTML='<tr><td colspan="6" class="muted">載入中…</td></tr>';
+  curBatch=b;$('recList').hidden=true;$('recFilter').hidden=true;$('recDetail').hidden=false;
+  $('dTitle').textContent=`${b.return_date||''} ${b.batch_code||''} ${b.seller_name||''}`;
+  const tb=$('dTb');tb.innerHTML='<tr><td colspan="7" class="muted">載入中…</td></tr>';
   try{const d=await rpc('wh_return_items_of',{p_batch:b.id});
-    tb.innerHTML=d.map((r,i)=>`<tr><td>${i+1}</td><td>${r.page_no||''}</td><td>${esc(r.order_sn)}</td><td>${esc(r.tracking_no)}</td><td>${esc(r.shop_id)}</td><td>${esc(r.reason)}</td></tr>`).join('');
-  }catch(e){tb.innerHTML=`<tr><td colspan="6" style="color:var(--bad)">${esc(e.message)}</td></tr>`;}
+    const got=d.filter(r=>r.received_at).length;
+    $('dTitle').textContent=`${b.return_date||''} ${b.batch_code||''} ${b.seller_name||''} · 已收到 ${got} / ${d.length}`;
+    tb.innerHTML=d.map((r,i)=>`<tr><td>${i+1}</td><td>${r.page_no||''}</td><td>${esc(r.order_sn)}</td><td>${esc(r.tracking_no)}</td><td>${esc(r.shop_id)}</td><td>${esc(r.reason)}</td><td>${statCell(r)}</td></tr>`).join('');
+    bindStat(tb,()=>openBatch(b));
+  }catch(e){tb.innerHTML=`<tr><td colspan="7" style="color:var(--bad)">${esc(e.message)}</td></tr>`;}
 }
 $('dBack').onclick=loadList;
+$('f_go').onclick=loadList;
+$('f_all').onclick=()=>{$('f_from').value=$('f_to').value='';loadList();};
+$('f_from').onchange=()=>{if(!$('f_to').value)$('f_to').value=$('f_from').value;};
 $('dDel').onclick=async()=>{
   if(!curBatch||!confirm(`確定要刪除「${curBatch.return_date||''} ${curBatch.batch_code||''}」這次廠退的 ${curBatch.item_count} 列資料嗎?刪除後無法復原。`))return;
   try{await rpc('wh_return_delete',{p_batch:curBatch.id});loadList();}catch(e){alert('刪除失敗:'+e.message);}
@@ -266,7 +291,8 @@ async function find(){
   m.textContent='查詢中…';
   try{const d=await rpc('wh_return_search',{p_q:q});
     m.textContent=d.length?`找到 ${d.length} 筆`:'找不到符合的資料';$('qres').hidden=!d.length;
-    $('qtb').innerHTML=d.map(r=>`<tr><td>${esc(r.return_date)}</td><td>${esc(r.batch_code)}</td><td>${esc(r.order_sn)}</td><td>${esc(r.tracking_no)}</td><td>${esc(r.shop_id)}</td><td>${esc(r.reason)}</td></tr>`).join('');
+    $('qtb').innerHTML=d.map(r=>`<tr><td>${esc(r.return_date)}</td><td>${esc(r.batch_code)}</td><td>${esc(r.order_sn)}</td><td>${esc(r.tracking_no)}</td><td>${esc(r.shop_id)}</td><td>${esc(r.reason)}</td><td>${statCell(r)}</td></tr>`).join('');
+    bindStat($('qtb'),find);
   }catch(e){m.className='msg bad';m.textContent=e.message;}
 }
 $('qbtn').onclick=find;$('q').addEventListener('keydown',e=>{if(e.key==='Enter')find();});
