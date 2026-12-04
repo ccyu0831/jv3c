@@ -21,9 +21,9 @@ td.k{font-family:ui-monospace,Consolas,monospace;font-size:15px;word-break:break
 #gate{position:fixed;inset:0;background:var(--bg);display:none;padding:40px 16px;z-index:9}#gate .card{max-width:380px;margin:auto}#gate input{width:100%}
 #gbtn{width:100%;margin-top:12px}
 </style></head><body>
-<div id="gate"><div class="card"><button class="link" id="gback">← 回首頁</button><h1>拿貨錯誤紀錄</h1><label>進入密碼</label><input id="gpw" type="password" autocomplete="off"><div id="gmsg" style="color:var(--bad);min-height:22px;margin-top:8px"></div><button id="gbtn">進入</button></div></div>
+<div id="gate"><div class="card"><button class="link" id="gback">← 回出貨</button><h1>拿貨錯誤紀錄</h1><label>進入密碼</label><input id="gpw" type="password" autocomplete="off"><div id="gmsg" style="color:var(--bad);min-height:22px;margin-top:8px"></div><button id="gbtn">進入</button></div></div>
 <div class="wrap">
-<div class="row" style="margin-bottom:4px"><button class="link" id="home">← 回首頁</button></div>
+<div class="row" style="margin-bottom:4px"><button class="link" id="home">← 回出貨</button></div>
 <h1>拿貨錯誤紀錄</h1>
 <div class="card">
   <div class="row"><div><label for="day">日期</label><input id="day" type="date"></div><button id="q">查詢</button></div>
@@ -59,6 +59,6 @@ function showGate(t){$('gate').style.display='block';$('gmsg').textContent=t||''
 async function tryPw(){const v=$('gpw').value;if(!v)return;PW=v;try{await rpc('list_machines',{});ls.set('pw',v);$('gate').style.display='none';$('gpw').value='';load();}catch(e){PW='';$('gmsg').textContent=e.denied?'密碼不對':'連線失敗';}}
 $('gbtn').onclick=tryPw;$('gpw').addEventListener('keydown',ev=>{if(ev.key==='Enter')tryPw();});
 $('q').onclick=load;$('day').addEventListener('change',load);
-$('home').onclick=$('gback').onclick=()=>{location.href='../';};
+$('home').onclick=$('gback').onclick=()=>{location.href='../ship/';};
 $('day').value=today();if(!PW)showGate();else load();
 </script></body></html>

@@ -44,9 +44,9 @@ tfoot tr{animation:rise .5s ease both .5s}
 #gate input{width:100%;font-size:18px;padding:12px;border-radius:10px;border:2px solid var(--ln);background:#0b1220;color:var(--tx)}
 #gbtn{width:100%;margin-top:12px;padding:13px;font-size:17px;border:0;border-radius:10px;background:var(--acc);color:#04202e;font-weight:700}
 </style></head><body>
-<div id="gate"><div class="card"><button class="link" id="gback" style="background:none;border:0;color:var(--acc);padding:0 0 8px;font-size:15px">← 回首頁</button><h1 style="margin-top:0">歷年排行</h1><input id="gpw" type="password" placeholder="進入密碼" autocomplete="off"><div id="gmsg" style="color:var(--bad);min-height:22px;margin-top:8px"></div><button id="gbtn">進入</button></div></div>
+<div id="gate"><div class="card"><button class="link" id="gback" style="background:none;border:0;color:var(--acc);padding:0 0 8px;font-size:15px">← 回出貨</button><h1 style="margin-top:0">歷年排行</h1><input id="gpw" type="password" placeholder="進入密碼" autocomplete="off"><div id="gmsg" style="color:var(--bad);min-height:22px;margin-top:8px"></div><button id="gbtn">進入</button></div></div>
 <div class="wrap">
-  <div class="nav"><button id="home">← 回首頁</button></div>
+  <div class="nav"><button id="home">← 回出貨</button></div>
   <h1>歷年排行</h1>
   <div class="months" id="months"></div>
   <div class="card"><div class="scroll"><table>
@@ -109,6 +109,6 @@ async function pick(m){
 function showGate(t){$('gate').style.display='block';$('gmsg').textContent=t||'';setTimeout(()=>$('gpw').focus(),50);}
 function tryPw(){const v=$('gpw').value;if(!v)return;try{localStorage.setItem('pw',JSON.stringify(v));}catch(e){}$('gate').style.display='none';$('gpw').value='';pick(cur);}
 $('gbtn').onclick=tryPw;$('gpw').addEventListener('keydown',e=>{if(e.key==='Enter')tryPw();});
-$('home').onclick=$('gback').onclick=()=>{location.href='../';};
+$('home').onclick=$('gback').onclick=()=>{location.href='../ship/';};
 (function(){const ms=monthList();cur=ms[1];renderMonths();if(!credential())showGate();else pick(cur);})();
 </script></body></html>

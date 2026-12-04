@@ -102,7 +102,7 @@ async function submit(){
   }catch(err){if(err.denied)showGate('密碼錯誤或已更換');else say('連線失敗,這筆沒有送出,請再按一次','bad');}
   $('go').disabled=false;
 }
-$('homeb').onclick=()=>{location.href='../';};
+$('homeb').onclick=()=>{location.href='../ship/';};
 $('go').onclick=submit;
 $('qty').addEventListener('keydown',ev=>{if(ev.key==='Enter')submit();});
 $('pin').addEventListener('keydown',ev=>{if(ev.key==='Enter')$('qty').focus();});

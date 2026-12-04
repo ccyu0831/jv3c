@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>系統管理</title>
+<link rel="stylesheet" href="../assets/base.css">
+<style>.dept{margin-top:12px}.dept h2{font-size:18px;margin:0}.st{font-size:13px;color:var(--mut)}.st.set{color:#16a34a}</style>
+</head><body><main>
+<a class="back" href="../">← 回首頁</a>
+
+<div id="vLogin" hidden><h1>系統管理</h1><p class="sub">請輸入管理密碼</p>
+<div class="card"><label class="l" for="pw">管理密碼</label><input id="pw" type="password" autocomplete="current-password">
+<div class="msg bad" id="lmsg"></div><button class="pri" id="lbtn">登入</button></div></div>
+
+<div id="vDenied" hidden><h1>系統管理</h1><div class="card">這個帳號沒有管理權限。<button class="sec" id="out2" style="margin-left:8px">登出</button></div></div>
+
+<div id="vApp" hidden>
+<div class="row"><h1>系統管理</h1><button class="sec" id="out">登出</button></div>
+<p class="sub">設定各部門的進入密碼。更換後,該部門所有裝置都要重新輸入新密碼。</p>
+<div id="depts"></div>
+<div class="grid" style="margin-top:20px">
+  <a class="tile" href="../admin/">
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="8" cy="18" r="2" fill="currentColor"/></svg></span>
+    <span class="t"><b>出貨管理</b><span>員工與工作權限、出貨設定</span></span>
+  </a>
+</div>
+</div>
+<p class="ver">版本更新:2026/12/04 14:04</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const URL_='https://aysqixafbevuslimnbkc.supabase.co';
+const KEY='sb_publishable__vC0NiiQFsXdvX0E_ykeYQ_MUMgmlLU';
+const sb=supabase.createClient(URL_,KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+const $=id=>document.getElementById(id);
+const NAMES={ship:'出貨',wh:'倉儲',cs:'客服'};
+function show(v){['vLogin','vDenied','vApp'].forEach(x=>$(x).hidden=x!==v);}
+
+async function boot(){
+  const {data}=await sb.auth.getSession();
+  if(!data.session){show('vLogin');$('pw').focus();return;}
+  const {data:ok,error}=await sb.rpc('is_admin');
+  if(error||!ok){show('vDenied');return;}
+  show('vApp');loadDepts();
+}
+async function loadDepts(){
+  const box=$('depts');box.textContent='載入中…';
+  const {data,error}=await sb.rpc('dept_status');
+  if(error){box.textContent='載入失敗:'+error.message;return;}
+  box.textContent='';
+  for(const r of data){
+    const c=document.createElement('div');c.className='card dept';
+    c.innerHTML=`<div class="row"><h2>${NAMES[r.dept]}</h2><span class="st${r.is_set?' set':''}">${r.is_set?'已設定密碼':'尚未設定'}</span></div>
+      <label class="l" style="margin-top:12px">${r.is_set?'新密碼':'設定密碼'}(至少 4 個字)</label>
+      <input type="password" autocomplete="new-password" class="np">
+      <label class="l" style="margin-top:8px">再輸入一次</label>
+      <input type="password" autocomplete="new-password" class="np2">
+      ${r.dept==='ship'?'<div class="st" style="margin-top:8px">⚠ 出貨密碼是掃碼、印單、排行榜等頁面共用的,更換後員工手機和包貨區螢幕都要重新輸入。</div>':''}
+      <div class="msg"></div><button class="pri">${r.is_set?'更換密碼':'設定密碼'}</button>`;
+    const [a,b]=c.querySelectorAll('input'),m=c.querySelector('.msg'),btn=c.querySelector('button');
+    btn.onclick=async()=>{
+      m.className='msg bad';
+      if(a.value.length<4){m.textContent='密碼至少 4 個字';return;}
+      if(a.value!==b.value){m.textContent='兩次輸入的密碼不一樣';return;}
+      if(r.is_set&&!confirm(`確定要更換「${NAMES[r.dept]}」的密碼嗎?`))return;
+      btn.disabled=true;
+      const {error}=await sb.rpc('set_dept_password',{p_dept:r.dept,p_new:a.value});
+      btn.disabled=false;
+      if(error){m.textContent='失敗:'+(error.message==='too_short'?'密碼太短':error.message);return;}
+      a.value=b.value='';m.className='msg ok';m.textContent='已儲存';
+      setTimeout(loadDepts,1200);
+    };
+    box.append(c);
+  }
+}
+$('lbtn').onclick=async()=>{
+  $('lmsg').textContent='';$('lbtn').disabled=true;
+  const {error}=await sb.auth.signInWithPassword({email:'admin1234@jv3c.com',password:$('pw').value});
+  $('lbtn').disabled=false;
+  if(error){$('lmsg').textContent='密碼不對';return;}
+  $('pw').value='';boot();
+};
+$('pw').addEventListener('keydown',e=>{if(e.key==='Enter')$('lbtn').click();});
+$('out').onclick=$('out2').onclick=async()=>{await sb.auth.signOut();boot();};
+boot();
+</script></body></html>

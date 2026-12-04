@@ -159,7 +159,7 @@ body.mode-monthly .channels-strip,body.mode-monthly .order-status{display:none}
 </style></head><body>
 <div class="loading-overlay" id="loading"><div><div class="loading-spinner"></div><div class="loading-text">CONNECTING TO GRAND LINE</div></div></div>
 <div class="wrap">
-  <div style="margin:0 0 8px"><a href="../" style="color:#6b7691;text-decoration:none;font-size:13px">← 回首頁</a></div>
+  <div style="margin:0 0 8px"><a href="../ship/" style="color:#6b7691;text-decoration:none;font-size:13px">← 回出貨</a></div>
   <header class="top-compact anim-in">
     <div class="brand"><div class="logo-mark">G</div>
       <div class="brand-text"><div class="title">出貨<span class="accent">戰績榜</span></div><div class="sub">GRAND LINE LOGISTICS</div></div></div>
@@ -200,7 +200,7 @@ function getPw(){try{return JSON.parse(localStorage.getItem('pw')||'""');}catch(
 function askPw(msg){
   let g=document.getElementById('pwgate');
   if(!g){g=document.createElement('div');g.id='pwgate';g.style.cssText='position:fixed;inset:0;z-index:99;background:#0b1020;display:flex;align-items:center;justify-content:center;padding:20px';
-    g.innerHTML='<div style="background:#1e293b;border-radius:14px;padding:22px;width:100%;max-width:360px;color:#f1f5f9;font-family:system-ui,sans-serif"><a href="../" style="color:#38bdf8;text-decoration:none;font-size:14px">← 回首頁</a><h2 style="margin:10px 0 14px;font-size:20px">排行榜</h2><input id="pwin" type="password" placeholder="進入密碼" autocomplete="off" style="width:100%;font-size:18px;padding:12px;border-radius:10px;border:2px solid #334155;background:#0b1220;color:#f1f5f9"><div id="pwmsg" style="color:#f87171;min-height:22px;margin:8px 0"></div><button id="pwgo" style="width:100%;padding:13px;font-size:17px;border:0;border-radius:10px;background:#38bdf8;color:#04202e;font-weight:700">進入</button></div>';
+    g.innerHTML='<div style="background:#1e293b;border-radius:14px;padding:22px;width:100%;max-width:360px;color:#f1f5f9;font-family:system-ui,sans-serif"><a href="../ship/" style="color:#38bdf8;text-decoration:none;font-size:14px">← 回出貨</a><h2 style="margin:10px 0 14px;font-size:20px">排行榜</h2><input id="pwin" type="password" placeholder="進入密碼" autocomplete="off" style="width:100%;font-size:18px;padding:12px;border-radius:10px;border:2px solid #334155;background:#0b1220;color:#f1f5f9"><div id="pwmsg" style="color:#f87171;min-height:22px;margin:8px 0"></div><button id="pwgo" style="width:100%;padding:13px;font-size:17px;border:0;border-radius:10px;background:#38bdf8;color:#04202e;font-weight:700">進入</button></div>';
     document.body.appendChild(g);
     const go=()=>{const v=document.getElementById('pwin').value;if(!v)return;try{localStorage.setItem('pw',JSON.stringify(v));}catch(e){}g.style.display='none';load();};
     document.getElementById('pwgo').onclick=go;document.getElementById('pwin').addEventListener('keydown',e=>{if(e.key==='Enter')go();});}

@@ -335,10 +335,10 @@ $('sendBtn').onclick=()=>{const v=fixZy($('scan').value);showRaw(v);resetScan();
 document.addEventListener('click',ev=>{if($('gate').style.display==='block')return;if(view==='scan'&&!ev.target.closest('select,#pin,#gate,#homeb'))$('scan').focus();});
 $('machine').addEventListener('change',()=>{ls.set('machine:'+job,$('machine').value);$('scan').focus();});
 async function tryPw(){const v=$('gpw').value;if(!v)return;PW=v;try{await rpc('list_machines',{});ls.set('pw',v);$('gate').style.display='none';$('gpw').value='';loadEmps();loadMachines();loadSettings();flush();$('scan').focus();}catch(e){PW='';$('gmsg').textContent=e.denied?'密碼不對':'連線失敗,請確認網路';}}
-$('homeb').onclick=()=>{if(view==='scan')showView('job');else location.href='../';};
+$('homeb').onclick=()=>{if(view==='scan')showView('job');else location.href='../ship/';};
 $('gbtn').onclick=tryPw;$('gpw').addEventListener('keydown',ev=>{if(ev.key==='Enter')tryPw();});
 if(!PW)showGate();
 renderJobs();showView('job');showVol();renderMachines();renderRecent();if(PW){loadEmps();loadMachines();loadSettings();}setInterval(flush,15000);setInterval(()=>{if(PW)loadSettings();},300000);window.addEventListener('online',flush);flush();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{});}
-</script><p style="text-align:center;font-size:11px;color:var(--mut);margin:14px 0 20px">版本更新:2026/12/01 20:22</p>
+</script><p style="text-align:center;font-size:11px;color:var(--mut);margin:14px 0 20px">版本更新:2026/12/04 14:04</p>
 </body></html>

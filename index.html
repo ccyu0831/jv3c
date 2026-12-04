@@ -2,56 +2,28 @@
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow,noarchive">
-<title>訂單統計</title>
-<style>
-:root{--bg:#f3f5f8;--card:#ffffff;--tx:#0f172a;--mut:#64748b;--line:#dde3ec;--acc:#0b7fb3;--accbg:#e3f2fa}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f172a;--card:#1e293b;--tx:#f1f5f9;--mut:#94a3b8;--line:#334155;--acc:#38bdf8;--accbg:#0c2a3a;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0f172a;--card:#1e293b;--tx:#f1f5f9;--mut:#94a3b8;--line:#334155;--acc:#38bdf8;--accbg:#0c2a3a;color-scheme:dark}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;padding-block:32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-main{max-width:560px;margin:0 auto}
-h1{font-size:24px;margin:0 0 4px}
-p.sub{margin:0 0 24px;color:var(--mut)}
-.grid{display:grid;gap:12px}
-a.tile,div.tile{display:flex;align-items:center;gap:16px;padding:20px;border-radius:14px;background:var(--card);border:1px solid var(--line);color:inherit;text-decoration:none;min-width:0}
-a.tile:hover,a.tile:focus-visible{border-color:var(--acc);outline:none}
-.ico{flex:none;width:48px;height:48px;border-radius:12px;background:var(--accbg);color:var(--acc);display:grid;place-items:center}
-.ico svg{width:26px;height:26px}
-.t{min-width:0}.t b{display:block;font-size:19px}.t span{color:var(--mut);font-size:14px}
-.ver{margin:28px 0 0;text-align:center;font-size:12px;color:var(--mut)}
-.soon{opacity:.55}.soon .tag{margin-left:auto;flex:none;font-size:12px;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:2px 10px}
-</style></head><body><main>
-<h1>訂單統計</h1>
-<p class="sub">請選擇要使用的功能</p>
+<title>JV3C 工作平台</title>
+<link rel="stylesheet" href="assets/base.css">
+</head><body><main>
+<h1>JV3C 工作平台</h1>
+<p class="sub">請選擇你的部門</p>
 <div class="grid">
-  <a class="tile" href="scan/">
-    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg></span>
-    <span class="t"><b>掃碼</b><span>拿貨、檢貨、包貨、抓錯</span></span>
+  <a class="tile" href="ship/">
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/></svg></span>
+    <span class="t"><b>出貨</b><span>掃碼、印單、查詢、排行榜</span></span>
   </a>
-  <a class="tile" href="print/">
-    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V4h10v5M7 18H5a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2M7 14h10v6H7z"/></svg></span>
-    <span class="t"><b>印單</b><span>輸入今日各出貨類型的印單數量</span></span>
+  <a class="tile" href="wh/">
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V9l9-6 9 6v12M7 21v-8h10v8M7 17h10"/></svg></span>
+    <span class="t"><b>倉儲</b><span>廠退單與倉庫作業</span></span>
   </a>
-  <a class="tile" href="pickerr/">
-    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.5 20h19zM12 10v4M12 17.5v.01"/></svg></span>
-    <span class="t"><b>拿貨錯誤紀錄</b><span>今日抓到的拿錯訂單與拿貨人員</span></span>
+  <a class="tile" href="cs/">
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14a2 2 0 0 0 2 2h1v-5H6a2 2 0 0 0-2 2zM20 14a2 2 0 0 1-2 2h-1v-5h1a2 2 0 0 1 2 2zM17 16v1a3 3 0 0 1-3 3h-2"/></svg></span>
+    <span class="t"><b>客服</b><span>客服作業</span></span>
   </a>
-  <a class="tile" href="search/">
-    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
-    <span class="t"><b>訂單查詢</b><span>搜尋訂單、品項反查</span></span>
-  </a>
-  <a class="tile" href="rank/">
-    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></span>
-    <span class="t"><b>排行榜</b><span>今日與當月戰報</span></span>
-  </a>
-  <a class="tile" href="history/">
-    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M8 14h3M8 17h6"/></svg></span>
-    <span class="t"><b>歷年排行</b><span>各月總分、單數與平均分數</span></span>
-  </a>
-  <a class="tile" href="admin/">
-    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="8" cy="18" r="2" fill="currentColor"/></svg></span>
-    <span class="t"><b>管理</b><span>員工與工作權限、設定</span></span>
+  <a class="tile" href="sys/">
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>
+    <span class="t"><b>系統管理</b><span>各部門密碼與系統設定</span></span>
   </a>
 </div>
-<p class="ver">版本更新:2026/12/01 20:22</p>
+<p class="ver">版本更新:2026/12/04 14:04</p>
 </main></body></html>
