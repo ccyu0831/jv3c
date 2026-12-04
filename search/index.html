@@ -174,7 +174,7 @@ function hlKey(key,code,cls){
   if(!code||i<0){s.textContent=key;return s;}
   s.append(key.slice(0,i),el('mark',{text:key.slice(i,i+code.length)}),key.slice(i+code.length));return s;
 }
-const CREASONS=['取消','挑','其他'];
+const CREASONS=['取消,請給客服','挑,請給客服','其他'];
 function cancelUI(o,onChange){
   const cm=o.cancel_mark;
   const btn=el('button',{type:'button',text:cm?'修改取消':'取消訂單'});

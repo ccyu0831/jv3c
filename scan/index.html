@@ -212,7 +212,7 @@ function showView(v){view=v;resetBatch();$('v1').style.display=v==='job'?'block'
 function renderJobs(){const jb=$('jobbar');if(jb)jb.textContent='工作:'+(JN[job]||job)+'  ▾ 點此切換';document.querySelectorAll('#jobs button').forEach(b=>b.classList.toggle('on',b.dataset.j===job));const st=$('stage');if(st)st.dataset.job=job;}
 let animBusy=false,warnT=0;
 function playOk(){if(animBusy)return;const st=$('stage');animBusy=true;st.classList.remove('warn');st.classList.add('go');setTimeout(()=>{st.classList.remove('go');animBusy=false;},900);}
-function cmsg(r){return '訂單取消'+(r.cancel_reason?':'+r.cancel_reason:'')+',請給客服人員';}
+function cmsg(r){return r.cancel_reason||'訂單取消';}
 function playBad(msg,ms){const st=$('stage');st.classList.remove('go','warn');animBusy=false;void st.offsetWidth;$('stagetx').textContent=msg||'條碼不正常';st.classList.add('warn');clearTimeout(warnT);warnT=setTimeout(()=>st.classList.remove('warn'),ms||2200);}
 
 function renderRecent(){$('recent').innerHTML='';recent.slice(0,8).forEach(r=>{const li=document.createElement('li');if(r.q)li.className='q';
