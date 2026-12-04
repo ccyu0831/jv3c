@@ -147,6 +147,17 @@ tr.off td{opacity:.5}
       <div id="vmsg" class="msg"></div>
       <div class="note">這是所有掃碼頁的預設音量,放開滑桿就儲存。但如果某台裝置在掃碼頁自己拉過音量滑桿,那台就固定用自己的音量,不會跟著這裡變。已開著的掃碼頁約 5 分鐘內、或重新整理後套用。手機本身的音量也要開大。</div>
     </div>
+    <div class="card" style="max-width:720px;margin-bottom:14px">
+      <h3 style="margin:0 0 10px;font-size:16px">取消訂單原因</h3>
+      <div class="note" style="margin:0 0 10px">這裡的文字會出現在「搜尋訂單」的取消標記選項,掃到已標記的單時,掃碼頁也直接顯示這段文字。勾「必填備註」的原因,標記時一定要填備註,掃碼頁改顯示備註內容。改文字時,已標記的單會跟著改;刪除或停用只影響之後的選項,已標記的單照舊顯示。</div>
+      <div id="crList"></div>
+      <div class="row" style="margin-top:12px;align-items:flex-end">
+        <div style="flex:1;min-width:200px"><label class="l" for="crNew">新增原因</label><input id="crNew" type="text" maxlength="60" placeholder="例如:缺貨,請給客服"></div>
+        <label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input id="crNewNote" type="checkbox" style="width:18px;height:18px"><span>必填備註</span></label>
+        <button id="crAdd" class="pri" type="button">新增</button>
+      </div>
+      <div id="crmsg" class="msg"></div>
+    </div>
     <div class="card" style="max-width:520px">
       <h3 style="margin:0 0 10px;font-size:16px">重複掃描</h3>
       <label class="l" for="dup">幾分鐘內重複掃會被擋下(0 = 只要重複就覆蓋)</label>
@@ -412,7 +423,42 @@ async function loadSettings(){
   if(!error)$('dup').value=data;
   const r=await sb.rpc('admin_get_rank_key');
   if(!r.error)$('rlink').value=RANK_BASE+r.data;
+  loadReasons();
 }
+/* ---------- 取消訂單原因 ---------- */
+async function loadReasons(){
+  const {data,error}=await sb.rpc('admin_cancel_reasons');
+  const box=$('crList');box.replaceChildren();
+  if(error){msg('crmsg',errText(error),'bad');return;}
+  data.forEach((r,i)=>{
+    const lb=el('input',{type:'text',maxLength:60,value:r.label,style:'flex:1;min-width:160px'});
+    const nn=el('input',{type:'checkbox',checked:r.need_note,style:'width:18px;height:18px'});
+    const ac=el('input',{type:'checkbox',checked:r.active,style:'width:18px;height:18px'});
+    const save=async(okText)=>{
+      const {error}=await sb.rpc('admin_cancel_reason_save',{p_id:r.id,p_label:lb.value,p_need_note:nn.checked,p_active:ac.checked});
+      if(error){msg('crmsg',errText(error),'bad');return false;}
+      msg('crmsg',okText||'已儲存','ok');return true;
+    };
+    const sv=el('button',{type:'button',text:'儲存',onclick:async()=>{if(await save())loadReasons();}});
+    const up=el('button',{type:'button',text:'↑',disabled:i===0,onclick:async()=>{const {error}=await sb.rpc('admin_cancel_reason_move',{p_id:r.id,p_dir:-1});if(error)msg('crmsg',errText(error),'bad');else loadReasons();}});
+    const dn=el('button',{type:'button',text:'↓',disabled:i===data.length-1,onclick:async()=>{const {error}=await sb.rpc('admin_cancel_reason_move',{p_id:r.id,p_dir:1});if(error)msg('crmsg',errText(error),'bad');else loadReasons();}});
+    const del=el('button',{type:'button',text:'刪除',onclick:async()=>{
+      if(del.dataset.arm!=='1'){del.dataset.arm='1';del.textContent='再按一次刪除';setTimeout(()=>{del.dataset.arm='';del.textContent='刪除';},4000);return;}
+      const {error}=await sb.rpc('admin_cancel_reason_delete',{p_id:r.id});
+      if(error){msg('crmsg',errText(error),'bad');return;}
+      msg('crmsg','已刪除','ok');loadReasons();}});
+    box.append(el('div',{class:'row',style:'align-items:center;gap:8px;margin-bottom:8px'},lb,
+      el('label',{style:'display:flex;gap:4px;align-items:center;cursor:pointer;white-space:nowrap'},nn,el('span',{text:'必填備註'})),
+      el('label',{style:'display:flex;gap:4px;align-items:center;cursor:pointer;white-space:nowrap'},ac,el('span',{text:'啟用'})),
+      sv,up,dn,del,r.used?el('span',{class:'muted',style:'white-space:nowrap',text:'已用 '+r.used+' 張'}):null));
+  });
+  if(!data.length)box.append(el('div',{class:'muted',text:'目前沒有原因,請新增'}));
+}
+$('crAdd').onclick=async()=>{
+  const {error}=await sb.rpc('admin_cancel_reason_save',{p_id:null,p_label:$('crNew').value,p_need_note:$('crNewNote').checked,p_active:true});
+  if(error){msg('crmsg',errText(error),'bad');return;}
+  $('crNew').value='';$('crNewNote').checked=false;msg('crmsg','已新增','ok');loadReasons();
+};
 $('rcopy').onclick=async()=>{
   const t=$('rlink').value; if(!t)return;
   try{await navigator.clipboard.writeText(t);msg('rmsg','已複製','ok');}

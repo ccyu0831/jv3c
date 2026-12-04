@@ -157,7 +157,7 @@ async function rpc(fn,body){
   }catch(e){clearTimeout(tm);return {data:null,error:{message:(e&&e.name==='AbortError')?'連線逾時,請再試一次':'連線失敗,請再試一次'}};}
 }
 function showGate(t){$('vGate').hidden=false;$('vApp').hidden=true;$('gmsg').textContent=t||'';setTimeout(()=>$('gpw').focus(),50);}
-function showApp(){$('vGate').hidden=true;$('vApp').hidden=false;loadPackers();loadStats();}
+function showApp(){$('vGate').hidden=true;$('vApp').hidden=false;loadPackers();loadStats();loadReasons();}
 async function tryPw(){const v=$('gpw').value;if(!v)return;PW=v;const r=await fetch(URL_+'/rest/v1/rpc/list_machines',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({p_key:PW})}).catch(()=>null);
   if(r&&r.ok){ls.set('pw',v);$('gpw').value='';showApp();}else{PW='';$('gmsg').textContent=r&&(r.status===401||r.status===403)?'密碼不對':'連線失敗';}}
 $('gbtn').onclick=tryPw;$('gpw').addEventListener('keydown',e=>{if(e.key==='Enter')tryPw();});
@@ -194,18 +194,21 @@ function hlKey(key,code,cls){
   if(!code||i<0){s.textContent=key;return s;}
   s.append(key.slice(0,i),el('mark',{text:key.slice(i,i+code.length)}),key.slice(i+code.length));return s;
 }
-const CREASONS=['取消,請給客服','挑,請給客服','其他'];
+let CREASONS=[{label:'取消,請給客服',need_note:false},{label:'挑,請給客服',need_note:false},{label:'其他',need_note:true}];
+function needNote(l){const r=CREASONS.find(x=>x.label===l);return r?r.need_note:l==='其他';}
+async function loadReasons(){const {data,error}=await rpc('cancel_reasons_list',{});if(!error&&Array.isArray(data)&&data.length)CREASONS=data;}
 function cancelUI(o,onChange){
   const cm=o.cancel_mark;
   const btn=el('button',{type:'button',text:cm?'修改取消':'取消訂單'});
   const panel=el('div',{class:'job',style:'margin-bottom:10px',hidden:true});
   let sel=cm?cm.reason:'';
-  const note=el('input',{type:'text',maxLength:300,value:cm&&cm.note||'',placeholder:'原因(選「其他」必填,其他選項可不填)',style:'margin-top:8px'});
+  const note=el('input',{type:'text',maxLength:300,value:cm&&cm.note||'',placeholder:'備註(部分原因一定要填,其他可不填)',style:'margin-top:8px'});
   const m=el('div',{class:'msg'});
   const list=el('div',{style:'display:grid;gap:6px'});
-  CREASONS.forEach((r,i)=>{
+  const opts=CREASONS.map(x=>x.label);if(cm&&cm.reason&&!opts.includes(cm.reason))opts.unshift(cm.reason);
+  opts.forEach((r,i)=>{
     const rb=el('input',{type:'radio',name:'cr'+o.key,value:r,checked:r===sel,style:'width:20px;height:20px;flex:none'});
-    rb.onchange=()=>{sel=r;if(r==='其他')note.focus();};
+    rb.onchange=()=>{sel=r;if(needNote(r))note.focus();};
     list.append(el('label',{style:'display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;cursor:pointer'},rb,el('span',{text:(i+1)+'. '+r})));
   });
   const save=el('button',{type:'button',class:'pri',text:'儲存'}),cancel=el('button',{type:'button',text:'關閉'});
@@ -213,7 +216,7 @@ function cancelUI(o,onChange){
   cancel.onclick=()=>{panel.hidden=true;};
   save.onclick=async()=>{
     if(!sel){m.textContent='請先選一個選項';m.className='msg bad';return;}
-    if(sel==='其他'&&!note.value.trim()){m.textContent='選「其他」請輸入原因';m.className='msg bad';note.focus();return;}
+    if(needNote(sel)&&!note.value.trim()){m.textContent='這個原因請輸入備註';m.className='msg bad';note.focus();return;}
     save.disabled=true;
     const {data,error}=await rpc('cancel_mark_save',{p_order_key:o.key,p_reason:sel,p_note:note.value});
     save.disabled=false;
@@ -249,7 +252,7 @@ function renderOrder(o,code,onChange,big){
   const card=el('div',{class:'order'});
   const cu=cancelUI(o,(x)=>{const n=renderOrder(x,code,onChange,big);card.replaceWith(n);if(onChange)onChange(x);});
   const digits=(code||'').replace(/\D/g,'');
-  const reasonTxt=o.cancel_mark?((o.cancel_mark.reason==='其他'&&o.cancel_mark.note)?o.cancel_mark.note:o.cancel_mark.reason+(o.cancel_mark.note?'|'+o.cancel_mark.note:'')):'';
+  const reasonTxt=o.cancel_mark?((needNote(o.cancel_mark.reason)&&o.cancel_mark.note)?o.cancel_mark.note:o.cancel_mark.reason+(o.cancel_mark.note?'|'+o.cancel_mark.note:'')):'';
   const tags=el('div',{class:'oh',style:'margin-bottom:0'},hlKey(o.key,digits.length>=4?digits:''),el('span',{class:'tag',text:o.platform}),o.status?el('span',{class:'tag',style:'font-weight:700;color:'+stColor(o.status)+';border-color:'+stColor(o.status),text:o.status}):null,o.ship_type?el('span',{class:'tag',style:BG,text:o.ship_type}):null,
     o.platform_order_no?el('span',{class:'tag',style:BG},'平台單號 ',hlKey(o.platform_order_no,code,'')):null,);
   const left=el('div',{style:'flex:1 1 0;min-width:0'},tags,
