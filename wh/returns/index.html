@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>廠退單辨識</title>
+<link rel="stylesheet" href="../../assets/base.css">
+<style>
+main{max-width:980px}
+.tabs{display:flex;gap:6px;margin:4px 0 16px;flex-wrap:wrap}
+.tabs button{font:inherit;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--tx);cursor:pointer}
+.tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.big{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:18px;border:2px dashed var(--acc);border-radius:14px;background:var(--accbg);color:var(--acc);font:inherit;font-size:18px;font-weight:700;cursor:pointer}
+.pages{margin:12px 0;display:grid;gap:6px}
+.pg{display:flex;gap:10px;align-items:center;font-size:14px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.pg .s{margin-left:auto;color:var(--mut)}.pg .s.bad{color:var(--bad)}.pg .s.ok{color:#16a34a}
+.hdr{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.hdr input{font:inherit;width:100%;padding:9px 10px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--tx)}
+.sum{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px;margin:8px 0 12px}
+.sum b.ok{color:#16a34a}.sum b.bad{color:var(--bad)}.sum b.warn{color:#d97706}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{position:sticky;top:0;background:var(--card);color:var(--mut);font-weight:600}
+td input{font:14px/1.3 ui-monospace,Menlo,Consolas,monospace;width:100%;min-width:90px;padding:6px 7px;border-radius:7px;border:1px solid var(--line);background:var(--field);color:var(--tx)}
+td input.reason{font-family:inherit;min-width:110px}
+td input.err{border-color:var(--bad);background:rgba(220,38,38,.10)}
+td input.uns{border-color:#d97706;background:rgba(217,119,6,.12)}
+tr.dup td{background:rgba(217,119,6,.08)}
+td .x{border:0;background:none;color:var(--mut);font-size:18px;cursor:pointer;padding:0 4px}
+.note{font-size:12px;color:#d97706}
+.legend{font-size:12px;color:var(--mut);margin:8px 0}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 4px 0 10px;vertical-align:-1px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.bar button.pri{width:auto;flex:1;min-width:160px;margin:0}
+.list .item{display:flex;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.list .item:last-child{border-bottom:0}.list .item:hover{background:var(--accbg)}
+.list .m{color:var(--mut);font-size:13px}
+.srow{display:flex;gap:8px}.srow input{flex:1}.srow button{width:auto;margin:0;padding:0 18px}
+.muted{color:var(--mut)}
+</style>
+</head><body><main data-dept="wh" data-ls="pw_wh">
+<a class="back" href="../">← 回倉儲</a>
+<div id="gate" hidden><h1>廠退單辨識</h1><p class="sub">請輸入倉儲的密碼</p>
+<div class="card"><label class="l" for="gpw">進入密碼</label><input id="gpw" type="password" autocomplete="off">
+<div class="msg bad" id="gmsg"></div><button class="pri" id="gbtn">進入</button></div></div>
+
+<div id="app" hidden>
+<div class="row"><h1>廠退單辨識</h1><button class="sec" id="lock">登出</button></div>
+<div class="tabs" id="tabs"><button data-v="up" class="on">拍照上傳</button><button data-v="rec">廠退紀錄</button><button data-v="find">查詢</button></div>
+
+<!-- 上傳 -->
+<section id="v-up">
+  <input type="file" id="file" accept="image/*" multiple hidden>
+  <button class="big" id="pick"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/></svg><span id="pickt">拍照或選擇廠退單照片</span></button>
+  <p class="legend">同一次廠退有好幾頁時,可以一次選多張,或辨識完再按一次加下一頁。照片請拍正、拍清楚,整張表格入鏡。</p>
+  <div class="pages" id="pages"></div>
+
+  <div id="review" hidden>
+    <div class="card">
+      <div class="hdr">
+        <div><label class="l">廠退日期</label><input id="h_date" type="date"></div>
+        <div><label class="l">編號</label><input id="h_code"></div>
+        <div><label class="l">賣家名稱</label><input id="h_seller"></div>
+        <div><label class="l">退貨總件數</label><input id="h_total" type="number" inputmode="numeric"></div>
+      </div>
+      <div class="sum" id="sum"></div>
+      <div class="legend">核對方式:<i style="background:var(--bad)"></i>格式不對 <i style="background:#d97706"></i>AI 不確定或重複,請對照照片確認</div>
+      <div class="tw"><table><thead><tr><th>#</th><th>頁</th><th>蝦皮訂單編號</th><th>店到店寄件編號</th><th>賣家編號</th><th>廠退原因</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+      <div class="bar">
+        <button class="sec" id="addrow">+ 新增一列</button>
+        <button class="sec" id="clear">全部清除</button>
+        <button class="pri" id="save">確認無誤,儲存</button>
+      </div>
+      <div class="msg" id="smsg"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 紀錄 -->
+<section id="v-rec" hidden>
+  <div id="recList" class="card list" style="padding:0"></div>
+  <div id="recDetail" hidden>
+    <div class="row" style="margin:16px 0 8px"><b id="dTitle"></b><span><button class="sec" id="dBack">返回</button> <button class="sec" id="dDel" style="color:var(--bad)">刪除這次廠退</button></span></div>
+    <div class="tw"><table><thead><tr><th>#</th><th>頁</th><th>蝦皮訂單編號</th><th>店到店寄件編號</th><th>賣家編號</th><th>廠退原因</th></tr></thead><tbody id="dTb"></tbody></table></div>
+  </div>
+</section>
+
+<!-- 查詢 -->
+<section id="v-find" hidden>
+  <div class="card"><label class="l">輸入蝦皮訂單編號或寄件編號(至少 4 個字)</label>
+  <div class="srow"><input type="text" id="q" autocomplete="off"><button class="pri" id="qbtn">查詢</button></div>
+  <div class="msg" id="qmsg"></div></div>
+  <div class="tw" id="qres" hidden style="margin-top:12px"><table><thead><tr><th>廠退日期</th><th>編號</th><th>蝦皮訂單編號</th><th>店到店寄件編號</th><th>賣家編號</th><th>廠退原因</th></tr></thead><tbody id="qtb"></tbody></table></div>
+</section>
+</div>
+<p class="ver">版本更新:2026/12/04 16:55</p>
+</main>
+<script src="../../assets/dept.js"></script>
+<script>
+const URL_='https://aysqixafbevuslimnbkc.supabase.co';
+const KEY='sb_publishable__vC0NiiQFsXdvX0E_ykeYQ_MUMgmlLU';
+const $=id=>document.getElementById(id);
+const pw=()=>{try{return JSON.parse(localStorage.getItem('pw_wh')||'""')}catch(e){return ''}};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+async function rpc(fn,body){
+  const r=await fetch(URL_+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(Object.assign({},body,{p_key:pw()}))});
+  const t=await r.text();
+  if(!r.ok){const e=new Error(/access_denied/.test(t)?'密碼錯誤或已更換,請重新登入':(t.match(/"message":"([^"]+)"/)||[])[1]||('HTTP '+r.status));e.denied=/access_denied/.test(t);throw e;}
+  return t?JSON.parse(t):null;
+}
+
+/* ---------- 分頁切換 ---------- */
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  ['up','rec','find'].forEach(v=>$('v-'+v).hidden=v!==b.dataset.v);
+  if(b.dataset.v==='rec')loadList();
+});
+
+/* ---------- 格式整理與檢查 ---------- */
+const DIG={O:'0',Q:'0',D:'0',I:'1',L:'1',T:'1',Z:'2',S:'5',B:'8',G:'6'};
+const toDig=s=>s.replace(/[A-Z]/g,c=>DIG[c]||c);
+function normOrder(s){s=(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return s.length>=6?toDig(s.slice(0,6))+s.slice(6):s;}
+function normTrk(s){s=(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(s.startsWith('SPXTW'))return 'SPXTW'+toDig(s.slice(5,16))+s.slice(16);
+  if(s.startsWith('TW'))return 'TW'+toDig(s.slice(2,14))+s.slice(14);
+  return s;}
+const normShop=s=>toDig((s||'').toUpperCase().replace(/\s/g,''));
+const RE={order_sn:/^\d{6}[A-Z0-9]{8}$/,tracking_no:/^(TW\d{12}[A-Z0-9]|SPXTW\d{11}[A-Z0-9])$/,shop_id:/^\d{5,12}$/};
+
+/* ---------- 照片縮小後轉 base64 ---------- */
+function shrink(file){return new Promise((ok,bad)=>{
+  const img=new Image(),u=URL.createObjectURL(file);
+  img.onload=()=>{const M=2200;let w=img.naturalWidth,h=img.naturalHeight;const k=Math.min(1,M/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);
+    const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);URL.revokeObjectURL(u);
+    ok(c.toDataURL('image/jpeg',0.88).split(',')[1]);};
+  img.onerror=()=>{URL.revokeObjectURL(u);bad(new Error('讀不到這張照片'));};
+  img.src=u;});}
+
+/* ---------- 上傳與辨識 ---------- */
+let rows=[],header={},pageNo=0,existing={};
+$('pick').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+  const files=[...e.target.files];e.target.value='';
+  for(const f of files){
+    pageNo++;const n=pageNo;
+    const pg=document.createElement('div');pg.className='pg';pg.innerHTML=`<b>第 ${n} 頁</b><span class="muted">${esc(f.name)}</span><span class="s">辨識中…</span>`;$('pages').append(pg);
+    const st=pg.querySelector('.s');
+    try{
+      const img=await shrink(f);
+      const r=await fetch(URL_+'/functions/v1/wh-return-ocr',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({key:pw(),image:img,mime:'image/jpeg'})});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok){throw new Error(d.error==='access_denied'?'密碼錯誤,請重新登入':d.error==='quota'?'今天的免費辨識次數用完了,明天再試':'辨識失敗('+(d.error||r.status)+')');}
+      const h=d.header||{};
+      if(!header.return_date&&h.return_date)header.return_date=h.return_date;
+      if(!header.batch_code&&h.batch_code)header.batch_code=h.batch_code;
+      if(!header.seller_name&&h.seller_name)header.seller_name=h.seller_name;
+      if(!header.total_qty&&h.total_qty)header.total_qty=h.total_qty;
+      const got=(d.rows||[]).filter(x=>(x.order_sn||x.tracking_no||'').trim());
+      for(const x of got)rows.push({page_no:n,order_sn:normOrder(x.order_sn),tracking_no:normTrk(x.tracking_no),shop_id:normShop(x.shop_id),reason:(x.reason||'').trim(),unsure:x.unsure||[]});
+      st.textContent=got.length?`讀到 ${got.length} 列`:'沒有讀到表格,請重拍';st.className='s '+(got.length?'ok':'bad');
+    }catch(err){st.textContent=err.message;st.className='s bad';}
+    render();
+  }
+  $('pickt').textContent='再加一頁照片';
+  checkExisting();
+};
+
+async function checkExisting(){
+  const list=rows.map(r=>r.order_sn).filter(s=>RE.order_sn.test(s));
+  if(!list.length){existing={};render();return;}
+  try{const d=await rpc('wh_return_existing',{p_orders:list});existing={};for(const x of d)existing[x.order_sn]=x;}catch(e){}
+  render();
+}
+
+function fillHeader(){$('h_date').value=header.return_date||'';$('h_code').value=header.batch_code||'';$('h_seller').value=header.seller_name||'';$('h_total').value=header.total_qty||'';}
+['h_date','h_code','h_seller','h_total'].forEach((id,i)=>$(id).oninput=()=>{header[['return_date','batch_code','seller_name','total_qty'][i]]=$(id).value;summary();});
+
+function render(){
+  $('review').hidden=!rows.length&&!pageNo;
+  fillHeader();
+  const tb=$('tb');tb.textContent='';
+  const cnt={};rows.forEach(r=>{if(r.order_sn)cnt[r.order_sn]=(cnt[r.order_sn]||0)+1;});
+  rows.forEach((r,i)=>{
+    const tr=document.createElement('tr');
+    const dup=cnt[r.order_sn]>1,old=existing[r.order_sn];
+    if(dup||old)tr.className='dup';
+    const cell=(k,cls='')=>{const bad=RE[k]&&!RE[k].test(r[k]||'');const uns=(r.unsure||[]).includes(k)||(k==='order_sn'&&(dup||old));
+      return `<td><input data-k="${k}" class="${cls}${bad?' err':uns?' uns':''}" value="${esc(r[k])}"></td>`;};
+    tr.innerHTML=`<td>${i+1}</td><td>${r.page_no||''}</td>${cell('order_sn')}${cell('tracking_no')}${cell('shop_id')}${cell('reason','reason')}<td><button class="x" title="刪除這列">×</button></td>`;
+    if(dup||old){const n=document.createElement('div');n.className='note';n.textContent=dup?'這次重複出現':`已存在:${old.return_date||''} ${old.batch_code||''}`;tr.children[2].append(n);}
+    tr.querySelectorAll('input').forEach(inp=>inp.onchange=()=>{const k=inp.dataset.k;let v=inp.value;
+      v=k==='order_sn'?normOrder(v):k==='tracking_no'?normTrk(v):k==='shop_id'?normShop(v):v.trim();
+      r[k]=v;r.unsure=(r.unsure||[]).filter(x=>x!==k);if(k==='order_sn')checkExisting();else render();});
+    tr.querySelector('.x').onclick=()=>{rows.splice(i,1);render();};
+    tb.append(tr);
+  });
+  summary();
+}
+function summary(){
+  const bad=rows.filter(r=>Object.keys(RE).some(k=>!RE[k].test(r[k]||''))).length;
+  const uns=rows.filter(r=>(r.unsure||[]).length).length;
+  const cnt={};rows.forEach(r=>cnt[r.order_sn]=(cnt[r.order_sn]||0)+1);
+  const dup=Object.values(cnt).filter(v=>v>1).length,old=rows.filter(r=>existing[r.order_sn]).length;
+  const tot=+header.total_qty||0;
+  let h=`<span>目前 <b>${rows.length}</b> 列</span>`;
+  if(tot)h+=`<span>總件數 ${tot}:<b class="${tot===rows.length?'ok':'warn'}">${tot===rows.length?'筆數相符 ✓':tot>rows.length?'還少 '+(tot-rows.length)+' 列,可能還有頁沒拍':'多了 '+(rows.length-tot)+' 列'}</b></span>`;
+  h+=`<span>格式不對 <b class="${bad?'bad':'ok'}">${bad}</b></span><span>AI 不確定 <b class="${uns?'warn':'ok'}">${uns}</b></span>`;
+  if(dup)h+=`<span>本次重複 <b class="warn">${dup}</b></span>`;
+  if(old)h+=`<span>以前存過 <b class="warn">${old}</b></span>`;
+  $('sum').innerHTML=h;
+}
+$('addrow').onclick=()=>{rows.push({page_no:pageNo||1,order_sn:'',tracking_no:'',shop_id:'',reason:'',unsure:[]});$('review').hidden=false;render();const ins=$('tb').querySelectorAll('tr:last-child input');if(ins[0])ins[0].focus();};
+function reset(){rows=[];header={};pageNo=0;existing={};$('pages').textContent='';$('pickt').textContent='拍照或選擇廠退單照片';render();}
+$('clear').onclick=()=>{if(rows.length&&!confirm('確定要清除這次辨識的所有資料嗎?'))return;reset();$('smsg').textContent='';};
+$('save').onclick=async()=>{
+  const m=$('smsg');m.className='msg bad';
+  if(!rows.length){m.textContent='沒有資料可以儲存';return;}
+  const bad=rows.filter(r=>Object.keys(RE).some(k=>!RE[k].test(r[k]||''))).length;
+  const tot=+header.total_qty||0;
+  const warn=[];
+  if(bad)warn.push(`有 ${bad} 列格式不對`);
+  if(tot&&tot!==rows.length)warn.push(`筆數 ${rows.length} 跟總件數 ${tot} 不一樣`);
+  if(rows.some(r=>existing[r.order_sn]))warn.push('有訂單以前已經存過');
+  if(warn.length&&!confirm(warn.join('、')+'。\n確定還是要儲存嗎?'))return;
+  $('save').disabled=true;m.className='msg';m.textContent='儲存中…';
+  try{
+    const id=await rpc('wh_return_save',{p_header:header,p_items:rows.map(({unsure,...r})=>r),p_pages:pageNo||1});
+    m.className='msg ok';m.textContent=`已儲存 ${rows.length} 列(紀錄編號 ${id})`;reset();
+  }catch(e){m.className='msg bad';m.textContent='儲存失敗:'+e.message;}
+  $('save').disabled=false;
+};
+
+/* ---------- 紀錄 ---------- */
+let curBatch=null;
+async function loadList(){
+  $('recDetail').hidden=true;$('recList').hidden=false;
+  const box=$('recList');box.innerHTML='<div class="item muted">載入中…</div>';
+  try{
+    const d=await rpc('wh_return_list',{p_limit:100});
+    if(!d.length){box.innerHTML='<div class="item muted">還沒有任何廠退紀錄</div>';return;}
+    box.textContent='';
+    for(const b of d){const it=document.createElement('div');it.className='item';
+      it.innerHTML=`<div><b>${esc(b.return_date||'(無日期)')} ${esc(b.batch_code||'')}</b><div class="m">${esc(b.seller_name||'')} · ${b.pages} 頁 · 上傳於 ${new Date(b.created_at).toLocaleString('zh-TW',{hour12:false})}</div></div><div style="margin-left:auto;text-align:right"><b>${b.item_count}</b> 列${b.total_qty?`<div class="m ${b.total_qty==b.item_count?'':'note'}">總件數 ${b.total_qty}</div>`:''}</div>`;
+      it.onclick=()=>openBatch(b);box.append(it);}
+  }catch(e){box.innerHTML=`<div class="item" style="color:var(--bad)">${esc(e.message)}</div>`;}
+}
+async function openBatch(b){
+  curBatch=b;$('recList').hidden=true;$('recDetail').hidden=false;
+  $('dTitle').textContent=`${b.return_date||''} ${b.batch_code||''} ${b.seller_name||''}(${b.item_count} 列)`;
+  const tb=$('dTb');tb.innerHTML='<tr><td colspan="6" class="muted">載入中…</td></tr>';
+  try{const d=await rpc('wh_return_items_of',{p_batch:b.id});
+    tb.innerHTML=d.map((r,i)=>`<tr><td>${i+1}</td><td>${r.page_no||''}</td><td>${esc(r.order_sn)}</td><td>${esc(r.tracking_no)}</td><td>${esc(r.shop_id)}</td><td>${esc(r.reason)}</td></tr>`).join('');
+  }catch(e){tb.innerHTML=`<tr><td colspan="6" style="color:var(--bad)">${esc(e.message)}</td></tr>`;}
+}
+$('dBack').onclick=loadList;
+$('dDel').onclick=async()=>{
+  if(!curBatch||!confirm(`確定要刪除「${curBatch.return_date||''} ${curBatch.batch_code||''}」這次廠退的 ${curBatch.item_count} 列資料嗎?刪除後無法復原。`))return;
+  try{await rpc('wh_return_delete',{p_batch:curBatch.id});loadList();}catch(e){alert('刪除失敗:'+e.message);}
+};
+
+/* ---------- 查詢 ---------- */
+async function find(){
+  const q=$('q').value.trim(),m=$('qmsg');m.className='msg';
+  if(q.length<4){m.className='msg bad';m.textContent='請至少輸入 4 個字';return;}
+  m.textContent='查詢中…';
+  try{const d=await rpc('wh_return_search',{p_q:q});
+    m.textContent=d.length?`找到 ${d.length} 筆`:'找不到符合的資料';$('qres').hidden=!d.length;
+    $('qtb').innerHTML=d.map(r=>`<tr><td>${esc(r.return_date)}</td><td>${esc(r.batch_code)}</td><td>${esc(r.order_sn)}</td><td>${esc(r.tracking_no)}</td><td>${esc(r.shop_id)}</td><td>${esc(r.reason)}</td></tr>`).join('');
+  }catch(e){m.className='msg bad';m.textContent=e.message;}
+}
+$('qbtn').onclick=find;$('q').addEventListener('keydown',e=>{if(e.key==='Enter')find();});
+</script></body></html>
