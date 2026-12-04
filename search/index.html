@@ -106,6 +106,10 @@ tr.off td{opacity:.5}
   </div>
   <div id="tCancel" hidden>
     <div class="card">
+      <div id="cstWrap" hidden>
+        <label class="l">訂單狀態(目前資料有的才會出現;不選 = 全部)</label>
+        <div class="chips" id="cstats" style="margin-bottom:12px"></div>
+      </div>
       <div class="row">
         <div><label class="l" for="cpack">包貨人</label><select id="cpack"><option value="">全部</option></select></div>
         <button id="cbtn" class="pri">重新整理</button>
@@ -323,10 +327,13 @@ async function cancelList0(){
 }
 function cRender(){
   const box=$('cres');box.replaceChildren();
+  cBuildStats();
   if(!cData.length){$('cbatch').hidden=true;msg('cmsg','目前沒有取消訂單記錄');return;}
   const f=$('cpack').value;
-  const rows=f?cData.filter(o=>cPacker(o)===f):cData;
-  msg('cmsg','共 '+rows.length+' 張取消訂單,已挑 '+rows.filter(o=>o.cancel_mark&&o.cancel_mark.picked).length+' 張'+(f?'(包貨人:'+f+')':''),'ok');
+  const rows=cVisible();
+  const sf=[...cSelSt].filter(x=>cStatuses().includes(x));
+  if(!rows.length){$('cbatch').hidden=true;msg('cmsg','這個篩選下沒有訂單');return;}
+  msg('cmsg','共 '+rows.length+' 張取消訂單,已挑 '+rows.filter(o=>o.cancel_mark&&o.cancel_mark.picked).length+' 張'+(f?'(包貨人:'+f+')':'')+(sf.length?'(狀態:'+sf.join('、')+')':''),'ok');
   const groups={};for(const o of rows)(groups[cPacker(o)]=groups[cPacker(o)]||[]).push(o);
   Object.keys(groups).sort((a,b)=>a===NOPACK?1:b===NOPACK?-1:a.localeCompare(b,'zh-TW')).forEach(name=>{
     box.append(el('h3',{style:'margin:18px 0 0;font-size:17px',text:'包貨人:'+name+'(共 '+groups[name].length+' 張)'}));
@@ -341,7 +348,23 @@ function cRender(){
   $('cbatch').hidden=false;cSelUpd();
 }
 const cSel=new Set();
-function cVisible(){const f=$('cpack').value;return f?cData.filter(o=>cPacker(o)===f):cData;}
+const cSelSt=new Set();
+function cStat(o){return o.status||'(無狀態)';}
+function cStatuses(){return [...new Set(cData.map(cStat))].sort((a,b)=>a.localeCompare(b,'zh-TW'));}
+function cBuildStats(){
+  const list=cStatuses();
+  [...cSelSt].forEach(x=>{if(!list.includes(x))cSelSt.delete(x);});
+  const box=$('cstats');box.replaceChildren();
+  $('cstWrap').hidden=!list.length;
+  list.forEach(t=>{
+    const n=cData.filter(o=>cStat(o)===t).length;
+    const cb=el('input',{type:'checkbox',value:t,checked:cSelSt.has(t)});
+    const lab=el('label',{class:'chip'+(cb.checked?' on':'')},cb,el('span',{text:t+'('+n+')'}));
+    cb.onchange=()=>{if(cb.checked)cSelSt.add(t);else cSelSt.delete(t);cRender();};
+    box.append(lab);
+  });
+}
+function cVisible(){const f=$('cpack').value;const sf=cSelSt;return cData.filter(o=>(!f||cPacker(o)===f)&&(!sf.size||sf.has(cStat(o))));}
 function cSelUpd(){const vis=new Set(cVisible().map(o=>o.key));let n=0;cSel.forEach(k=>{if(vis.has(k))n++;});$('cselN').textContent='已勾 '+n+' 張';}
 function cSetChecks(on){
   const vis=cVisible();
