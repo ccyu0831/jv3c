@@ -112,15 +112,13 @@ tr.off td{opacity:.5}
       <div class="note">顯示所有已標記取消、尚未移除標記的訂單,依「包貨人」分組。客服處理完後,請移除取消標記。</div>
     </div>
     <div class="card" id="cbatch" hidden>
-      <div style="font-weight:600;margin-bottom:8px">批次修改取消原因</div>
+      <div style="font-weight:600;margin-bottom:8px">批次移除取消標記</div>
       <div class="row" style="align-items:center">
         <button id="cselAll" type="button">全選(目前顯示)</button>
         <button id="cselNone" type="button">全不選</button>
         <span id="cselN" class="muted">已勾 0 張</span>
       </div>
-      <div id="cbReasons" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"></div>
-      <input id="cbNote" type="text" maxlength="300" placeholder="原因(選「其他」必填,其他選項可不填)" style="margin-top:8px">
-      <div class="row" style="margin-top:10px"><button id="cbSave" type="button" class="pri">批次修改取消</button><button id="cbDel" type="button">批次移除取消標記</button></div>
+      <div class="row" style="margin-top:10px"><button id="cbDel" type="button" class="pri">批次移除取消標記</button></div>
       <div id="cbMsg" class="msg"></div>
     </div>
     <div id="cres"></div>
@@ -325,7 +323,7 @@ function cRender(){
   });
   $('cbatch').hidden=false;cSelUpd();
 }
-const cSel=new Set();let cbSel='';
+const cSel=new Set();
 function cVisible(){const f=$('cpack').value;return f?cData.filter(o=>cPacker(o)===f):cData;}
 function cSelUpd(){const vis=new Set(cVisible().map(o=>o.key));let n=0;cSel.forEach(k=>{if(vis.has(k))n++;});$('cselN').textContent='已勾 '+n+' 張';}
 function cSetChecks(on){
@@ -335,17 +333,12 @@ function cSetChecks(on){
   cSelUpd();
 }
 $('cselAll').onclick=()=>cSetChecks(true);$('cselNone').onclick=()=>cSetChecks(false);
-CREASONS.forEach((r,i)=>{
-  const rb=el('input',{type:'radio',name:'cbr',value:r,style:'width:20px;height:20px;flex:none'});
-  rb.onchange=()=>{cbSel=r;if(r==='其他')$('cbNote').focus();};
-  $('cbReasons').append(el('label',{style:'display:flex;gap:8px;align-items:center;padding:8px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer'},rb,el('span',{text:(i+1)+'. '+r})));
-});
 $('cbDel').onclick=async()=>{
   const vis=new Set(cVisible().map(o=>o.key));
   const keys=[...cSel].filter(k=>vis.has(k));
   if(!keys.length){msg('cbMsg','請先勾選訂單','bad');return;}
   if(!confirm('移除 '+keys.length+' 張訂單的取消標記?移除後這些單不會再出現在取消訂單記錄。'))return;
-  $('cbSave').disabled=$('cbDel').disabled=true;let ok=0,fail=0,lastErr='';
+  $('cbDel').disabled=true;let ok=0,fail=0,lastErr='';
   for(let i=0;i<keys.length;i++){
     msg('cbMsg','移除中 '+(i+1)+' / '+keys.length+'…');
     try{
@@ -355,32 +348,9 @@ $('cbDel').onclick=async()=>{
       const j=cData.findIndex(x=>x.key===keys[i]);if(j>=0)cData.splice(j,1);
     }catch(e){fail++;lastErr=(e&&e.message)||String(e);}
   }
-  $('cbSave').disabled=$('cbDel').disabled=false;
+  $('cbDel').disabled=false;
   cRender();
   msg('cbMsg','完成:移除 '+ok+' 張'+(fail?',失敗 '+fail+' 張('+lastErr+'),失敗的仍保持勾選':''),fail?'bad':'ok');
-};
-$('cbSave').onclick=async()=>{
-  const vis=new Set(cVisible().map(o=>o.key));
-  const keys=[...cSel].filter(k=>vis.has(k));
-  if(!keys.length){msg('cbMsg','請先勾選訂單','bad');return;}
-  if(!cbSel){msg('cbMsg','請先選一個原因','bad');return;}
-  const note=$('cbNote').value;
-  if(cbSel==='其他'&&!note.trim()){msg('cbMsg','選「其他」請輸入原因','bad');$('cbNote').focus();return;}
-  if(!confirm('把 '+keys.length+' 張訂單的取消原因改成「'+cbSel+(note.trim()?'|'+note.trim():'')+'」?'))return;
-  $('cbSave').disabled=true;let ok=0,fail=0,lastErr='';
-  for(let i=0;i<keys.length;i++){
-    msg('cbMsg','處理中 '+(i+1)+' / '+keys.length+'…');
-    try{
-      const {data,error}=await rpc('cancel_mark_save',{p_order_key:keys[i],p_reason:cbSel,p_note:note});
-      if(error||!data||!data.ok){fail++;lastErr=error?errText(error):(data&&data.msg)||'儲存失敗';continue;}
-      ok++;cSel.delete(keys[i]);
-      const o=cData.find(x=>x.key===keys[i]);
-      if(o)o.cancel_mark=Object.assign({},o.cancel_mark,{reason:cbSel,note:note.trim()||null,at:new Date().toISOString()});
-    }catch(e){fail++;lastErr=(e&&e.message)||String(e);}
-  }
-  $('cbSave').disabled=false;
-  cRender();
-  msg('cbMsg','完成:成功 '+ok+' 張'+(fail?',失敗 '+fail+' 張('+lastErr+'),失敗的仍保持勾選':''),fail?'bad':'ok');
 };
 /* ---------- 品項反查 ---------- */
 function todayTpe(){return new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'});}
