@@ -278,10 +278,10 @@ async function submit(raw){
     const r=await send(item);
     if(r.ok&&r.mark){resetBatch();say('辛苦了!已記錄結束時間','ok');beep('ok');playOk();recent.unshift({job,order:'辛苦了',time});}
     else if(r.ok&&r.cancel){{const m=cmsg(r);say('⛔ '+m+'('+r.order.slice(-8)+')','bad');beep('bad');playBad(m,5000);}
-      today.n++;ls.set('today',today);if(job==='pick')addBatch(r.pieces,+e.id);recent.unshift({job,order:r.order.slice(-8),time,x:'訂單取消'});}
+      today.n++;ls.set('today',today);if(job==='pick')addBatch(r.pieces,+e.id);recent.unshift({job,order:r.order.slice(-8),time,x:cmsg(r)});}
     else if(r.ok){say(r.replaced?'✔ 已覆蓋 '+r.order.slice(-8)+'(原:'+r.prev+')':'✔ '+JN[job]+' '+r.order.slice(-8),r.replaced?'warn':'ok');beep('ok');
       today.n++;ls.set('today',today);if(job==='pick')addBatch(r.pieces,+e.id);recent.unshift({job,order:r.order.slice(-8),time});playOk();}
-    else if(r.code==='dup'&&r.cancel){{const m=cmsg(r);say('⛔ '+m+'('+r.order.slice(-8)+')','bad');beep('bad');playBad(m,5000);}recent.unshift({job,order:order.slice(-8),time,x:'訂單取消'});}
+    else if(r.code==='dup'&&r.cancel){{const m=cmsg(r);say('⛔ '+m+'('+r.order.slice(-8)+')','bad');beep('bad');playBad(m,5000);}recent.unshift({job,order:order.slice(-8),time,x:cmsg(r)});}
     else if(r.code==='dup'){say(r.msg,'warn');beep('dup');recent.unshift({job,order:order.slice(-8),time,x:'重複'});}
     else{say(r.msg||'失敗','bad');beep('bad');recent.unshift({job,order:order.slice(-8),time,x:'失敗'});}
   }catch(err){
