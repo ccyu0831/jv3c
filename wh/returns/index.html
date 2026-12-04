@@ -69,7 +69,7 @@ td .lk{border:0;background:none;color:var(--acc);font-size:12px;cursor:pointer;p
         <div><label class="l">退貨總件數</label><input id="h_total" type="number" inputmode="numeric"></div>
       </div>
       <div class="sum" id="sum"></div>
-      <div class="legend">核對方式:<i style="background:var(--bad)"></i>格式不對 <i style="background:#d97706"></i>AI 不確定或重複,請對照照片確認</div>
+      <div class="legend">核對方式:<i style="background:var(--bad)"></i>格式不對或空白 <i style="background:#d97706"></i>AI 不確定或重複,請對照照片確認</div>
       <div class="tw"><table><thead><tr><th>#</th><th>頁</th><th>蝦皮訂單編號</th><th>店到店寄件編號</th><th>賣家編號</th><th>廠退原因</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
       <div class="bar">
         <button class="sec" id="addrow">+ 新增一列</button>
@@ -103,7 +103,7 @@ td .lk{border:0;background:none;color:var(--acc);font-size:12px;cursor:pointer;p
   <div class="tw" id="qres" hidden style="margin-top:12px"><table><thead><tr><th>廠退日期</th><th>編號</th><th>蝦皮訂單編號</th><th>店到店寄件編號</th><th>賣家編號</th><th>廠退原因</th><th>狀態</th></tr></thead><tbody id="qtb"></tbody></table></div>
 </section>
 </div>
-<p class="ver">版本更新:2026/12/04 17:06</p>
+<p class="ver">版本更新:2026/12/04 17:18</p>
 </main>
 <script src="../../assets/dept.js"></script>
 <script>
@@ -136,7 +136,7 @@ function normTrk(s){s=(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
   if(s.startsWith('TW'))return 'TW'+toDig(s.slice(2,14))+s.slice(14);
   return s;}
 const normShop=s=>toDig((s||'').toUpperCase().replace(/\s/g,''));
-const RE={order_sn:/^\d{6}[A-Z0-9]{8}$/,tracking_no:/^(TW\d{12}[A-Z0-9]|SPXTW\d{11}[A-Z0-9])$/,shop_id:/^\d{5,12}$/};
+const RE={order_sn:/^\d{6}[A-Z0-9]{8,9}$/,reason:/\S/,tracking_no:/^(TW\d{12}[A-Z0-9]|SPXTW\d{11}[A-Z0-9])$/,shop_id:/^\d{5,12}$/};
 
 /* ---------- 照片縮小後轉 base64 ---------- */
 function shrink(file){return new Promise((ok,bad)=>{
