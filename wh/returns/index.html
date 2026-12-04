@@ -116,9 +116,15 @@ td .lk{border:0;background:none;color:var(--acc);font-size:12px;cursor:pointer;p
     <div><label class="l">到</label><input id="f_to" type="date"></div>
     <div style="display:flex;gap:8px"><button class="pri" id="f_go" style="margin:0">查詢</button><button class="sec" id="f_all">全部</button></div>
   </div></div>
+  <div class="tabs" id="rtabs" style="margin-top:0"><button data-r="all" class="on">全部廠退單</button><button data-r="yes">已收到</button><button data-r="no">未收到</button></div>
   <div id="recList" class="card list" style="padding:0"></div>
+  <div id="recItems" hidden>
+    <div class="sum" id="riSum"></div>
+    <div class="tw"><table><thead><tr><th>廠退日期</th><th>編號</th><th>#</th><th>蝦皮訂單編號</th><th>店到店寄件編號</th><th>賣家編號</th><th>廠退原因</th><th>狀態</th></tr></thead><tbody id="riTb"></tbody></table></div>
+  </div>
   <div id="recDetail" hidden>
     <div class="row" style="margin:16px 0 8px"><b id="dTitle"></b><span><button class="sec" id="dBack">返回</button> <button class="sec" id="dDel" style="color:var(--bad)">刪除這次廠退</button></span></div>
+    <div class="tabs" id="dtabs" style="margin:0 0 10px"><button data-d="all" class="on">全部</button><button data-d="yes">已收到</button><button data-d="no">未收到</button></div>
     <div class="tw"><table><thead><tr><th>#</th><th>頁</th><th>蝦皮訂單編號</th><th>店到店寄件編號</th><th>賣家編號</th><th>廠退原因</th><th>狀態</th></tr></thead><tbody id="dTb"></tbody></table></div>
   </div>
 </section>
@@ -131,7 +137,7 @@ td .lk{border:0;background:none;color:var(--acc);font-size:12px;cursor:pointer;p
   <div class="tw" id="qres" hidden style="margin-top:12px"><table><thead><tr><th>廠退日期</th><th>編號</th><th>蝦皮訂單編號</th><th>店到店寄件編號</th><th>賣家編號</th><th>廠退原因</th><th>狀態</th></tr></thead><tbody id="qtb"></tbody></table></div>
 </section>
 </div>
-<p class="ver">版本更新:2026/12/04 17:28</p>
+<p class="ver">版本更新:2026/12/04 17:45</p>
 </main>
 <script src="../../assets/dept.js"></script>
 <script>
@@ -282,8 +288,24 @@ function bindStat(root,again){
 }
 /* ---------- 紀錄 ---------- */
 let curBatch=null;
+let recMode='all',dMode='all',dRows=[];
+document.querySelectorAll('#rtabs button').forEach(b=>b.onclick=()=>{recMode=b.dataset.r;document.querySelectorAll('#rtabs button').forEach(x=>x.classList.toggle('on',x===b));loadList();});
+document.querySelectorAll('#dtabs button').forEach(b=>b.onclick=()=>{dMode=b.dataset.d;document.querySelectorAll('#dtabs button').forEach(x=>x.classList.toggle('on',x===b));drawDetail();});
+async function loadItems(){
+  $('recList').hidden=true;$('recItems').hidden=false;
+  const tb=$('riTb');tb.innerHTML='<tr><td colspan="8" class="muted">載入中…</td></tr>';$('riSum').textContent='';
+  try{
+    const d=await rpc('wh_return_items_by_status',{p_received:recMode==='yes',p_from:$('f_from').value||null,p_to:$('f_to').value||null});
+    $('riSum').innerHTML=`<span>${recMode==='yes'?'已收到':'未收到'} <b>${d.length}</b> 件${d.length>=2000?'(只顯示前 2000 件,請縮小日期範圍)':''}</span>`;
+    tb.innerHTML=d.length?d.map(r=>`<tr><td>${esc(r.return_date||'')}</td><td>${esc(r.batch_code||'')}</td><td>${r.line_no||''}</td><td>${esc(r.order_sn)}</td><td>${esc(r.tracking_no)}</td><td>${esc(r.shop_id)}</td><td>${esc(r.reason)}</td><td>${statCell(r)}</td></tr>`).join('')
+      :`<tr><td colspan="8" class="muted">${recMode==='yes'?'沒有已收到的包裹':'全部都收到了 🎉'}</td></tr>`;
+    bindStat(tb,loadItems);
+  }catch(e){tb.innerHTML=`<tr><td colspan="8" style="color:var(--bad)">${esc(e.message)}</td></tr>`;}
+}
 async function loadList(){
-  $('recDetail').hidden=true;$('recList').hidden=false;$('recFilter').hidden=false;
+  $('recDetail').hidden=true;$('recFilter').hidden=false;$('rtabs').hidden=false;
+  if(recMode!=='all')return loadItems();
+  $('recItems').hidden=true;$('recList').hidden=false;
   const box=$('recList');box.innerHTML='<div class="item muted">載入中…</div>';
   try{
     const d=await rpc('wh_return_list',{p_from:$('f_from').value||null,p_to:$('f_to').value||null,p_limit:200});
@@ -295,15 +317,21 @@ async function loadList(){
   }catch(e){box.innerHTML=`<div class="item" style="color:var(--bad)">${esc(e.message)}</div>`;}
 }
 async function openBatch(b){
-  curBatch=b;$('recList').hidden=true;$('recFilter').hidden=true;$('recDetail').hidden=false;
+  curBatch=b;dMode='all';document.querySelectorAll('#dtabs button').forEach(x=>x.classList.toggle('on',x.dataset.d==='all'));$('recList').hidden=true;$('recItems').hidden=true;$('rtabs').hidden=true;$('recFilter').hidden=true;$('recDetail').hidden=false;
   $('dTitle').textContent=`${b.return_date||''} ${b.batch_code||''} ${b.seller_name||''}`;
   const tb=$('dTb');tb.innerHTML='<tr><td colspan="7" class="muted">載入中…</td></tr>';
   try{const d=await rpc('wh_return_items_of',{p_batch:b.id});
-    const got=d.filter(r=>r.received_at).length;
-    $('dTitle').textContent=`${b.return_date||''} ${b.batch_code||''} ${b.seller_name||''} · 已收到 ${got} / ${d.length}`;
-    tb.innerHTML=d.map((r,i)=>`<tr><td>${i+1}</td><td>${r.page_no||''}</td><td>${esc(r.order_sn)}</td><td>${esc(r.tracking_no)}</td><td>${esc(r.shop_id)}</td><td>${esc(r.reason)}</td><td>${statCell(r)}</td></tr>`).join('');
-    bindStat(tb,()=>openBatch(b));
+    dRows=d;drawDetail();
   }catch(e){tb.innerHTML=`<tr><td colspan="7" style="color:var(--bad)">${esc(e.message)}</td></tr>`;}
+}
+function drawDetail(){
+  const b=curBatch,tb=$('dTb'),d=dRows,got=d.filter(r=>r.received_at).length;
+  $('dTitle').textContent=`${b.return_date||''} ${b.batch_code||''} ${b.seller_name||''} · 已收到 ${got} / ${d.length}`;
+  document.querySelector('#dtabs [data-d="yes"]').textContent=`已收到 ${got}`;document.querySelector('#dtabs [data-d="no"]').textContent=`未收到 ${d.length-got}`;
+  const show=d.map((r,i)=>[r,i]).filter(([r])=>dMode==='all'||(dMode==='yes')===!!r.received_at);
+  tb.innerHTML=show.length?show.map(([r,i])=>`<tr><td>${i+1}</td><td>${r.page_no||''}</td><td>${esc(r.order_sn)}</td><td>${esc(r.tracking_no)}</td><td>${esc(r.shop_id)}</td><td>${esc(r.reason)}</td><td>${statCell(r)}</td></tr>`).join('')
+    :`<tr><td colspan="7" class="muted">${dMode==='yes'?'還沒有收到任何包裹':'全部都收到了 🎉'}</td></tr>`;
+  bindStat(tb,()=>openBatch(b));
 }
 $('dBack').onclick=loadList;
 $('f_go').onclick=loadList;
