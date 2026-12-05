@@ -280,7 +280,7 @@ td .x{border:0;background:none;color:var(--mut);font-size:18px;cursor:pointer;pa
 </section>
 
 </div>
-<p class="ver">版本更新:2026/12/05 13:20</p>
+<p class="ver">版本更新:2026/12/05 13:49</p>
 </main>
 <script src="../../assets/dept.js"></script>
 <script>
@@ -500,7 +500,7 @@ async function gd(body){
   if(!r.ok)throw new Error((GD_ERR[d.error]||('錯誤 '+(d.error||r.status)))+(d.detail&&!GD_ERR[d.error]?':'+d.detail:''));
   return d;
 }
-const fmtMB=n=>n?(n>=1e9?(n/1e9).toFixed(2)+' GB':(n/1e6).toFixed(0)+' MB'):'';
+const fmtMB=n=>n==null?'':(n>=1e9?(n/1e9).toFixed(2)+' GB':(n/1e6).toFixed(0)+' MB');
 let vids=[],vBusy=false,vCancel=null;
 async function loadVideos(){
   const b=curBatch;if(!b)return;
@@ -517,7 +517,8 @@ function drawVideos(){
     if(!confirm('確定要刪除這支影片嗎?雲端硬碟上的檔案也會一起刪除(放進垃圾桶,30 天後自動清除)。'))return;
     b.disabled=true;try{await gd({action:'delete_video',video_id:+b.dataset.vdel});loadVideos();}catch(e){alert('刪除失敗:'+e.message);b.disabled=false;}});
 }
-function vProg(step,pct){$('vprog').hidden=false;$('vstep').textContent=step;$('vpct').textContent=pct==null?'':Math.round(pct)+'%';$('vbar').style.width=(pct||0)+'%';}
+function vProg(step,pct){pct=pct==null?null:Math.max(0,Math.min(100,pct));$('vprog').hidden=false;$('vstep').textContent=step;$('vpct').textContent=pct==null?'':Math.floor(pct)+'%';$('vbar').style.width=(pct||0)+'%';}
+const fmtDur=t=>{t=Math.max(0,Math.round(t||0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');};
 function vDone(){vBusy=false;vCancel=null;$('vprog').hidden=true;$('dVid').disabled=false;drawVideos();}
 $('dVid').onclick=()=>{if(!vBusy)$('vfile').click();};
 $('vcancel').onclick=()=>{if(vCancel&&confirm('確定要取消這支影片的處理嗎?'))vCancel();};
@@ -532,15 +533,17 @@ async function compress(file,onPct){
     video:t=>{const w=t.displayWidth,h=t.displayHeight,o={codec:'avc',bitrate:3_500_000};if(Math.max(w,h)>1920){if(w>=h)o.width=1920;else o.height=1920;}return o;},
     audio:{codec:aac?'aac':'opus',bitrate:128_000}});
   if(!conv.isValid)throw new Error('這支影片的格式無法在瀏覽器壓縮');
-  conv.onProgress=p=>onPct(p*100);
+  let dur=0;try{dur=await input.computeDuration();}catch(e){}
+  conv.onProgress=(p,t)=>onPct(p*100,t,dur);
   vCancel=()=>conv.cancel();
   await conv.execute();
+  onPct(100,dur,dur,true);
   return new Blob([output.target.buffer],{type:'video/mp4'});
 }
 function putFile(url,blob,onPct){
   return new Promise((ok,bad)=>{
     const x=new XMLHttpRequest();x.open('PUT',url);x.setRequestHeader('Content-Type',blob.type||'video/mp4');
-    x.upload.onprogress=e=>{if(e.lengthComputable)onPct(e.loaded/e.total*100);};
+    x.upload.onprogress=e=>{if(e.lengthComputable)onPct(e.loaded/e.total*100,e.loaded,e.total);};
     x.onload=()=>{if(x.status>=200&&x.status<300){try{ok(JSON.parse(x.responseText));}catch(e){bad(new Error('上傳回應無法解讀'));}}else bad(new Error('上傳失敗(HTTP '+x.status+')'));};
     x.onerror=()=>bad(new Error('上傳中斷,請確認網路後再試一次'));
     x.onabort=()=>bad(new Error('已取消'));
@@ -552,10 +555,10 @@ $('vfile').onchange=async e=>{
   const file=e.target.files[0];e.target.value='';if(!file||!curBatch)return;
   const b=curBatch;vBusy=true;$('dVid').disabled=true;$('vbox').hidden=false;drawVideos();
   try{
-    let out=file;
-    if(file.size>60e6){
-      vProg('壓縮中('+fmtMB(file.size)+')…',0);
-      try{out=await compress(file,p=>vProg('壓縮中('+fmtMB(file.size)+')…',p));
+    let out=file;const big=file.size>60e6,W=big?60:0;   // 進度條:壓縮佔前 60%,上傳佔後 40%
+    if(big){
+      vProg('① 壓縮中…',0);
+      try{out=await compress(file,(p,t,d,fin)=>vProg(fin?'① 壓縮完成,整理影片檔中…':('① 壓縮中:已處理 '+fmtDur(t)+(d?' / '+fmtDur(d):'')+'(原始 '+fmtMB(file.size)+')'),p*W/100));
         if(out.size>=file.size)out=file;}
       catch(err){
         if(/cancel/i.test(err.name+err.message)){throw new Error('已取消');}
@@ -565,9 +568,9 @@ $('vfile').onchange=async e=>{
     }
     const d=new Date(),pad=n=>String(n).padStart(2,'0');
     const name=`${b.return_date||''}_${b.batch_code||''}_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.mp4`.replace(/^_+/,'');
-    vProg('準備上傳…',0);
+    vProg((big?'② ':'')+'準備上傳…',W);
     const st=await gd({action:'upload_start',batch_id:b.id,name,size:out.size,mime:out.type||'video/mp4'});
-    const f=await putFile(st.upload_url,out,p=>vProg('上傳到 Google 雲端硬碟('+fmtMB(out.size)+')…',p));
+    const f=await putFile(st.upload_url,out,(p,l,t)=>vProg((big?'② ':'')+'上傳到雲端硬碟:已上傳 '+fmtMB(l)+' / '+fmtMB(t),W+p*(100-W)/100));
     vProg('設定分享連結…',100);vCancel=null;
     const r=await gd({action:'upload_done',batch_id:b.id,file_id:f.id,original_bytes:file.size});
     if(!r.share_ok)alert('影片已上傳,但「開放連結」沒有設定成功,可能是公司雲端硬碟限制對外分享。請到雲端硬碟手動設定分享。');
