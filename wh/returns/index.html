@@ -37,6 +37,11 @@ td .x{border:0;background:none;color:var(--mut);font-size:18px;cursor:pointer;pa
 .list .m{color:var(--mut);font-size:13px}
 .srow{display:flex;gap:8px}.srow input{flex:1}.srow button{width:auto;margin:0;padding:0 18px}
 .muted{color:var(--mut)}
+.vid{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.vid:last-child{border-bottom:0}
+.vid .u{word-break:break-all;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+.vid a{color:var(--acc)}
+.vid .act{margin-left:auto;flex:none;display:flex;gap:6px}
 .help h2{font-size:19px;margin:26px 0 8px;display:flex;align-items:center;gap:10px}
 .help h2 .no{flex:none;width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:15px}
 .help h3{font-size:16px;margin:16px 0 6px}
@@ -52,7 +57,7 @@ td .x{border:0;background:none;color:var(--mut);font-size:18px;cursor:pointer;pa
 .stat{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px}
 .stat.y{background:rgba(22,163,74,.14);color:#16a34a}.stat.n{background:rgba(100,116,139,.14);color:var(--mut)}
 .stat small{font-weight:400;color:var(--mut)}
-td .lk{border:0;background:none;color:var(--acc);font-size:12px;cursor:pointer;padding:0 0 0 6px}
+.lk,td .lk{border:0;background:none;color:var(--acc);font-size:12px;cursor:pointer;padding:0 0 0 6px}
 .prog{font-size:13px}.prog.done{color:#16a34a}
 
 #code{font:22px/1.3 ui-monospace,Menlo,Consolas,monospace;padding:14px 16px;border:2px solid var(--acc);border-radius:12px;width:100%;background:var(--field);color:var(--tx);text-transform:uppercase}
@@ -137,7 +142,17 @@ td .lk{border:0;background:none;color:var(--acc);font-size:12px;cursor:pointer;p
     <div class="tw"><table><thead><tr><th>廠退日期</th><th>編號</th><th>#</th><th>蝦皮訂單編號</th><th>店到店寄件編號</th><th>賣家編號</th><th>廠退原因</th><th>狀態</th></tr></thead><tbody id="riTb"></tbody></table></div>
   </div>
   <div id="recDetail" hidden>
-    <div class="row" style="margin:16px 0 8px"><b id="dTitle"></b><span><button class="sec" id="dBack">返回</button> <button class="sec" id="dDel" style="color:var(--bad)">刪除這次廠退</button></span></div>
+    <div class="row" style="margin:16px 0 8px"><b id="dTitle"></b><span><button class="sec" id="dBack">返回</button> <button class="sec" id="dVid">🎬 上傳影片</button> <button class="sec" id="dDel" style="color:var(--bad)">刪除這次廠退</button></span></div>
+    <input type="file" id="vfile" accept="video/*" hidden>
+    <div class="card" id="vbox" style="margin-bottom:12px;padding:14px 16px" hidden>
+      <div class="row"><b>證明影片</b><span class="muted" style="font-size:13px">連結已開放:知道網址的人都能觀看</span></div>
+      <div id="vlist"></div>
+      <div id="vprog" hidden style="margin-top:10px">
+        <div class="row" style="font-size:14px"><span id="vstep"></span><span><span id="vpct"></span> <button class="lk" id="vcancel">取消</button></span></div>
+        <div style="height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:6px"><div id="vbar" style="height:100%;width:0;background:var(--acc);transition:width .2s"></div></div>
+        <div class="muted" id="vnote" style="font-size:12px;margin-top:6px">處理中請不要關閉或重新整理這個頁面。</div>
+      </div>
+    </div>
     <div class="tabs" id="dtabs" style="margin:0 0 10px"><button data-d="all" class="on">全部</button><button data-d="yes">已收到</button><button data-d="no">未收到</button></div>
     <div class="tw"><table><thead><tr><th>#</th><th>頁</th><th>蝦皮訂單編號</th><th>店到店寄件編號</th><th>賣家編號</th><th>廠退原因</th><th>狀態</th></tr></thead><tbody id="dTb"></tbody></table></div>
   </div>
@@ -230,7 +245,24 @@ td .lk{border:0;background:none;color:var(--acc);font-size:12px;cursor:pointer;p
 </div>
 
 <div class="card" style="margin-top:12px">
-<h2><span class="no">5</span>查詢</h2>
+<h2><span class="no">5</span>短少證明影片</h2>
+<p>包裹有短少、要向蝦皮申訴時,可以把錄影上傳到這張廠退單,系統會存到公司的 Google 雲端硬碟,並產生可以直接給蝦皮的連結。</p>
+<ol>
+<li>到「<b>廠退紀錄</b>」,點進那一張廠退單。</li>
+<li>按右上角「<b>🎬 上傳影片</b>」,選擇影片檔。<b>請用電腦操作</b>(Chrome 或 Edge)。</li>
+<li>影片較大時,網頁會<b>先自動壓縮</b>(1080p 畫質,文字仍清楚),再上傳到雲端硬碟。10~20 分鐘的影片大約要幾分鐘,<b>過程中不要關閉或重新整理頁面</b>。</li>
+<li>完成後,頁面上會出現影片網址。按「<b>複製連結</b>」就能貼給蝦皮;連結已開放,知道網址的人都能觀看。</li>
+</ol>
+<ul>
+<li>一張廠退單可以上傳多支影片。</li>
+<li>跟蝦皮申訴結案後,按「<b>刪除這次廠退</b>」,廠退資料和雲端硬碟上的影片會一起刪除(影片會先放進雲端硬碟垃圾桶,30 天後自動清除)。也可以只刪除單支影片。</li>
+<li>錄影時盡量避開買家姓名、電話、地址,因為連結轉傳出去任何人都看得到。</li>
+<li>建議原始影片在電腦裡先保留到結案為止。</li>
+</ul>
+</div>
+
+<div class="card" style="margin-top:12px">
+<h2><span class="no">6</span>查詢</h2>
 <p>點「<b>查詢</b>」分頁,輸入蝦皮訂單編號或寄件編號(至少 4 個字,可以只打一部分),就能找到這個包裹屬於哪張廠退單、目前是否已收到。用訂單編號找不到時,改用寄件編號試試。</p>
 </div>
 
@@ -241,13 +273,14 @@ td .lk{border:0;background:none;color:var(--acc);font-size:12px;cursor:pointer;p
 <tr><td><b>顯示「密碼錯誤或已更換」</b></td><td>倉儲密碼被更換了,請向主管取得新密碼,重新登入。</td></tr>
 <tr><td><b>掃描出現奇怪的符號或少字</b></td><td>先點一下畫面空白處再掃。還是不行,把電腦的輸入法切成英文後再試。</td></tr>
 <tr><td><b>不在廠退清單的包裹很多</b></td><td>確認那批廠退單有沒有上傳、有沒有漏頁;也可以到「查詢」輸入寄件編號後幾碼找找看,可能是辨識時認錯字。</td></tr>
+<tr><td><b>影片上傳顯示「雲端硬碟連結已失效」</b></td><td>請管理員到「系統管理」重新連結 Google 雲端硬碟。</td></tr>
 <tr><td><b>原因欄空白</b></td><td>通常是紙上那一格被手寫蓋住,對照紙本手動填上。</td></tr>
 </tbody></table>
 </div>
 </section>
 
 </div>
-<p class="ver">版本更新:2026/12/04 18:00</p>
+<p class="ver">版本更新:2026/12/05 13:20</p>
 </main>
 <script src="../../assets/dept.js"></script>
 <script>
@@ -422,7 +455,7 @@ async function loadList(){
     if(!d.length){box.innerHTML='<div class="item muted">'+($('f_from').value||$('f_to').value?'這段日期沒有廠退紀錄':'還沒有任何廠退紀錄')+'</div>';return;}
     box.textContent='';
     for(const b of d){const it=document.createElement('div');it.className='item';
-      it.innerHTML=`<div><b>${esc(b.return_date||'(無日期)')} ${esc(b.batch_code||'')}</b><div class="m">${esc(b.seller_name||'')} · ${b.pages} 頁 · 上傳於 ${new Date(b.created_at).toLocaleString('zh-TW',{hour12:false})}</div></div><div style="margin-left:auto;text-align:right"><b>${b.item_count}</b> 列<div class="prog ${b.received_count==b.item_count?'done':'m'}">已收到 ${b.received_count} / ${b.item_count}</div></div>`;
+      it.innerHTML=`<div><b>${esc(b.return_date||'(無日期)')} ${esc(b.batch_code||'')}</b><div class="m">${esc(b.seller_name||'')} · ${b.pages} 頁 · 上傳於 ${new Date(b.created_at).toLocaleString('zh-TW',{hour12:false})}</div></div><div style="margin-left:auto;text-align:right"><b>${b.item_count}</b> 列<div class="prog ${b.received_count==b.item_count?'done':'m'}">已收到 ${b.received_count} / ${b.item_count}</div>${b.video_count?`<div class="m">🎬 影片 ${b.video_count}</div>`:''}</div>`;
       it.onclick=()=>openBatch(b);box.append(it);}
   }catch(e){box.innerHTML=`<div class="item" style="color:var(--bad)">${esc(e.message)}</div>`;}
 }
@@ -430,6 +463,7 @@ async function openBatch(b){
   curBatch=b;dMode='all';document.querySelectorAll('#dtabs button').forEach(x=>x.classList.toggle('on',x.dataset.d==='all'));$('recList').hidden=true;$('recItems').hidden=true;$('rtabs').hidden=true;$('recFilter').hidden=true;$('recDetail').hidden=false;
   $('dTitle').textContent=`${b.return_date||''} ${b.batch_code||''} ${b.seller_name||''}`;
   const tb=$('dTb');tb.innerHTML='<tr><td colspan="7" class="muted">載入中…</td></tr>';
+  loadVideos();
   try{const d=await rpc('wh_return_items_of',{p_batch:b.id});
     dRows=d;drawDetail();
   }catch(e){tb.innerHTML=`<tr><td colspan="7" style="color:var(--bad)">${esc(e.message)}</td></tr>`;}
@@ -443,13 +477,102 @@ function drawDetail(){
     :`<tr><td colspan="7" class="muted">${dMode==='yes'?'還沒有收到任何包裹':'全部都收到了 🎉'}</td></tr>`;
   bindStat(tb,()=>openBatch(b));
 }
-$('dBack').onclick=loadList;
+$('dBack').onclick=()=>{if(vBusy&&!confirm('影片還在處理中,離開這一頁不會中斷上傳,但進度會看不到。確定要返回嗎?'))return;loadList();};
 $('f_go').onclick=loadList;
 $('f_all').onclick=()=>{$('f_from').value=$('f_to').value='';loadList();};
 $('f_from').onchange=()=>{if(!$('f_to').value)$('f_to').value=$('f_from').value;};
 $('dDel').onclick=async()=>{
-  if(!curBatch||!confirm(`確定要刪除「${curBatch.return_date||''} ${curBatch.batch_code||''}」這次廠退的 ${curBatch.item_count} 列資料嗎?刪除後無法復原。`))return;
-  try{await rpc('wh_return_delete',{p_batch:curBatch.id});loadList();}catch(e){alert('刪除失敗:'+e.message);}
+  if(vBusy){alert('影片還在上傳中,請等上傳完成或取消後再刪除。');return;}
+  const nv=vids.length;
+  if(!curBatch||!confirm(`確定要刪除「${curBatch.return_date||''} ${curBatch.batch_code||''}」這次廠退的 ${curBatch.item_count} 列資料${nv?`,以及雲端硬碟上的 ${nv} 支影片`:''}嗎?刪除後無法復原。`))return;
+  $('dDel').disabled=true;
+  try{await gd({action:'delete_batch',batch_id:curBatch.id});loadList();}
+  catch(e){alert('刪除失敗:'+e.message+(nv?'\n(影片沒刪成功時,廠退資料也不會刪除)':''));}
+  $('dDel').disabled=false;
+};
+
+/* ---------- 證明影片(Google 雲端硬碟) ---------- */
+const GD_ERR={not_connected:'系統還沒連結 Google 雲端硬碟,請管理員到「系統管理」連結',auth_expired:'Google 雲端硬碟的連結已失效,請管理員到「系統管理」重新連結',
+  access_denied:'密碼錯誤或已更換,請重新登入',google_delete_failed:'雲端硬碟上的影片刪除失敗',google_error:'Google 雲端硬碟回應錯誤',not_configured:'Google 設定還沒完成,請管理員處理'};
+async function gd(body){
+  const r=await fetch(URL_+'/functions/v1/gdrive',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(Object.assign({key:pw()},body))});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error((GD_ERR[d.error]||('錯誤 '+(d.error||r.status)))+(d.detail&&!GD_ERR[d.error]?':'+d.detail:''));
+  return d;
+}
+const fmtMB=n=>n?(n>=1e9?(n/1e9).toFixed(2)+' GB':(n/1e6).toFixed(0)+' MB'):'';
+let vids=[],vBusy=false,vCancel=null;
+async function loadVideos(){
+  const b=curBatch;if(!b)return;
+  try{vids=await rpc('wh_return_videos_of',{p_batch:b.id});}catch(e){vids=[];}
+  if(curBatch!==b)return;drawVideos();
+}
+function drawVideos(){
+  $('vbox').hidden=!vids.length&&!vBusy;
+  $('vlist').innerHTML=vids.length?vids.map((v,i)=>`<div class="vid"><div>🎬 <b>影片 ${i+1}</b> <span class="muted">${esc(fmtMB(v.size_bytes))}${v.original_bytes&&v.size_bytes&&v.original_bytes>v.size_bytes?`(原始 ${esc(fmtMB(v.original_bytes))})`:''} · ${fmtT(v.created_at)}</span>
+      <div class="u"><a href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.url)}</a></div></div>
+      <div class="act"><button class="sec" data-copy="${esc(v.url)}">複製連結</button><button class="sec" data-vdel="${v.id}" style="color:var(--bad)">刪除</button></div></div>`).join(''):(vBusy?'':'<div class="muted">還沒有影片</div>');
+  $('vlist').querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent='已複製 ✓';}catch(e){prompt('請複製這個連結:',b.dataset.copy);}setTimeout(()=>b.textContent='複製連結',1500);});
+  $('vlist').querySelectorAll('[data-vdel]').forEach(b=>b.onclick=async()=>{
+    if(!confirm('確定要刪除這支影片嗎?雲端硬碟上的檔案也會一起刪除(放進垃圾桶,30 天後自動清除)。'))return;
+    b.disabled=true;try{await gd({action:'delete_video',video_id:+b.dataset.vdel});loadVideos();}catch(e){alert('刪除失敗:'+e.message);b.disabled=false;}});
+}
+function vProg(step,pct){$('vprog').hidden=false;$('vstep').textContent=step;$('vpct').textContent=pct==null?'':Math.round(pct)+'%';$('vbar').style.width=(pct||0)+'%';}
+function vDone(){vBusy=false;vCancel=null;$('vprog').hidden=true;$('dVid').disabled=false;drawVideos();}
+$('dVid').onclick=()=>{if(!vBusy)$('vfile').click();};
+$('vcancel').onclick=()=>{if(vCancel&&confirm('確定要取消這支影片的處理嗎?'))vCancel();};
+window.addEventListener('beforeunload',e=>{if(vBusy){e.preventDefault();e.returnValue='';}});
+
+async function compress(file,onPct){
+  const MB=await import('https://cdn.jsdelivr.net/npm/mediabunny@1.66.5/dist/bundles/mediabunny.min.mjs');
+  const input=new MB.Input({source:new MB.BlobSource(file),formats:MB.ALL_FORMATS});
+  const output=new MB.Output({format:new MB.Mp4OutputFormat({fastStart:'in-memory'}),target:new MB.BufferTarget()});
+  const aac=await MB.canEncodeAudio('aac').catch(()=>false);
+  const conv=await MB.Conversion.init({input,output,
+    video:t=>{const w=t.displayWidth,h=t.displayHeight,o={codec:'avc',bitrate:3_500_000};if(Math.max(w,h)>1920){if(w>=h)o.width=1920;else o.height=1920;}return o;},
+    audio:{codec:aac?'aac':'opus',bitrate:128_000}});
+  if(!conv.isValid)throw new Error('這支影片的格式無法在瀏覽器壓縮');
+  conv.onProgress=p=>onPct(p*100);
+  vCancel=()=>conv.cancel();
+  await conv.execute();
+  return new Blob([output.target.buffer],{type:'video/mp4'});
+}
+function putFile(url,blob,onPct){
+  return new Promise((ok,bad)=>{
+    const x=new XMLHttpRequest();x.open('PUT',url);x.setRequestHeader('Content-Type',blob.type||'video/mp4');
+    x.upload.onprogress=e=>{if(e.lengthComputable)onPct(e.loaded/e.total*100);};
+    x.onload=()=>{if(x.status>=200&&x.status<300){try{ok(JSON.parse(x.responseText));}catch(e){bad(new Error('上傳回應無法解讀'));}}else bad(new Error('上傳失敗(HTTP '+x.status+')'));};
+    x.onerror=()=>bad(new Error('上傳中斷,請確認網路後再試一次'));
+    x.onabort=()=>bad(new Error('已取消'));
+    vCancel=()=>x.abort();
+    x.send(blob);
+  });
+}
+$('vfile').onchange=async e=>{
+  const file=e.target.files[0];e.target.value='';if(!file||!curBatch)return;
+  const b=curBatch;vBusy=true;$('dVid').disabled=true;$('vbox').hidden=false;drawVideos();
+  try{
+    let out=file;
+    if(file.size>60e6){
+      vProg('壓縮中('+fmtMB(file.size)+')…',0);
+      try{out=await compress(file,p=>vProg('壓縮中('+fmtMB(file.size)+')…',p));
+        if(out.size>=file.size)out=file;}
+      catch(err){
+        if(/cancel/i.test(err.name+err.message)){throw new Error('已取消');}
+        if(!confirm('這台電腦無法壓縮這支影片('+err.message+')。\n要直接上傳原始影片('+fmtMB(file.size)+')嗎?檔案較大,上傳會比較久。'))throw new Error('已取消');
+        out=file;
+      }
+    }
+    const d=new Date(),pad=n=>String(n).padStart(2,'0');
+    const name=`${b.return_date||''}_${b.batch_code||''}_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.mp4`.replace(/^_+/,'');
+    vProg('準備上傳…',0);
+    const st=await gd({action:'upload_start',batch_id:b.id,name,size:out.size,mime:out.type||'video/mp4'});
+    const f=await putFile(st.upload_url,out,p=>vProg('上傳到 Google 雲端硬碟('+fmtMB(out.size)+')…',p));
+    vProg('設定分享連結…',100);vCancel=null;
+    const r=await gd({action:'upload_done',batch_id:b.id,file_id:f.id,original_bytes:file.size});
+    if(!r.share_ok)alert('影片已上傳,但「開放連結」沒有設定成功,可能是公司雲端硬碟限制對外分享。請到雲端硬碟手動設定分享。');
+    vDone();await loadVideos();
+  }catch(err){vDone();if(err.message!=='已取消')alert('影片上傳失敗:'+err.message);}
 };
 
 /* ---------- 查詢 ---------- */
