@@ -32,7 +32,7 @@
   </a>
 </div>
 </div>
-<p class="ver">版本更新:2026/12/05 13:20</p>
+<p class="ver">版本更新:2026/12/05 13:43</p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
@@ -88,6 +88,8 @@ async function gdCall(action){
 async function loadGd(){
   const st=$('gdSt'),m=$('gdMsg');m.textContent='';m.className='msg';
   const q=new URLSearchParams(location.search);
+  if(q.get('gdrive')){const ok=q.get('gdrive')==='ok';setTimeout(()=>{m.className='msg '+(ok?'ok':'bad');m.textContent=q.get('msg')||(ok?'已連結':'連結失敗');},0);try{history.replaceState(null,'',location.pathname);}catch(e){}
+    setTimeout(()=>$('gdCard').scrollIntoView({behavior:'smooth',block:'center'}),300);}
   try{
     const d=await gdCall('status');
     $('gdUri').textContent=d.redirect_uri||'';
