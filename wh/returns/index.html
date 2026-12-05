@@ -221,6 +221,7 @@ td .x{border:0;background:none;color:var(--mut);font-size:18px;cursor:pointer;pa
 <li>條碼壞掉掃不到時,在「手動輸入寄件編號」欄位打上編號,按送出。</li>
 <li>如果掃了沒反應,先點一下畫面空白處,再掃一次。</li>
 <li>可以連續快速掃,系統會依序處理,不會漏掉。</li>
+<li>號碼只差在 <b>O / 0</b> 或 <b>I / 1</b> 時(照片辨識常見的誤認),系統也會判定為同一筆,並自動把清單上的號碼更正成條碼上的號碼。查詢時也一樣。</li>
 <li>右側可以開關音效。</li>
 </ul>
 </div>
@@ -280,7 +281,7 @@ td .x{border:0;background:none;color:var(--mut);font-size:18px;cursor:pointer;pa
 </section>
 
 </div>
-<p class="ver">版本更新:2026/12/05 13:49</p>
+<p class="ver">版本更新:2026/12/05 14:09</p>
 </main>
 <script src="../../assets/dept.js"></script>
 <script>
@@ -656,8 +657,9 @@ async function scanOne(c){
       box.className='res bad';box.innerHTML=`<p class="bigt">✕ 不在廠退清單</p><div class="kv"><span>掃到</span><b>${esc(c)}</b></div><p class="muted" style="margin:8px 0 0">請確認這個包裹的廠退單有沒有上傳,或條碼是不是寄件編號。</p>`;beep('bad');
     }else{
       const kv=`<div class="kv"><span>寄件編號</span><b>${esc(r.tracking_no)}</b><span>蝦皮訂單</span><b>${esc(r.order_sn)}</b><span>廠退原因</span><b style="font-family:inherit">${esc(r.reason||'')}</b><span>廠退單</span><b style="font-family:inherit">${esc(r.return_date||'')} ${esc(r.batch_code||'')} · 已收到 ${r.batch_received} / ${r.batch_total}</b></div>`;
-      if(r.result==='ok'){box.className='res ok';box.innerHTML=`<p class="bigt">✓ 已收到</p>${kv}`;beep('ok');}
-      else{box.className='res already';box.innerHTML=`<p class="bigt">! 已經掃過了</p>${kv}<p class="muted" style="margin:8px 0 0">第一次掃描時間:${fmtS(r.received_at)}</p>`;beep('already');}
+      const fx=r.fixed_from?`<p class="muted" style="margin:8px 0 0">ℹ 清單上原本記成 <b>${esc(r.fixed_from)}</b>(O/0 或 I/1 認錯),已自動更正為條碼上的號碼。</p>`:'';
+      if(r.result==='ok'){box.className='res ok';box.innerHTML=`<p class="bigt">✓ 已收到</p>${kv}${fx}`;beep('ok');}
+      else{box.className='res already';box.innerHTML=`<p class="bigt">! 已經掃過了</p>${kv}<p class="muted" style="margin:8px 0 0">第一次掃描時間:${fmtS(r.received_at)}</p>${fx}`;beep('already');}
     }
     loadLog();
   }catch(e){box.className='res bad';box.innerHTML=`<p class="bigt">連線失敗</p><p class="muted" style="margin:0">${esc(e.message)},請再掃一次。(${esc(c)})</p>`;beep('bad');}
