@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>酷澎訂單</title>
+<link rel="stylesheet" href="../../assets/base.css">
+<style>
+main{max-width:1000px}
+.tabs{display:flex;gap:6px;margin:4px 0 14px;flex-wrap:wrap}
+.tabs button{font:inherit;font-size:15px;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--tx);cursor:pointer}
+.tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.tabs button small{opacity:.75;margin-left:4px}
+.top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 14px}
+.top .pri{width:auto;margin:0;padding:10px 18px}
+.muted{color:var(--mut)}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+
+/* 狀態標籤 */
+.st{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px;white-space:nowrap}
+.st.s0{background:rgba(11,127,179,.14);color:var(--acc)}
+.st.s1{background:rgba(217,119,6,.15);color:#d97706}
+.st.s2{background:rgba(22,163,74,.15);color:#16a34a}
+.st.s3{background:rgba(100,116,139,.16);color:var(--mut)}
+.due.late{color:var(--bad);font-weight:700}.due.soon{color:#d97706;font-weight:700}
+
+/* 訂單列表 */
+.olist{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.orow{display:grid;grid-template-columns:minmax(190px,1.6fr) 1fr 1fr .8fr .9fr 1fr;gap:10px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
+.orow:last-child{border-bottom:0}
+a.orow:hover{background:var(--accbg)}
+.orow.h{font-size:13px;color:var(--mut);font-weight:600;background:var(--bg)}
+.orow .po{font-weight:700;color:var(--acc)}
+.orow .lb{display:none}
+@media (max-width:720px){
+  .orow.h{display:none}
+  .orow{grid-template-columns:1fr auto;gap:2px 10px;padding:12px 14px}
+  .orow .po{grid-column:1;font-size:17px}
+  .orow .c-st{grid-column:2;grid-row:1;justify-self:end}
+  .orow .c{grid-column:1 / -1;font-size:14px}
+  .orow .lb{display:inline;color:var(--mut);margin-right:6px}
+  .orow .c-od,.orow .c-dd{grid-column:auto}
+}
+
+/* 明細 */
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px}
+.kv div{min-width:0}
+.kv .k{font-size:13px;color:var(--mut)}
+.kv .v{font-size:16px;font-weight:600;word-break:break-all}
+.kv .full{grid-column:1 / -1}
+@media (max-width:720px){.kv .mfull{grid-column:1 / -1}}
+.kv input{font:inherit;width:100%;padding:9px 10px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--tx)}
+.kv input:disabled{opacity:.7}
+.saved{font-size:12px;color:#16a34a;min-height:18px}
+@media (min-width:721px){.kv{grid-template-columns:repeat(4,minmax(0,1fr))}.kv .half{grid-column:span 2}}
+.dh{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px}
+.dh h1{margin:0}
+.prog{font-size:14px;color:var(--mut)}
+.sec2{font-size:17px;margin:22px 0 10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sec2 .sp{flex:1}
+
+.items{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.irow{display:grid;grid-template-columns:36px minmax(150px,1fr) minmax(200px,2fr) 70px 110px 64px;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.irow:last-child{border-bottom:0}
+.irow.h{font-size:13px;color:var(--mut);font-weight:600;background:var(--bg)}
+.irow.ok{background:rgba(22,163,74,.08)}
+.irow .no{color:var(--mut)}
+.irow .bc{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;word-break:break-all}
+.irow .nm{font-size:14px}
+.irow .oq{font-size:18px;font-weight:700;text-align:center}
+.irow .rq input{font:inherit;font-size:18px;font-weight:700;width:100%;padding:7px 6px;text-align:center;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--tx)}
+.irow .rq input.short{border-color:#d97706;background:rgba(217,119,6,.12);color:#d97706}
+.irow .rq .sh{display:block;text-align:center;font-size:12px;color:#d97706;min-height:16px}
+.irow .ck{display:flex;justify-content:center}
+.irow .lb{display:none}
+.chk{appearance:none;-webkit-appearance:none;width:34px;height:34px;border-radius:9px;border:2px solid var(--line);background:var(--field);cursor:pointer;display:grid;place-items:center;margin:0}
+.chk:checked{background:#16a34a;border-color:#16a34a}
+.chk:checked::after{content:"";width:9px;height:17px;border:solid #fff;border-width:0 3px 3px 0;transform:translateY(-2px) rotate(45deg)}
+.chk:disabled,.irow .rq input:disabled{opacity:.6;cursor:not-allowed}
+@media (max-width:720px){
+  .irow.h{display:none}
+  .irow{grid-template-columns:1fr 84px 50px;grid-template-areas:"nm nm nm" "bc bc bc" "oq rq ck";gap:6px 10px;padding:12px 14px}
+  .irow .no{display:none}
+  .irow .nm{grid-area:nm;font-size:15px;font-weight:600}
+  .irow .bc{grid-area:bc;font-size:13px;color:var(--mut)}
+  .irow .oq{grid-area:oq;text-align:left;font-size:15px;font-weight:400}
+  .irow .oq b{font-size:20px}
+  .irow .rq{grid-area:rq}.irow .ck{grid-area:ck}
+  .irow .lb{display:inline;color:var(--mut);margin-right:6px}
+  .chk{width:42px;height:42px}
+}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.bar .pri{width:auto;flex:1;min-width:180px;margin:0}
+button.ship{background:#16a34a}
+button.danger{color:var(--bad);border-color:var(--bad)}
+.upl{margin:0 0 14px;display:grid;gap:6px}
+.upl div{font-size:14px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);display:flex;gap:10px}
+.upl .r{margin-left:auto;flex:none}.upl .ok{color:#16a34a}.upl .ex{color:#d97706}.upl .bad{color:var(--bad)}
+.empty{padding:30px;text-align:center;color:var(--mut)}
+@media print{.back,.top,.tabs,.bar,#lock,.ver{display:none!important}body{padding:0}}
+</style>
+</head><body><main data-dept="wh" data-ls="pw_wh">
+<a class="back" href="../" id="back">← 回倉儲</a>
+<div id="gate" hidden><h1>酷澎訂單</h1><p class="sub">請輸入倉儲的密碼</p>
+<div class="card"><label class="l" for="gpw">進入密碼</label><input id="gpw" type="password" autocomplete="off">
+<div class="msg bad" id="gmsg"></div><button class="pri" id="gbtn">進入</button></div></div>
+
+<div id="app" hidden>
+<!-- 列表 -->
+<section id="v-list">
+  <div class="row"><h1>酷澎訂單</h1><button class="sec" id="lock">登出</button></div>
+  <p class="sub">點訂單編號進去備貨。商品有任何一項打勾＝準備中，全部打勾＝準備完成。</p>
+  <div class="top">
+    <input type="file" id="file" accept=".xlsx,.xls" multiple hidden>
+    <button class="pri" id="pick">＋ 上傳酷澎 PO 檔（.xlsx）</button>
+    <span class="muted" style="font-size:13px">可一次選多個檔案；同一張單重複上傳會略過，不會蓋掉已填的進度。</span>
+  </div>
+  <div class="upl" id="upl"></div>
+  <div class="tabs" id="ftabs"></div>
+  <div class="msg bad" id="lmsg"></div>
+  <div class="olist" id="olist"><div class="empty">讀取中…</div></div>
+</section>
+
+<!-- 明細 -->
+<section id="v-detail" hidden>
+  <div class="dh"><h1 id="d_title">PO</h1><span class="st" id="d_st"></span><span class="prog" id="d_prog"></span></div>
+  <div class="card">
+    <div class="kv">
+      <div><div class="k">1. 訂單編號</div><div class="v mono" id="d_po"></div></div>
+      <div><div class="k">2. 下單日期</div><div class="v" id="d_od"></div></div>
+      <div><div class="k">3. 交付日期</div><div class="v" id="d_dd"></div></div>
+      <div><div class="k">4. 送達地點代稱</div><div class="v" id="d_dc"></div></div>
+      <div class="mfull"><div class="k">5. 電話</div><div class="v" id="d_ph"></div></div>
+      <div class="half full"><div class="k">6. 地址</div><div class="v" id="d_ad"></div></div>
+      <div class="half"><label class="k" for="d_trk">7. 物流號碼</label><input id="d_trk" autocomplete="off" spellcheck="false" placeholder="出貨後填寫"></div>
+      <div><label class="k" for="d_box">8. 箱數</label><input id="d_box" type="number" inputmode="numeric" min="0" placeholder="箱"></div>
+      <div class="mfull" style="align-self:end"><div class="saved" id="d_saved"></div></div>
+    </div>
+  </div>
+
+  <h2 class="sec2">商品明細 <span class="muted" style="font-size:14px;font-weight:400" id="d_sum"></span><span class="sp"></span><button class="sec" id="allchk">全部打勾</button></h2>
+  <div class="items" id="items"></div>
+  <p class="muted" style="font-size:13px">準備數量預設＝訂單數量；缺貨時改成實際有的數量，再打勾。打勾＝這個數量有貨、已準備好。</p>
+  <div class="msg bad" id="dmsg"></div>
+  <div class="bar">
+    <button class="pri ship" id="ship">標記已出貨</button>
+    <button class="sec" id="unship" hidden>取消「已出貨」</button>
+    <button class="sec danger" id="del">刪除這張訂單</button>
+  </div>
+</section>
+</div>
+<p class="ver">版本更新:2026/12/06 18:00</p>
+</main>
+<script src="../../assets/dept.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+const URL_='https://aysqixafbevuslimnbkc.supabase.co';
+const KEY='sb_publishable__vC0NiiQFsXdvX0E_ykeYQ_MUMgmlLU';
+const $=id=>document.getElementById(id);
+const pw=()=>{try{return JSON.parse(localStorage.getItem('pw_wh')||'""')}catch(e){return ''}};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function rpc(fn,body){
+  const r=await fetch(URL_+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(Object.assign({},body,{p_key:pw()}))});
+  const t=await r.text();
+  if(!r.ok){const e=new Error(/access_denied/.test(t)?'密碼錯誤或已更換，請重新登入':(t.match(/"message":"([^"]+)"/)||[])[1]||('HTTP '+r.status));throw e;}
+  return t?JSON.parse(t):null;
+}
+const STS=['新訂單','準備中','準備完成','已出貨'];
+const stTag=s=>`<span class="st s${STS.indexOf(s)}">${esc(s)}</span>`;
+function dueCls(d,s){if(!d||s==='已出貨')return '';const t=new Date();t.setHours(0,0,0,0);const n=Math.round((new Date(d+'T00:00:00')-t)/864e5);return n<0?'late':n<=2?'soon':'';}
+const md=d=>d?d.replace(/^\d{4}-/,'').replace('-','/'):'—';
+
+/* ---------- 畫面切換（#po=單號 → 明細） ---------- */
+function route(){
+  const m=location.hash.match(/po=(\d+)/);
+  $('v-list').hidden=!!m;$('v-detail').hidden=!m;
+  $('back').textContent=m?'← 回訂單列表':'← 回倉儲';$('back').href=m?'#':'../';
+  if(m)loadDetail(m[1]);else loadList();
+  window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',route);
+let started=false;
+const start=()=>{if(!$('app').hidden&&!started){started=true;route();}};
+new MutationObserver(start).observe($('app'),{attributes:true});
+start(); // dept.js 可能已經先顯示 #app
+
+/* ---------- 列表 ---------- */
+let all=[],filt='open';
+const FILTERS=[['open','未出貨'],['新訂單','新訂單'],['準備中','準備中'],['準備完成','準備完成'],['已出貨','已出貨'],['all','全部']];
+async function loadList(){
+  try{all=await rpc('cp_order_list',{});$('lmsg').textContent='';}
+  catch(e){$('lmsg').textContent=e.message;all=[];}
+  drawList();
+}
+function drawList(){
+  const cnt=k=>k==='all'?all.length:k==='open'?all.filter(o=>o.status!=='已出貨').length:all.filter(o=>o.status===k).length;
+  $('ftabs').innerHTML=FILTERS.map(([k,l])=>`<button data-f="${k}" class="${k===filt?'on':''}">${l}<small>${cnt(k)}</small></button>`).join('');
+  $('ftabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{filt=b.dataset.f;drawList();});
+  const rows=all.filter(o=>filt==='all'||(filt==='open'?o.status!=='已出貨':o.status===filt));
+  if(!rows.length){$('olist').innerHTML='<div class="empty">沒有訂單</div>';return;}
+  $('olist').innerHTML=`<div class="orow h"><span>訂單編號</span><span>下單日期</span><span>交付日期</span><span>送達</span><span>進度</span><span>狀態</span></div>`+
+    rows.map(o=>`<a class="orow" href="#po=${esc(o.po_no)}">
+      <span class="po mono">PO ${esc(o.po_no)}</span>
+      <span class="c c-od"><span class="lb">下單</span>${esc(o.order_date||'—')}</span>
+      <span class="c c-dd"><span class="lb">交付</span><span class="due ${dueCls(o.due_date,o.status)}">${esc(o.due_date||'—')}</span></span>
+      <span class="c"><span class="lb">送達</span>${esc(o.dest_code||'—')}</span>
+      <span class="c"><span class="lb">進度</span>${o.checked}/${o.items} 項・${o.qty} 件</span>
+      <span class="c-st">${stTag(o.status)}</span></a>`).join('');
+}
+
+/* ---------- 上傳 PO（在瀏覽器讀 Excel） ---------- */
+$('pick').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+  const files=[...e.target.files];e.target.value='';
+  for(const f of files){
+    const d=document.createElement('div');d.innerHTML=`<span>${esc(f.name)}</span><span class="r muted">讀取中…</span>`;$('upl').prepend(d);
+    const r=d.querySelector('.r');
+    try{
+      const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
+      const p=parsePO(wb);p.order.source_file=f.name;
+      const res=await rpc('cp_order_import',{p_order:p.order,p_items:p.items});
+      if(res==='exists'){r.className='r ex';r.textContent=`PO ${p.order.po_no} 已經有了，略過`;}
+      else{r.className='r ok';r.textContent=`PO ${p.order.po_no}：${p.items.length} 項商品已加入`;}
+    }catch(err){r.className='r bad';r.textContent='失敗：'+err.message;}
+  }
+  loadList();
+};
+function parsePO(wb){
+  const ws=wb.Sheets[wb.SheetNames[0]];
+  const rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:null});
+  const txt=v=>v==null?'':String(v).trim();
+  const hdr={};
+  rows.forEach(r=>r.forEach((c,i)=>{
+    const k=txt(c);if(!['採購單號','廠商編號','送達地點代稱','下單日期','交付日期','電話','地址'].includes(k))return;
+    let v='';for(let j=i+1;j<r.length;j++){if(txt(r[j])){v=txt(r[j]);break;}}
+    if(!v)return;
+    if((k==='電話'||k==='地址')&&hdr[k]&&hdr[k].col>i)return; // 取右邊（買方）那一組
+    hdr[k]={v,col:i};
+  }));
+  const g=k=>hdr[k]?hdr[k].v:'';
+  const po=g('採購單號').replace(/\D/g,'');
+  if(!po)throw new Error('找不到採購單號，這不是酷澎 PO 檔？');
+  const hi=rows.findIndex(r=>r.some(c=>txt(c)==='No.')&&r.some(c=>txt(c)==='條碼'));
+  if(hi<0)throw new Error('找不到商品表頭');
+  const H=rows[hi],col=n=>H.findIndex(c=>txt(c)===n);
+  const cSku=col('SKU No.'),cBc=col('條碼'),cNm=col('品名'),cQ=col('下單數量'),cRm=col('備註'),cPr=col('下單單價');
+  const sub=rows[hi+1]||[];let cTax=-1;for(let j=Math.max(cPr,0);j<sub.length;j++){if(txt(sub[j])==='含稅'){cTax=j;break;}}
+  const items=[];
+  for(let i=hi+1;i<rows.length;i++){
+    const r=rows[i];if(!/^\d+$/.test(txt(r[0])))continue;
+    if(txt(r[0])==='合計')break;
+    const q=parseInt(txt(r[cQ]).replace(/,/g,''),10);
+    items.push({line_no:+txt(r[0]),sku_no:txt(r[cSku]),barcode:txt(r[cBc]),name:txt(r[cNm]).replace(/ /g,' '),
+      order_qty:isNaN(q)?0:q,unit_price:cTax>=0?txt(r[cTax]).replace(/,/g,''):'',remark:cRm>=0?txt(r[cRm]):''});
+  }
+  if(!items.length)throw new Error('沒有讀到商品');
+  return {order:{po_no:po,vendor_code:g('廠商編號'),order_date:g('下單日期'),due_date:g('交付日期'),dest_code:g('送達地點代稱'),dest_phone:g('電話'),dest_addr:g('地址')},items};
+}
+
+/* ---------- 明細 ---------- */
+let cur=null;
+async function loadDetail(po){
+  $('dmsg').textContent='';$('items').innerHTML='<div class="empty">讀取中…</div>';
+  try{cur=await rpc('cp_order_get',{p_po:po});}
+  catch(e){$('items').innerHTML='';$('dmsg').textContent=/not_found/.test(e.message)?'找不到這張訂單':e.message;return;}
+  drawDetail();
+}
+function drawDetail(){
+  const o=cur.order,it=cur.items,shipped=!!o.shipped_at;
+  document.title='PO '+o.po_no+'｜酷澎訂單';
+  $('d_title').textContent='PO '+o.po_no;
+  $('d_po').textContent=o.po_no;$('d_od').textContent=o.order_date||'—';
+  $('d_dd').innerHTML=`<span class="due ${dueCls(o.due_date,o.status)}">${esc(o.due_date||'—')}</span>`;
+  $('d_dc').textContent=o.dest_code||'—';$('d_ph').textContent=o.dest_phone||'—';$('d_ad').textContent=o.dest_addr||'—';
+  if(document.activeElement!==$('d_trk'))$('d_trk').value=o.tracking_no||'';
+  if(document.activeElement!==$('d_box'))$('d_box').value=o.boxes??'';
+  $('d_trk').disabled=$('d_box').disabled=false;
+  $('items').innerHTML=`<div class="irow h"><span>#</span><span>條碼</span><span>品名</span><span style="text-align:center">訂單數量</span><span style="text-align:center">準備數量</span><span style="text-align:center">有貨</span></div>`+
+    it.map(i=>`<div class="irow${i.checked?' ok':''}" data-id="${i.id}">
+      <span class="no">${i.line_no}</span>
+      <span class="bc">${esc(i.barcode)}</span>
+      <span class="nm">${esc(i.name)}</span>
+      <span class="oq"><span class="lb">訂單</span><b>${i.order_qty}</b></span>
+      <span class="rq"><input type="number" inputmode="numeric" min="0" max="${i.order_qty}" value="${i.ready_qty}" class="${i.ready_qty<i.order_qty?'short':''}" ${shipped?'disabled':''} aria-label="準備數量"><span class="sh">${i.ready_qty<i.order_qty?'缺 '+(i.order_qty-i.ready_qty):''}</span></span>
+      <span class="ck"><input type="checkbox" class="chk" ${i.checked?'checked':''} ${shipped?'disabled':''} aria-label="有貨已準備"></span>
+    </div>`).join('');
+  $('items').querySelectorAll('.irow[data-id]').forEach(row=>{
+    const id=+row.dataset.id,q=row.querySelector('input[type=number]'),c=row.querySelector('.chk');
+    q.onchange=()=>saveItem(id,q.value,null);
+    q.onfocus=()=>q.select();
+    c.onchange=()=>saveItem(id,q.value,c.checked);
+  });
+  refreshHead();
+}
+function refreshHead(){
+  const o=cur.order,it=cur.items,k=it.filter(i=>i.checked).length;
+  $('d_st').className='st s'+STS.indexOf(o.status);$('d_st').textContent=o.status;
+  $('d_prog').textContent=`已準備 ${k}/${it.length} 項`;
+  const oq=it.reduce((a,i)=>a+i.order_qty,0),rq=it.reduce((a,i)=>a+i.ready_qty,0);
+  $('d_sum').textContent=`共 ${it.length} 項・訂單 ${oq} 件・準備 ${rq} 件${rq<oq?'（缺 '+(oq-rq)+' 件）':''}`;
+  const shipped=!!o.shipped_at;
+  $('ship').hidden=shipped;$('unship').hidden=!shipped;$('allchk').hidden=shipped;
+  $('ship').disabled=o.status!=='準備完成';
+  $('ship').textContent=o.status==='準備完成'?'標記已出貨':'全部打勾後才能標記已出貨';
+}
+async function saveItem(id,qty,chk){
+  const i=cur.items.find(x=>x.id===id);
+  let q=parseInt(qty,10);if(isNaN(q))q=i.ready_qty;q=Math.max(0,Math.min(q,i.order_qty));
+  const old={...i};i.ready_qty=q;if(chk!==null)i.checked=chk;
+  try{cur.order.status=await rpc('cp_item_set',{p_item:id,p_qty:q,p_checked:chk});$('dmsg').textContent='';}
+  catch(e){Object.assign(i,old);$('dmsg').textContent='沒有存到：'+e.message;}
+  drawDetail();
+}
+$('allchk').onclick=async()=>{
+  $('allchk').disabled=true;
+  for(const i of cur.items.filter(x=>!x.checked)){
+    try{cur.order.status=await rpc('cp_item_set',{p_item:i.id,p_qty:i.ready_qty,p_checked:true});i.checked=true;}
+    catch(e){$('dmsg').textContent='沒有存到：'+e.message;break;}
+  }
+  $('allchk').disabled=false;drawDetail();
+};
+async function saveHead(){
+  const b=$('d_box').value===''?null:Math.max(0,parseInt($('d_box').value,10)||0);
+  try{await rpc('cp_order_set',{p_po:cur.order.po_no,p_tracking:$('d_trk').value,p_boxes:b});
+    cur.order.tracking_no=$('d_trk').value.trim()||null;cur.order.boxes=b;
+    $('d_saved').textContent='✓ 已儲存';setTimeout(()=>$('d_saved').textContent='',2000);}
+  catch(e){$('d_saved').textContent='';$('dmsg').textContent='物流號碼／箱數沒有存到：'+e.message;}
+}
+$('d_trk').onchange=saveHead;$('d_box').onchange=saveHead;
+$('ship').onclick=async()=>{
+  if(!cur.order.tracking_no&&!confirm('還沒填物流號碼，確定要標記已出貨？'))return;
+  try{cur.order.status=await rpc('cp_order_ship',{p_po:cur.order.po_no,p_ship:true});cur.order.shipped_at=new Date().toISOString();drawDetail();}
+  catch(e){$('dmsg').textContent=e.message;}
+};
+$('unship').onclick=async()=>{
+  if(!confirm('取消「已出貨」，訂單會回到準備完成，可以再修改。確定？'))return;
+  try{cur.order.status=await rpc('cp_order_ship',{p_po:cur.order.po_no,p_ship:false});cur.order.shipped_at=null;drawDetail();}
+  catch(e){$('dmsg').textContent=e.message;}
+};
+$('del').onclick=async()=>{
+  if(!confirm(`確定刪除 PO ${cur.order.po_no}？已填的數量、打勾、物流號碼都會一起刪掉，無法復原。`))return;
+  try{await rpc('cp_order_delete',{p_po:cur.order.po_no});location.hash='';}
+  catch(e){$('dmsg').textContent=e.message;}
+};
+</script></body></html>
