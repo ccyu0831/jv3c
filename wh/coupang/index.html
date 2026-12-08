@@ -94,7 +94,8 @@ button.ship{background:#16a34a}
 button.danger{color:var(--bad);border-color:var(--bad)}
 .upl{margin:0 0 14px;display:grid;gap:6px}
 .upl div{font-size:14px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);display:flex;gap:10px}
-.upl .r{margin-left:auto;flex:none}.upl .ok{color:#16a34a}.upl .ex{color:#d97706}.upl .bad{color:var(--bad)}
+.upl .r{margin-left:auto;flex:none;text-align:right}
+.upl ul.chg{margin:-2px 0 4px;padding:8px 12px 8px 30px;font-size:13px;border:1px dashed #d97706;border-radius:10px;background:rgba(217,119,6,.06)}.upl .ok{color:#16a34a}.upl .ex{color:#d97706}.upl .bad{color:var(--bad)}
 .empty{padding:30px;text-align:center;color:var(--mut)}
 @media print{.back,.top,.tabs,.bar,#lock,.ver{display:none!important}body{padding:0}}
 </style>
@@ -112,7 +113,7 @@ button.danger{color:var(--bad);border-color:var(--bad)}
   <div class="top">
     <input type="file" id="file" accept=".xlsx,.xls" multiple hidden>
     <button class="pri" id="pick">＋ 上傳酷澎 PO 檔（.xlsx）</button>
-    <span class="muted" style="font-size:13px">可一次選多個檔案；同一張單重複上傳會略過，不會蓋掉已填的進度。</span>
+    <span class="muted" style="font-size:13px">可一次選多個檔案。PO 有改版時重新上傳同一張，會更新成新版內容，已填的進度會保留。</span>
   </div>
   <div class="upl" id="upl"></div>
   <div class="tabs" id="ftabs"></div>
@@ -148,7 +149,7 @@ button.danger{color:var(--bad);border-color:var(--bad)}
   </div>
 </section>
 </div>
-<p class="ver">版本更新:2026/12/06 18:00</p>
+<p class="ver">版本更新:2026/12/08 17:00</p>
 </main>
 <script src="../../assets/dept.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -218,8 +219,10 @@ $('file').onchange=async e=>{
       const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
       const p=parsePO(wb);p.order.source_file=f.name;
       const res=await rpc('cp_order_import',{p_order:p.order,p_items:p.items});
-      if(res==='exists'){r.className='r ex';r.textContent=`PO ${p.order.po_no} 已經有了，略過`;}
-      else{r.className='r ok';r.textContent=`PO ${p.order.po_no}：${p.items.length} 項商品已加入`;}
+      if(res.result==='new'){r.className='r ok';r.textContent=`PO ${p.order.po_no}：新訂單，${p.items.length} 項商品已加入`;}
+      else if(res.result==='same'){r.className='r muted';r.textContent=`PO ${p.order.po_no}：跟目前內容一樣，沒有變更`;}
+      else{r.className='r ex';r.textContent=`PO ${p.order.po_no}：已更新成新版，${res.changes.length} 處變更`;
+        const ul=document.createElement('ul');ul.className='chg';ul.innerHTML=res.changes.map(c=>`<li>${esc(c)}</li>`).join('');d.after(ul);}
     }catch(err){r.className='r bad';r.textContent='失敗：'+err.message;}
   }
   loadList();
