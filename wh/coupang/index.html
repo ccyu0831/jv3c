@@ -25,12 +25,14 @@ main{max-width:1000px}
 
 /* 訂單列表 */
 .olist{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.orow{display:grid;grid-template-columns:minmax(190px,1.6fr) 1fr 1fr .8fr .9fr 1fr;gap:10px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
+.orow{display:grid;grid-template-columns:minmax(180px,1.5fr) .95fr .95fr .6fr .9fr .9fr .8fr;gap:10px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
 .orow:last-child{border-bottom:0}
 a.orow:hover{background:var(--accbg)}
 .orow.h{font-size:13px;color:var(--mut);font-weight:600;background:var(--bg)}
 .orow .po{font-weight:700;color:var(--acc)}
 .orow .lb{display:none}
+.orow .amt{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.tot{font-size:14px;color:var(--mut);margin:-4px 0 10px;text-align:right}
 @media (max-width:720px){
   .orow.h{display:none}
   .orow{grid-template-columns:1fr auto;gap:2px 10px;padding:12px 14px}
@@ -38,6 +40,7 @@ a.orow:hover{background:var(--accbg)}
   .orow .c-st{grid-column:2;grid-row:1;justify-self:end}
   .orow .c{grid-column:1 / -1;font-size:14px}
   .orow .lb{display:inline;color:var(--mut);margin-right:6px}
+  .orow .amt{text-align:left}
   .orow .c-od,.orow .c-dd{grid-column:auto}
 }
 
@@ -118,6 +121,7 @@ button.danger{color:var(--bad);border-color:var(--bad)}
   <div class="upl" id="upl"></div>
   <div class="tabs" id="ftabs"></div>
   <div class="msg bad" id="lmsg"></div>
+  <div class="tot" id="ltot"></div>
   <div class="olist" id="olist"><div class="empty">讀取中…</div></div>
 </section>
 
@@ -132,6 +136,7 @@ button.danger{color:var(--bad);border-color:var(--bad)}
       <div><div class="k">4. 送達地點代稱</div><div class="v" id="d_dc"></div></div>
       <div class="mfull"><div class="k">5. 電話</div><div class="v" id="d_ph"></div></div>
       <div class="half full"><div class="k">6. 地址</div><div class="v" id="d_ad"></div></div>
+      <div class="mfull"><div class="k">訂單金額（含稅）</div><div class="v" id="d_amt"></div></div>
       <div class="half"><label class="k" for="d_trk">7. 物流號碼</label><input id="d_trk" autocomplete="off" spellcheck="false" placeholder="出貨後填寫"></div>
       <div><label class="k" for="d_box">8. 箱數</label><input id="d_box" type="number" inputmode="numeric" min="0" placeholder="箱"></div>
       <div class="mfull" style="align-self:end"><div class="saved" id="d_saved"></div></div>
@@ -149,7 +154,7 @@ button.danger{color:var(--bad);border-color:var(--bad)}
   </div>
 </section>
 </div>
-<p class="ver">版本更新:2026/12/08 17:00</p>
+<p class="ver">版本更新:2026/12/08 17:40</p>
 </main>
 <script src="../../assets/dept.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -168,6 +173,7 @@ async function rpc(fn,body){
 const STS=['新訂單','準備中','準備完成','已出貨'];
 const stTag=s=>`<span class="st s${STS.indexOf(s)}">${esc(s)}</span>`;
 function dueCls(d,s){if(!d||s==='已出貨')return '';const t=new Date();t.setHours(0,0,0,0);const n=Math.round((new Date(d+'T00:00:00')-t)/864e5);return n<0?'late':n<=2?'soon':'';}
+const money=v=>'$'+Math.round(Number(v)||0).toLocaleString('en-US');
 const md=d=>d?d.replace(/^\d{4}-/,'').replace('-','/'):'—';
 
 /* ---------- 畫面切換（#po=單號 → 明細） ---------- */
@@ -197,14 +203,16 @@ function drawList(){
   $('ftabs').innerHTML=FILTERS.map(([k,l])=>`<button data-f="${k}" class="${k===filt?'on':''}">${l}<small>${cnt(k)}</small></button>`).join('');
   $('ftabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{filt=b.dataset.f;drawList();});
   const rows=all.filter(o=>filt==='all'||(filt==='open'?o.status!=='已出貨':o.status===filt));
+  $('ltot').textContent=rows.length?`共 ${rows.length} 張・${rows.reduce((a,o)=>a+o.qty,0)} 件・訂單金額 ${money(rows.reduce((a,o)=>a+Number(o.amount||0),0))}（含稅）`:'';
   if(!rows.length){$('olist').innerHTML='<div class="empty">沒有訂單</div>';return;}
-  $('olist').innerHTML=`<div class="orow h"><span>訂單編號</span><span>下單日期</span><span>交付日期</span><span>送達</span><span>進度</span><span>狀態</span></div>`+
+  $('olist').innerHTML=`<div class="orow h"><span>訂單編號</span><span>下單日期</span><span>交付日期</span><span>送達</span><span>進度</span><span style="text-align:right">訂單金額</span><span>狀態</span></div>`+
     rows.map(o=>`<a class="orow" href="#po=${esc(o.po_no)}">
       <span class="po mono">PO ${esc(o.po_no)}</span>
       <span class="c c-od"><span class="lb">下單</span>${esc(o.order_date||'—')}</span>
       <span class="c c-dd"><span class="lb">交付</span><span class="due ${dueCls(o.due_date,o.status)}">${esc(o.due_date||'—')}</span></span>
       <span class="c"><span class="lb">送達</span>${esc(o.dest_code||'—')}</span>
       <span class="c"><span class="lb">進度</span>${o.checked}/${o.items} 項・${o.qty} 件</span>
+      <span class="c amt"><span class="lb">金額</span>${money(o.amount)}</span>
       <span class="c-st">${stTag(o.status)}</span></a>`).join('');
 }
 
@@ -299,6 +307,8 @@ function refreshHead(){
   $('d_st').className='st s'+STS.indexOf(o.status);$('d_st').textContent=o.status;
   $('d_prog').textContent=`已準備 ${k}/${it.length} 項`;
   const oq=it.reduce((a,i)=>a+i.order_qty,0),rq=it.reduce((a,i)=>a+i.ready_qty,0);
+  const oa=it.reduce((a,i)=>a+i.order_qty*Number(i.unit_price||0),0),ra=it.reduce((a,i)=>a+i.ready_qty*Number(i.unit_price||0),0);
+  $('d_amt').innerHTML=money(oa)+(ra<oa?` <span style="font-size:13px;color:#d97706;font-weight:600">（準備 ${money(ra)}）</span>`:'');
   $('d_sum').textContent=`共 ${it.length} 項・訂單 ${oq} 件・準備 ${rq} 件${rq<oq?'（缺 '+(oq-rq)+' 件）':''}`;
   const shipped=!!o.shipped_at;
   $('ship').hidden=shipped;$('unship').hidden=!shipped;$('allchk').hidden=shipped;
