@@ -20,7 +20,8 @@ main{max-width:1000px}
 .st.s0{background:rgba(11,127,179,.14);color:var(--acc)}
 .st.s1{background:rgba(217,119,6,.15);color:#d97706}
 .st.s2{background:rgba(22,163,74,.15);color:#16a34a}
-.st.s3{background:rgba(100,116,139,.16);color:var(--mut)}
+.st.s3{background:rgba(124,58,237,.14);color:#7c3aed}
+.st.s4{background:rgba(100,116,139,.16);color:var(--mut)}
 .due.late{color:var(--bad);font-weight:700}.due.soon{color:#d97706;font-weight:700}
 .rdy{color:var(--bad);font-weight:700}
 
@@ -63,7 +64,7 @@ a.orow:hover{background:var(--accbg)}
 .sec2 .sp{flex:1}
 
 .items{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.irow{display:grid;grid-template-columns:36px minmax(150px,1fr) minmax(200px,2fr) 70px 110px 64px;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.irow{display:grid;grid-template-columns:36px minmax(150px,1fr) minmax(200px,2fr) 70px 110px 64px 78px;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
 .irow:last-child{border-bottom:0}
 .irow.h{font-size:13px;color:var(--mut);font-weight:600;background:var(--bg)}
 .irow.ok{background:rgba(22,163,74,.08)}
@@ -75,6 +76,9 @@ a.orow:hover{background:var(--accbg)}
 .irow .rq input.short{border-color:#d97706;background:rgba(217,119,6,.12);color:#d97706}
 .irow .rq .sh{display:block;text-align:center;font-size:12px;color:#d97706;min-height:16px}
 .irow .ck{display:flex;justify-content:center}
+.irow .bx input{font:inherit;font-size:18px;font-weight:700;width:100%;padding:7px 4px;text-align:center;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--tx)}
+.irow .bx input.over{border-color:#d97706;background:rgba(217,119,6,.12);color:#d97706}
+.irow .bx input:disabled{opacity:.6;cursor:not-allowed}
 .irow .lb{display:none}
 .chk{appearance:none;-webkit-appearance:none;width:34px;height:34px;border-radius:9px;border:2px solid var(--line);background:var(--field);cursor:pointer;display:grid;place-items:center;margin:0}
 .chk:checked{background:#16a34a;border-color:#16a34a}
@@ -82,15 +86,16 @@ a.orow:hover{background:var(--accbg)}
 .chk:disabled,.irow .rq input:disabled{opacity:.6;cursor:not-allowed}
 @media (max-width:720px){
   .irow.h{display:none}
-  .irow{grid-template-columns:1fr 84px 50px;grid-template-areas:"nm nm nm" "bc bc bc" "oq rq ck";gap:6px 10px;padding:12px 14px}
+  .irow{grid-template-columns:1fr 76px 50px 64px;grid-template-areas:"nm nm nm nm" "bc bc bc bc" "oq rq ck bx";gap:6px 10px;padding:12px 14px}
   .irow .no{display:none}
   .irow .nm{grid-area:nm;font-size:15px;font-weight:600}
   .irow .bc{grid-area:bc;font-size:13px;color:var(--mut)}
   .irow .oq{grid-area:oq;text-align:left;font-size:15px;font-weight:400}
   .irow .oq b{font-size:20px}
-  .irow .rq{grid-area:rq}.irow .ck{grid-area:ck}
+  .irow .rq{grid-area:rq}.irow .ck{grid-area:ck}.irow .bx{grid-area:bx}
   .irow .lb{display:inline;color:var(--mut);margin-right:6px}
   .chk{width:42px;height:42px}
+  .irow .bx .lb{display:block;margin:0 0 2px;font-size:11px;text-align:center}
 }
 .bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 .bar .pri{width:auto;flex:1;min-width:180px;margin:0}
@@ -113,7 +118,7 @@ button.danger{color:var(--bad);border-color:var(--bad)}
 <!-- 列表 -->
 <section id="v-list">
   <div class="row"><h1>酷澎訂單</h1><button class="sec" id="lock">登出</button></div>
-  <p class="sub">點訂單編號進去備貨。商品有任何一項打勾＝準備中，全部打勾＝準備完成。</p>
+  <p class="sub">點訂單編號進去備貨。商品有任何一項打勾＝準備中，全部打勾＝準備完成，填了物流號碼＋箱數＝已裝箱。</p>
   <div class="top">
     <input type="file" id="file" accept=".xlsx,.xls" multiple hidden>
     <button class="pri" id="pick">＋ 上傳酷澎 PO 檔（.xlsx）</button>
@@ -146,7 +151,7 @@ button.danger{color:var(--bad);border-color:var(--bad)}
 
   <h2 class="sec2">商品明細 <span class="muted" style="font-size:14px;font-weight:400" id="d_sum"></span><span class="sp"></span><button class="sec" id="allchk">全部打勾</button></h2>
   <div class="items" id="items"></div>
-  <p class="muted" style="font-size:13px">準備數量預設＝訂單數量；缺貨時改成實際有的數量，再打勾。打勾＝這個數量有貨、已準備好。</p>
+  <p class="muted" style="font-size:13px">準備數量預設＝訂單數量；缺貨時改成實際有的數量，再打勾。打勾＝這個數量有貨、已準備好。箱號預設第 1 箱，放到其他箱時手動改。</p>
   <div class="msg bad" id="dmsg"></div>
   <div class="bar">
     <button class="pri ship" id="ship">標記已出貨</button>
@@ -155,7 +160,7 @@ button.danger{color:var(--bad);border-color:var(--bad)}
   </div>
 </section>
 </div>
-<p class="ver">版本更新:2026/12/12 12:30</p>
+<p class="ver">版本更新:2026/12/12 16:00</p>
 </main>
 <script src="../../assets/dept.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -171,7 +176,7 @@ async function rpc(fn,body){
   if(!r.ok){const e=new Error(/access_denied/.test(t)?'密碼錯誤或已更換，請重新登入':(t.match(/"message":"([^"]+)"/)||[])[1]||('HTTP '+r.status));throw e;}
   return t?JSON.parse(t):null;
 }
-const STS=['新訂單','準備中','準備完成','已出貨'];
+const STS=['新訂單','準備中','準備完成','已裝箱','已出貨'];
 const stTag=s=>`<span class="st s${STS.indexOf(s)}">${esc(s)}</span>`;
 function dueCls(d,s){if(!d||s==='已出貨')return '';const t=new Date();t.setHours(0,0,0,0);const n=Math.round((new Date(d+'T00:00:00')-t)/864e5);return n<0?'late':n<=2?'soon':'';}
 const money=v=>'$'+Math.round(Number(v)||0).toLocaleString('en-US');
@@ -193,7 +198,7 @@ start(); // dept.js 可能已經先顯示 #app
 
 /* ---------- 列表 ---------- */
 let all=[],filt='open';
-const FILTERS=[['open','未出貨'],['新訂單','新訂單'],['準備中','準備中'],['準備完成','準備完成'],['已出貨','已出貨'],['all','全部']];
+const FILTERS=[['open','未出貨'],['新訂單','新訂單'],['準備中','準備中'],['準備完成','準備完成'],['已裝箱','已裝箱'],['已出貨','已出貨'],['all','全部']];
 async function loadList(){
   try{all=await rpc('cp_order_list',{});$('lmsg').textContent='';}
   catch(e){$('lmsg').textContent=e.message;all=[];}
@@ -286,7 +291,7 @@ function drawDetail(){
   if(document.activeElement!==$('d_trk'))$('d_trk').value=o.tracking_no||'';
   if(document.activeElement!==$('d_box'))$('d_box').value=o.boxes??'';
   $('d_trk').disabled=$('d_box').disabled=false;
-  $('items').innerHTML=`<div class="irow h"><span>#</span><span>條碼</span><span>品名</span><span style="text-align:center">訂單數量</span><span style="text-align:center">準備數量</span><span style="text-align:center">有貨</span></div>`+
+  $('items').innerHTML=`<div class="irow h"><span>#</span><span>條碼</span><span>品名</span><span style="text-align:center">訂單數量</span><span style="text-align:center">準備數量</span><span style="text-align:center">有貨</span><span style="text-align:center">箱號</span></div>`+
     it.map(i=>`<div class="irow${i.checked?' ok':''}" data-id="${i.id}">
       <span class="no">${i.line_no}</span>
       <span class="bc">${esc(i.barcode)}</span>
@@ -294,12 +299,15 @@ function drawDetail(){
       <span class="oq"><span class="lb">訂單</span><b>${i.order_qty}</b></span>
       <span class="rq"><input type="number" inputmode="numeric" min="0" max="${i.order_qty}" value="${i.ready_qty}" class="${i.ready_qty<i.order_qty?'short':''}" ${shipped?'disabled':''} aria-label="準備數量"><span class="sh">${i.ready_qty<i.order_qty?'缺 '+(i.order_qty-i.ready_qty):''}</span></span>
       <span class="ck"><input type="checkbox" class="chk" ${i.checked?'checked':''} ${shipped?'disabled':''} aria-label="有貨已準備"></span>
+      <span class="bx"><span class="lb">箱</span><input type="number" inputmode="numeric" min="1" value="${i.box_no??1}" class="${o.boxes&&(i.box_no??1)>o.boxes?'over':''}" ${shipped?'disabled':''} aria-label="箱號" title="${o.boxes&&(i.box_no??1)>o.boxes?'箱號超過箱數':''}"></span>
     </div>`).join('');
   $('items').querySelectorAll('.irow[data-id]').forEach(row=>{
-    const id=+row.dataset.id,q=row.querySelector('input[type=number]'),c=row.querySelector('.chk');
+    const id=+row.dataset.id,q=row.querySelector('.rq input'),c=row.querySelector('.chk'),bx=row.querySelector('.bx input');
     q.onchange=()=>saveItem(id,q.value,null);
     q.onfocus=()=>q.select();
     c.onchange=()=>saveItem(id,q.value,c.checked);
+    bx.onchange=()=>saveBox(id,bx.value);
+    bx.onfocus=()=>bx.select();
   });
   refreshHead();
 }
@@ -310,11 +318,14 @@ function refreshHead(){
   const oq=it.reduce((a,i)=>a+i.order_qty,0),rq=it.reduce((a,i)=>a+i.ready_qty,0);
   const oa=it.reduce((a,i)=>a+i.order_qty*Number(i.unit_price||0),0),ra=it.reduce((a,i)=>a+i.ready_qty*Number(i.unit_price||0),0);
   $('d_amt').innerHTML=money(oa)+(ra<oa?` <span style="font-size:13px;color:#d97706;font-weight:600">（準備 ${money(ra)}）</span>`:'');
-  $('d_sum').textContent=`共 ${it.length} 項・訂單 ${oq} 件・準備 ${rq} 件${rq<oq?'（缺 '+(oq-rq)+' 件）':''}`;
+  const byBox={};it.forEach(i=>{const b=i.box_no??1;byBox[b]=(byBox[b]||0)+i.ready_qty;});
+  const bks=Object.keys(byBox).map(Number).sort((a,b)=>a-b);
+  $('d_sum').textContent=`共 ${it.length} 項・訂單 ${oq} 件・準備 ${rq} 件${rq<oq?'（缺 '+(oq-rq)+' 件）':''}`+(bks.length>1?'・'+bks.map(b=>`第${b}箱 ${byBox[b]} 件`).join('、'):'');
   const shipped=!!o.shipped_at;
   $('ship').hidden=shipped;$('unship').hidden=!shipped;$('allchk').hidden=shipped;
-  $('ship').disabled=o.status!=='準備完成';
-  $('ship').textContent=o.status==='準備完成'?'標記已出貨':'全部打勾後才能標記已出貨';
+  const allOk=it.length>0&&k===it.length;
+  $('ship').disabled=!allOk;
+  $('ship').textContent=allOk?'標記已出貨':'全部打勾後才能標記已出貨';
 }
 async function saveItem(id,qty,chk){
   const i=cur.items.find(x=>x.id===id);
@@ -322,6 +333,14 @@ async function saveItem(id,qty,chk){
   const old={...i};i.ready_qty=q;if(chk!==null)i.checked=chk;
   try{cur.order.status=await rpc('cp_item_set',{p_item:id,p_qty:q,p_checked:chk});$('dmsg').textContent='';}
   catch(e){Object.assign(i,old);$('dmsg').textContent='沒有存到：'+e.message;}
+  drawDetail();
+}
+async function saveBox(id,val){
+  const i=cur.items.find(x=>x.id===id);
+  let b=parseInt(val,10);if(isNaN(b)||b<1)b=1;if(b>999)b=999;
+  const old=i.box_no;i.box_no=b;
+  try{await rpc('cp_item_box',{p_item:id,p_box:b});$('dmsg').textContent='';}
+  catch(e){i.box_no=old;$('dmsg').textContent='箱號沒有存到：'+e.message;}
   drawDetail();
 }
 $('allchk').onclick=async()=>{
@@ -336,6 +355,8 @@ async function saveHead(){
   const b=$('d_box').value===''?null:Math.max(0,parseInt($('d_box').value,10)||0);
   try{await rpc('cp_order_set',{p_po:cur.order.po_no,p_tracking:$('d_trk').value,p_boxes:b});
     cur.order.tracking_no=$('d_trk').value.trim()||null;cur.order.boxes=b;
+    try{const r=await rpc('cp_order_get',{p_po:cur.order.po_no});cur.order.status=r.order.status;}catch(_){}
+    drawDetail();
     $('d_saved').textContent='✓ 已儲存';setTimeout(()=>$('d_saved').textContent='',2000);}
   catch(e){$('d_saved').textContent='';$('dmsg').textContent='物流號碼／箱數沒有存到：'+e.message;}
 }
