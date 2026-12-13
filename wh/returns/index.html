@@ -481,7 +481,7 @@ function drawDetail(){
     :`<tr><td colspan="7" class="muted">${dMode==='yes'?'還沒有收到任何包裹':'全部都收到了 🎉'}</td></tr>`;
   bindStat(tb,()=>openBatch(b));
 }
-const CAT=[['u','未取數量'],['r','辦退數量'],['o','其他異常']];
+const CAT=[['u','未取'],['r','辦退'],['o','其他異常']];
 const catOf=x=>/未取/.test(x||'')?'u':/辦退/.test(x||'')?'r':'o';
 function catHtml(c){return CAT.filter(([k])=>c[k+'_n']).map(([k,l])=>`<span>${l} <b class="${c[k+'_got']==c[k+'_n']?'ok':'warn'}">${c[k+'_got']}/${c[k+'_n']}</b></span>`).join('');}
 function cntTxt(b){const t=CAT.filter(([k])=>b[k+'_n']).map(([k,l])=>`${l} ${b[k+'_got']}/${b[k+'_n']}`);return t.length?' · '+t.join(' · '):'';}
