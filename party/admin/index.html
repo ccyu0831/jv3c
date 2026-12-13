@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>尾牙遊戲 · 管理</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--red:#a3111f;--gold:#ffcc2e;--ink:#1d1012;--mut:#6b5a5c;--line:#e8dede;--bg:#fbf6f6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+header{background:var(--red);color:#fff;padding:18px 16px}
+header div{max-width:960px;margin:0 auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{margin:0;font-size:26px;font-weight:900}
+header a{color:#fff;background:rgba(255,255,255,.16);padding:6px 12px;border-radius:999px;text-decoration:none;font-size:14px;font-weight:700}
+header .sp{flex:1}
+main{max-width:960px;margin:0 auto;padding:16px}
+nav.jump{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;position:sticky;top:0;background:var(--bg);z-index:2;padding-top:8px}
+nav.jump a{flex:none;color:var(--red);text-decoration:none;font-weight:700;font-size:14px;padding:6px 10px;border-radius:8px;background:#fff;border:1px solid var(--line)}
+section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0}
+h2{margin:0 0 4px;font-size:20px}
+.sub{margin:0 0 12px;color:var(--mut);font-size:14px}
+label{display:block;font-size:14px;font-weight:700;margin:8px 0 4px}
+input,select,textarea{width:100%;padding:10px;border:1.5px solid #d9cccc;border-radius:10px;background:#fff;color:var(--ink);font-size:16px}
+textarea{min-height:120px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.btn{border:0;border-radius:10px;background:var(--red);color:#fff;font-weight:800;padding:10px 18px;min-height:44px}
+.btn.sec{background:#fff;color:var(--red);border:1.5px solid var(--red)}
+.btn.warn{background:#b42318}
+.btn:disabled{opacity:.5}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.msg{font-weight:700;font-size:14px}.msg.ok{color:#15803d}.msg.bad{color:#b42318}
+.item{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:#fffdfd}
+.item .hd{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.item .hd b{flex:1}
+.ib{border:1px solid var(--line);background:#fff;border-radius:8px;min-width:36px;min-height:36px;color:var(--ink)}
+.ib.del{color:#b42318}
+.opts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 8px;align-items:center}
+.opts input[type=radio]{width:22px;height:22px;accent-color:#15803d}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+td select{width:auto;padding:6px}
+.scroll{overflow-x:auto}
+.danger{border-color:#f2b8b5;background:#fff8f7}
+.clear{display:grid;gap:10px}
+.clear div{border:1px solid #f2b8b5;border-radius:12px;padding:12px;background:#fff}
+.clear p{margin:4px 0 8px;font-size:14px;color:var(--mut)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.card{border:2px dashed #d9cccc;border-radius:12px;padding:14px;text-align:center}
+.card img{width:100%;image-rendering:pixelated}
+.card b{display:block;font-size:30px;color:var(--red)}
+.card small{color:var(--mut);word-break:break-all}
+#gate{max-width:380px;margin:60px auto;padding:0 16px}
+@media print{header,nav.jump,section:not(#s-qr),#s-qr .row,#s-qr .sub{display:none!important}body{background:#fff}section{border:0}.card{break-inside:avoid}}
+</style>
+</head><body>
+<header><div><h1>尾牙遊戲 · 管理</h1><span class="sp"></span><a href="../host/" target="_blank" rel="noopener">開主持大螢幕</a><a href="../" target="_blank" rel="noopener">開玩家頁</a></div></header>
+<div id="gate"><section><h2>請輸入尾牙遊戲密碼</h2><input id="gpw" type="password" autocomplete="current-password"><div class="row"><button class="btn" id="gbtn">進入</button><span class="msg bad" id="gm"></span></div></section></div>
+<main id="app" hidden>
+<nav class="jump"><a href="#s-set">基本設定</a><a href="#s-quiz">搶答題目</a><a href="#s-price">猜價格</a><a href="#s-vote">投票</a><a href="#s-prize">抽獎獎項</a><a href="#s-qr">桌號 QR</a><a href="#s-players">玩家名單</a><a href="#s-win">抽獎結果</a><a href="#s-clear">清空資料</a><a href="#s-pw">密碼</a></nav>
+
+<section id="s-set"><h2>基本設定</h2><p class="sub">改完按儲存。主持大螢幕要按上方「重新載入題目」才會套用。</p>
+<div class="grid">
+<div><label for="st-title">活動名稱</label><input id="st-title"></div>
+<div><label for="st-tables">桌數</label><input id="st-tables" type="number" min="1" max="12"></div>
+<div><label for="st-quiz">搶答每題秒數</label><input id="st-quiz" type="number" min="5" max="60"></div>
+<div><label for="st-price">猜價格每件秒數</label><input id="st-price" type="number" min="5" max="90"></div>
+<div><label for="st-goal">搖手機終點（每人平均搖幾下）</label><input id="st-goal" type="number" min="10" max="300"></div>
+</div><div class="row"><button class="btn" data-save="set">儲存設定</button><span class="msg" id="m-set"></span></div></section>
+
+<section id="s-quiz"><h2>搶答題目</h2><p class="sub">每題 2～4 個選項，圈選正確答案。答對又快，最高 1000 分。</p><div id="ed-quiz"></div>
+<div class="row"><button class="btn sec" data-add="quiz">＋ 新增一題</button><button class="btn" data-save="quiz">儲存題目</button><span class="msg" id="m-quiz"></span></div></section>
+
+<section id="s-price"><h2>猜價格商品</h2><p class="sub">圖片可以貼網址（例如官網或蝦皮的商品圖），沒有就留空。</p><div id="ed-price"></div>
+<div class="row"><button class="btn sec" data-add="price">＋ 新增商品</button><button class="btn" data-save="price">儲存商品</button><span class="msg" id="m-price"></span></div></section>
+
+<section id="s-vote"><h2>投票題目</h2><p class="sub">選項一行一個，最多 8 個。</p><div id="ed-vote"></div>
+<div class="row"><button class="btn sec" data-add="vote">＋ 新增投票</button><button class="btn" data-save="vote">儲存投票</button><span class="msg" id="m-vote"></span></div></section>
+
+<section id="s-prize"><h2>抽獎獎項</h2><p class="sub">一行一個，照抽獎順序排（通常從小獎抽到大獎）。抽獎時每個人預設只能中一次。</p>
+<textarea id="ed-prize" rows="8"></textarea>
+<div class="row"><button class="btn" data-save="prize">儲存獎項</button><span class="msg" id="m-prize"></span></div></section>
+
+<section id="s-qr"><h2>桌號 QR Code 卡</h2><p class="sub">印出來放在每桌，掃了會自動帶入桌號。按「列印」只會印這些卡片。</p>
+<div class="cards" id="cards"></div><div class="row"><button class="btn" onclick="window.print()">列印</button></div></section>
+
+<section id="s-players"><h2>玩家名單</h2><p class="sub">可以幫坐錯桌的人換桌、改名或刪除。</p>
+<div class="row" style="margin:0 0 8px"><button class="btn sec" id="rp">重新整理</button><span class="msg" id="m-pl"></span></div>
+<div class="scroll"><table><thead><tr><th>名字</th><th>桌號</th><th>總分</th><th></th></tr></thead><tbody id="pl"></tbody></table></div></section>
+
+<section id="s-win"><h2>抽獎結果</h2><div id="wins"></div></section>
+
+<section id="s-clear" class="danger"><h2>清空資料</h2><p class="sub">清掉後無法復原。題目、商品、獎項和設定不會被清掉。</p>
+<div class="clear">
+<div><b>只清空分數</b><p>刪除所有作答、得分、搖手機和賓果紀錄。玩家名單和抽獎結果保留，大家不用重新加入。</p><button class="btn warn" data-clear="scores">清空分數</button></div>
+<div><b>只清空抽獎結果</b><p>刪除得獎名單，所有人重新有抽獎資格。</p><button class="btn warn" data-clear="draw">清空抽獎結果</button></div>
+<div><b>全部清空（彩排完用這個）</b><p>刪除所有玩家、分數和抽獎結果。大家的手機要重新輸入名字加入。</p><button class="btn warn" data-clear="all">全部清空</button></div>
+</div><p class="msg" id="m-clear"></p></section>
+
+<section id="s-pw"><h2>更改密碼</h2><p class="sub">主持大螢幕和這個管理頁共用這組密碼。</p>
+<div class="grid"><div><label for="np1">新密碼（至少 4 個字）</label><input id="np1" type="password" autocomplete="new-password"></div><div><label for="np2">再輸入一次</label><input id="np2" type="password" autocomplete="new-password"></div></div>
+<div class="row"><button class="btn" id="pwb">更改密碼</button><span class="msg" id="m-pw"></span></div></section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="../common.js"></script>
+<script>
+{
+let PW=ls.get('party_pw',''),C={},SET={};
+const PLAYER_URL=new URL('../',location.href).href;
+const msg=(id,t,ok)=>{const e=$('#'+id);e.className='msg '+(ok?'ok':'bad');e.textContent=t;if(ok)setTimeout(()=>{if(e.textContent==t)e.textContent=''},3000)};
+const D={quiz:[],price:[],vote:[]};
+
+function edQuiz(){$('#ed-quiz').innerHTML=D.quiz.map((q,i)=>`<div class="item" data-i="${i}"><div class="hd"><b>第 ${i+1} 題</b><button class="ib" data-mv="quiz" data-i="${i}" data-d="-1" aria-label="上移">↑</button><button class="ib" data-mv="quiz" data-i="${i}" data-d="1" aria-label="下移">↓</button><button class="ib del" data-del="quiz" data-i="${i}">刪除</button></div>
+  <input class="q" value="${esc(q.q)}" placeholder="題目"><div class="opts" style="margin-top:8px">${[0,1,2,3].map(j=>`<input type="radio" name="a${i}" value="${j}" ${q.a==j?'checked':''} aria-label="選項 ${j+1} 是正確答案"><input class="o" value="${esc(q.o[j]||'')}" placeholder="選項 ${j+1}${j>1?'（可留空）':''}">`).join('')}</div></div>`).join('')||'<p class="sub">還沒有題目</p>'}
+function edPrice(){$('#ed-price').innerHTML=D.price.map((x,i)=>`<div class="item"><div class="hd"><b>第 ${i+1} 件</b><button class="ib" data-mv="price" data-i="${i}" data-d="-1" aria-label="上移">↑</button><button class="ib" data-mv="price" data-i="${i}" data-d="1" aria-label="下移">↓</button><button class="ib del" data-del="price" data-i="${i}">刪除</button></div>
+  <div class="grid"><div><label>商品名稱</label><input class="n" value="${esc(x.n)}"></div><div><label>售價（元）</label><input class="p" type="number" min="1" value="${esc(x.p)}"></div></div><label>圖片網址（可留空）</label><input class="img" value="${esc(x.img||'')}" placeholder="https://…"></div>`).join('')||'<p class="sub">還沒有商品</p>'}
+function edVote(){$('#ed-vote').innerHTML=D.vote.map((v,i)=>`<div class="item"><div class="hd"><b>投票 ${i+1}</b><button class="ib del" data-del="vote" data-i="${i}">刪除</button></div>
+  <label>題目</label><input class="t" value="${esc(v.t)}" placeholder="例如：最佳造型獎"><label>選項（一行一個）</label><textarea class="o" rows="5">${esc(v.o.join('\n'))}</textarea></div>`).join('')||'<p class="sub">還沒有投票題目</p>'}
+function readQuiz(){return [...document.querySelectorAll('#ed-quiz .item')].map((el,i)=>{const o=[...el.querySelectorAll('.o')].map(x=>x.value.trim());const r=el.querySelector('input[type=radio]:checked');return{q:el.querySelector('.q').value.trim(),o,a:r?+r.value:0}})}
+function readPrice(){return [...document.querySelectorAll('#ed-price .item')].map(el=>({n:el.querySelector('.n').value.trim(),p:+el.querySelector('.p').value,img:el.querySelector('.img').value.trim()}))}
+function readVote(){return [...document.querySelectorAll('#ed-vote .item')].map(el=>({t:el.querySelector('.t').value.trim(),o:el.querySelector('.o').value.split('\n').map(s=>s.trim()).filter(Boolean)}))}
+const READ={quiz:readQuiz,price:readPrice,vote:readVote},ED={quiz:edQuiz,price:edPrice,vote:edVote};
+const BLANK={quiz:()=>({q:'',o:['','','',''],a:0}),price:()=>({n:'',p:'',img:''}),vote:()=>({t:'',o:[]})};
+
+function cards(){const n=+(SET.tables||5);$('#cards').innerHTML=Array.from({length:n},(_,i)=>{const u=PLAYER_URL+'?t='+(i+1);let img='';try{const q=qrcode(0,'M');q.addData(u);q.make();img=q.createImgTag(8,2)}catch(e){}
+  return `<div class="card">${img}<b>第 ${i+1} 桌</b><span>掃碼加入尾牙遊戲</span><br><small>${esc(u.replace(/^https?:\/\//,''))}</small></div>`}).join('')}
+
+async function load(){
+  const d=await rpc('party_content_get',{p_pw:PW});C=d.content||{};SET=d.settings||{};
+  $('#st-title').value=SET.title||'';$('#st-tables').value=SET.tables||5;$('#st-quiz').value=SET.quiz_sec||15;$('#st-price').value=SET.price_sec||20;$('#st-goal').value=SET.shake_goal||60;
+  D.quiz=(C.quiz||[]).map(q=>({...q,o:[...q.o,'','','',''].slice(0,4)}));D.price=C.price||[];D.vote=C.vote||[];
+  edQuiz();edPrice();edVote();$('#ed-prize').value=(C.prize||[]).join('\n');cards();
+  players();wins();
+}
+async function players(){
+  try{const L=await rpc('party_players_admin',{p_pw:PW});const n=+(SET.tables||5);
+    $('#pl').innerHTML=L.map(p=>`<tr data-id="${esc(p.id)}"><td><input class="pn" value="${esc(p.name)}" maxlength="12" style="min-width:8em"></td><td><select class="pt">${Array.from({length:n},(_,i)=>`<option ${p.table==i+1?'selected':''}>${i+1}</option>`).join('')}</select></td><td>${p.score.toLocaleString()}</td><td style="white-space:nowrap"><button class="ib" data-ps="1">儲存</button> <button class="ib del" data-pd="1">刪除</button></td></tr>`).join('')||'<tr><td colspan="4">還沒有玩家</td></tr>';
+    msg('m-pl',`共 ${L.length} 人`,true)}catch(e){msg('m-pl',errMsg(e))}
+}
+async function wins(){try{const W=await rpc('party_winners_list');$('#wins').innerHTML=W.length?`<table><thead><tr><th>獎項</th><th>得主</th><th>桌號</th></tr></thead><tbody>${W.map(w=>`<tr><td>${esc(w.prize)}</td><td>${esc(w.name)}</td><td>${w.table}</td></tr>`).join('')}</tbody></table>`:'<p class="sub">還沒有抽獎</p>'}catch(e){}}
+
+document.addEventListener('click',async e=>{
+  const t=e.target;
+  if(t.dataset.add){const k=t.dataset.add;D[k]=READ[k]();D[k].push(BLANK[k]());ED[k]();return}
+  if(t.dataset.del){const k=t.dataset.del;D[k]=READ[k]();D[k].splice(+t.dataset.i,1);ED[k]();return}
+  if(t.dataset.mv){const k=t.dataset.mv,i=+t.dataset.i,j=i+ +t.dataset.d;D[k]=READ[k]();if(j<0||j>=D[k].length)return;[D[k][i],D[k][j]]=[D[k][j],D[k][i]];ED[k]();return}
+  if(t.dataset.save){const k=t.dataset.save;t.disabled=true;
+    try{
+      if(k=='set'){const s={title:$('#st-title').value.trim()||'尾牙',tables:Math.max(1,Math.min(12,+$('#st-tables').value||5)),quiz_sec:Math.max(5,+$('#st-quiz').value||15),price_sec:Math.max(5,+$('#st-price').value||20),shake_goal:Math.max(10,+$('#st-goal').value||60)};
+        await rpc('party_settings_save',{p_pw:PW,p_settings:s});SET={...SET,...s};cards();players();}
+      else if(k=='prize'){const items=$('#ed-prize').value.split('\n').map(s=>s.trim()).filter(Boolean);await rpc('party_content_save',{p_pw:PW,p_kind:'prize',p_items:items});}
+      else{
+        let items=READ[k]();
+        if(k=='quiz'){for(const[i,q]of items.entries()){q.o=q.o.filter((o,j)=>o||j<2);if(!q.q||q.o.length<2||q.o.slice(0,2).some(o=>!o))throw new Error(`第 ${i+1} 題的題目或前兩個選項沒填`);if(!q.o[q.a])throw new Error(`第 ${i+1} 題的正確答案是空白選項`)}}
+        if(k=='price'){for(const[i,x]of items.entries())if(!x.n||!(x.p>0))throw new Error(`第 ${i+1} 件商品的名稱或售價沒填`)}
+        if(k=='vote'){for(const[i,v]of items.entries()){if(!v.t||v.o.length<2)throw new Error(`投票 ${i+1} 的題目或選項不足（至少 2 個）`);if(v.o.length>8)throw new Error(`投票 ${i+1} 超過 8 個選項`)}}
+        await rpc('party_content_save',{p_pw:PW,p_kind:k,p_items:items});D[k]=k=='quiz'?items.map(q=>({...q,o:[...q.o,'','','',''].slice(0,4)})):items;ED[k]();
+      }
+      msg('m-'+k,'已儲存',true);
+    }catch(err){msg('m-'+k,err.message&&!err.code?err.message:'儲存失敗：'+errMsg(err))}
+    t.disabled=false;return}
+  if(t.dataset.ps||t.dataset.pd){const tr=t.closest('tr'),id=tr.dataset.id;
+    try{if(t.dataset.pd){if(!confirm(`確定刪除「${tr.querySelector('.pn').value}」？他的分數也會一起刪掉。`))return;await rpc('party_player_del',{p_pw:PW,p_id:id})}
+      else await rpc('party_player_set',{p_pw:PW,p_id:id,p_name:tr.querySelector('.pn').value,p_table:+tr.querySelector('.pt').value});
+      players()}catch(err){msg('m-pl',errMsg(err))}return}
+  if(t.dataset.clear){const k=t.dataset.clear,name={scores:'清空分數',draw:'清空抽獎結果',all:'全部清空'}[k];
+    const v=prompt(`確定要「${name}」嗎？清掉後無法復原。\n請輸入「清空」兩個字確認：`);
+    if(v===null)return;if(v.trim()!=='清空'){msg('m-clear','沒有清空（確認文字不對）');return}
+    t.disabled=true;try{await rpc('party_clear',{p_pw:PW,p_what:k});msg('m-clear',`已${name}`,true);players();wins()}catch(err){msg('m-clear',errMsg(err))}t.disabled=false;return}
+});
+$('#rp').onclick=()=>{players();wins()};
+$('#pwb').onclick=async()=>{const a=$('#np1').value,b=$('#np2').value;if(a.length<4)return msg('m-pw','密碼至少 4 個字');if(a!==b)return msg('m-pw','兩次輸入不一樣');
+  try{await rpc('party_set_pw',{p_pw:PW,p_new:a});PW=a;ls.set('party_pw',a);$('#np1').value=$('#np2').value='';msg('m-pw','已更改，主持大螢幕要用新密碼重新登入',true)}catch(e){msg('m-pw',errMsg(e))}};
+async function enter(){$('#gate').hidden=true;$('#app').hidden=false;try{await load()}catch(e){alert('載入失敗：'+errMsg(e))}}
+async function go(){const v=$('#gpw').value;if(!v)return;try{if(await rpc('party_host_check',{p_pw:v})=='ok'){PW=v;ls.set('party_pw',v);enter()}else $('#gm').textContent='密碼不對'}catch(e){$('#gm').textContent=errMsg(e)}}
+$('#gbtn').onclick=go;$('#gpw').addEventListener('keydown',e=>{if(e.key=='Enter')go()});
+(async()=>{if(PW){try{if(await rpc('party_host_check',{p_pw:PW})=='ok')return enter()}catch(e){}}$('#gpw').focus()})();
+}
+</script>
+</body></html>

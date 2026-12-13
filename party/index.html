@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#a3111f">
+<title>尾牙遊戲</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--red:#a3111f;--deep:#6e0a14;--gold:#ffcc2e;--ink:#1a1a1a;--mut:#6b6b6b}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 "Noto Sans TC",system-ui,sans-serif;display:flex;flex-direction:column;overscroll-behavior:none}
+button,input{font-family:inherit}
+button{cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{background:var(--red);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px}
+header b{font-size:17px}
+header span{margin-left:auto;font-size:14px;opacity:.95;text-align:right}
+header button{background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:999px;padding:6px 12px;font-size:13px;min-height:34px}
+#bar{height:6px;background:#eee}#bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .25s linear}
+#v{flex:1;display:flex;flex-direction:column;min-height:0;padding-bottom:env(safe-area-inset-bottom)}
+.pw{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px;gap:8px}
+.pw b{font-size:26px;line-height:1.2}.pw p{margin:0;opacity:.85;font-size:17px}
+.pw .huge{font-size:52px}
+.pw i{font-style:normal;font-size:72px;font-weight:900;line-height:1}
+.good{background:#1f9a5e;color:#fff}.bad{background:#d63c45;color:#fff}.win{background:var(--gold);color:#2a0505}
+.form{flex:1;display:flex;flex-direction:column;justify-content:center;padding:24px;gap:12px;max-width:460px;width:100%;margin:0 auto}
+.form h1{margin:0;font-size:28px}.form p{margin:0;color:var(--mut)}
+.form input{font-size:20px;padding:14px;border:2px solid #ddd;border-radius:12px;background:#fff;color:var(--ink);width:100%}
+.tsel{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tsel button{min-height:52px;border:2px solid #ddd;border-radius:12px;background:#fff;color:var(--ink);font-size:20px;font-weight:800}
+.tsel .on{background:var(--red);border-color:var(--red);color:#fff}
+.big-btn{border:0;border-radius:14px;background:var(--red);color:#fff;font-weight:900;font-size:20px;padding:16px;min-height:56px}
+.big-btn:disabled{opacity:.4}
+.msg{color:#d63c45;min-height:1.5em;font-weight:700}
+.opts{flex:1;display:grid;grid-template-rows:repeat(var(--n,4),1fr);gap:10px;padding:12px}
+.opts button{border:0;border-radius:14px;color:#fff;font-size:22px;font-weight:800;display:flex;align-items:center;gap:12px;padding:0 18px;text-align:left;line-height:1.25}
+.opts em{font-style:normal;font-size:30px}
+.vote button{background:#fff;color:var(--ink);border:2px solid #e3e3e3}
+.pad{flex:1;display:flex;flex-direction:column;padding:12px;gap:10px;max-width:460px;width:100%;margin:0 auto}
+.pad h2{margin:0;font-size:20px;text-align:center}
+.disp{font-size:42px;font-weight:900;text-align:right;padding:8px 14px;background:#f3f3f5;border-radius:14px}
+.keys{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.keys button{border:0;border-radius:14px;background:#f0f0f2;color:var(--ink);font-size:28px;font-weight:700;min-height:56px}
+.keys .go{background:var(--red);color:#fff;font-size:20px}
+.shk{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center}
+.shk p{margin:0}
+.cnt{font-size:80px;font-weight:900;line-height:1;color:var(--red)}
+.tapb{width:230px;height:230px;border-radius:50%;border:0;background:var(--red);color:#fff;font-size:56px;font-weight:900;box-shadow:0 10px 0 #6e0a14;user-select:none;-webkit-user-select:none}
+.tapb:active{transform:translateY(8px);box-shadow:0 2px 0 #6e0a14}
+.bc{flex:1;display:flex;flex-direction:column;padding:12px;gap:10px;max-width:460px;width:100%;margin:0 auto}
+.last{display:flex;align-items:center;justify-content:center;gap:12px;font-weight:700}
+.last b{display:inline-grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--red);color:#fff;font-size:28px;border:4px solid var(--gold)}
+.bh,.bgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.bh b{text-align:center;color:var(--red);font-size:24px}
+.bgrid button{aspect-ratio:1;border:0;border-radius:10px;background:#f0f0f2;color:var(--ink);font-weight:800;font-size:22px}
+.bgrid .on{background:var(--red);color:#fff}.bgrid .fr{font-size:13px;background:var(--red);color:#fff}
+.bgrid .no{animation:nope .3s}
+@keyframes nope{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.bgo{border:0;border-radius:14px;background:var(--gold);color:#2a0505;font-weight:900;font-size:26px;padding:14px;margin-top:auto}
+.bgo:disabled{opacity:.35}
+.hint{font-size:14px;color:var(--mut);text-align:center;margin:0}
+.rk{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:340px;margin-top:10px}
+.rk div{background:rgba(0,0,0,.06);border-radius:14px;padding:12px}
+.rk b{display:block;font-size:30px}
+</style>
+</head><body>
+<header><b id="ttl">尾牙遊戲</b><span id="who"></span></header>
+<div id="bar"><i></i></div>
+<div id="v"><div class="pw"><p>載入中…</p></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="common.js"></script>
+<script>
+{
+const V=$('#v'),BAR=$('#bar i');
+const view=h=>{V.innerHTML=h};
+const wait=(t,s,cls='')=>`<div class="pw ${cls}"><b>${t}</b>${s?`<p>${s}</p>`:''}</div>`;
+const res=(ok,t,s)=>`<div class="pw ${ok?'good':'bad'}"><i>${ok?'✓':'✗'}</i><b>${t}</b><p>${s}</p></div>`;
+const qs=new URLSearchParams(location.search),QT=parseInt(qs.get('t'))||0;
+let tok=ls.get('party_tok',null),me=null,cfg={tables:5,title:'尾牙'},st=null,timer=0,A={};
+const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+function setWho(){$('#who').innerHTML=me?`${esc(me.name)} · 第 ${me.table} 桌 <button data-a="edit">改</button>`:''}
+function bar(sec){clearInterval(timer);BAR.style.width='0';if(!sec)return;const f=()=>{const l=leftMs(st,sec);BAR.style.width=Math.max(0,Math.min(100,l/(sec*10)))+'%';if(l<=0)clearInterval(timer)};f();timer=setInterval(f,250)}
+
+function joinForm(edit){
+  let t=edit&&me?me.table:(QT||ls.get('party_t',0));
+  const lock=QT&&!edit;
+  view(`<div class="form"><h1>${edit?'修改資料':'歡迎來到'+esc(cfg.title)+'！'}</h1><p>輸入你的名字或暱稱</p>
+  <input id="nm" maxlength="12" autocomplete="off" placeholder="例如：小明" value="${edit&&me?esc(me.name):''}">
+  <p>${lock?`你坐在 <b>第 ${QT} 桌</b>`:'你坐第幾桌？'}</p>
+  ${lock?'':`<div class="tsel">${Array.from({length:cfg.tables},(_,i)=>`<button data-a="tb" data-t="${i+1}" class="${t==i+1?'on':''}">${i+1}</button>`).join('')}</div>`}
+  <div class="msg" id="jm"></div>
+  <button class="big-btn" data-a="join">${edit?'儲存':'加入遊戲'}</button>
+  ${edit?'<button class="big-btn" style="background:#888" data-a="cancel">取消</button>':''}</div>`);
+  A.tb=b=>{t=+b.dataset.t;document.querySelectorAll('.tsel button').forEach(x=>x.classList.toggle('on',x==b))};
+  A.cancel=()=>render(st);
+  A.join=async b=>{
+    const n=$('#nm').value.trim();
+    if(!n){$('#jm').textContent='請輸入名字';return}
+    if(!t){$('#jm').textContent='請選桌號';return}
+    b.disabled=true;
+    try{const r=await rpc('party_join',{p_name:n,p_table:t,p_token:tok});tok=r.token;ls.set('party_tok',tok);ls.set('party_t',t);me={id:r.id,name:r.name,table:r.table};setWho();
+      if(!started)start();else render(st)}
+    catch(e){$('#jm').textContent=errMsg(e);b.disabled=false}
+  };
+  $('#nm').addEventListener('keydown',e=>{if(e.key=='Enter')A.join($('[data-a=join]'))});
+}
+
+const rk=m=>`<div class="rk"><div>個人<b>第 ${m.rank} 名</b>${m.score.toLocaleString()} 分</div><div>第 ${m.table} 桌<b>第 ${m.table_rank} 名</b>共 ${m.tables} 桌</div></div>`;
+const meNow=scope=>rpc('party_me',{p_token:tok,p_scope:scope||'total'});
+
+// ===== 各遊戲 =====
+const G={
+lobby(){view(wait(`嗨，${esc(me.name)}！`,`你在第 ${me.table} 桌<br>等主持人開始遊戲`))},
+board(){view(wait('排行榜','看大螢幕'));meNow(st.payload.scope).then(m=>view(`<div class="pw"><p>${st.payload.scope=='total'?'總排行':'目前排行'}</p>${rk(m)}</div>`)).catch(()=>{})},
+async quiz(){
+  const p=st.payload,k='a_'+st.round;
+  if(st.phase=='intro')return view(wait('準備搶答',`共 ${p.n} 題<br>看大螢幕題目，在手機上選答案`));
+  if(st.phase=='board')return G.board();
+  if(st.phase=='question'){
+    bar(p.sec);
+    const mine=ls.get(k,null);
+    if(mine!=null)return view(wait('已送出','等其他人作答…')),V.firstChild.style.cssText=`background:${C4[mine]};color:#fff`;
+    if(leftMs(st,p.sec)<-1500)return view(wait('時間到了','下一題要快一點'));
+    buzz(60);
+    view(`<div class="opts" style="--n:${p.o.length}">${p.o.map((o,i)=>`<button data-a="ans" data-i="${i}" style="background:${C4[i]}"><em>${SH[i]}</em><span>${esc(o)}</span></button>`).join('')}</div>`);
+    A.ans=async b=>{const i=+b.dataset.i;ls.set(k,i);view(wait('已送出','等其他人作答…'));V.firstChild.style.cssText=`background:${C4[i]};color:#fff`;buzz(30);
+      try{const r=await rpc('party_answer',{p_token:tok,p_val:i});if(r=='late')view(wait('時間到了','這題來不及送出'))}catch(e){ls.set(k,null);view(wait('送出失敗','請再按一次'));setTimeout(()=>render(st),1200)}};
+    return;
+  }
+  if(st.phase=='reveal'){
+    const m=await meNow('quiz');
+    if(!m.answered)return view(res(false,'沒有作答',`正確答案：${esc(p.o[p.a])}`));
+    view(m.val==p.a?res(true,'答對了！',`+${m.points} 分`):res(false,'答錯了',`正確答案：${esc(p.o[p.a])}`));buzz(m.val==p.a?[60,40,60]:200);
+  }
+},
+async price(){
+  const p=st.payload,k='a_'+st.round;
+  if(st.phase=='intro')return view(wait('準備猜價格','用手機輸入你猜的售價，越接近分數越高'));
+  if(st.phase=='board')return G.board();
+  if(st.phase=='question'){
+    bar(p.sec);
+    const mine=ls.get(k,null);
+    if(mine!=null)return view(wait(`已出價 $${(+mine).toLocaleString()}`,'等待公布答案…'));
+    if(leftMs(st,p.sec)<-1500)return view(wait('時間到了','下一件要快一點'));
+    buzz(60);let ty='';
+    view(`<div class="pad"><h2>${esc(p.name)}</h2><div class="disp">$ <b id="ty">0</b></div><div class="keys">${[1,2,3,4,5,6,7,8,9,'清除',0,'送出'].map(x=>`<button data-a="k" data-k="${x}" class="${x=='送出'?'go':''}">${x}</button>`).join('')}</div></div>`);
+    A.k=async b=>{const x=b.dataset.k;
+      if(x=='清除')ty='';
+      else if(x=='送出'){if(!ty)return;const v=+ty;ls.set(k,v);view(wait(`已出價 $${v.toLocaleString()}`,'等待公布答案…'));buzz(30);
+        try{const r=await rpc('party_answer',{p_token:tok,p_val:v});if(r=='late')view(wait('時間到了','這件來不及送出'))}catch(e){ls.set(k,null);view(wait('送出失敗','請再試一次'));setTimeout(()=>render(st),1200)}return}
+      else if(ty.length<7)ty=(ty+x).replace(/^0+/,'');
+      $('#ty').textContent=ty?(+ty).toLocaleString():'0'};
+    return;
+  }
+  if(st.phase=='reveal'){
+    const i=(p.rows||[]).findIndex(r=>r.id==me.id);
+    if(i<0)return view(res(false,'沒有出價',`售價是 $${(+p.price).toLocaleString()}`));
+    const r=p.rows[i];
+    view(i<3?res(true,`第 ${i+1} 接近！`,`你猜 $${(+r.val).toLocaleString()}，只差 ${(+r.diff).toLocaleString()} 元`):wait(`差 ${(+r.diff).toLocaleString()} 元`,`你猜 $${(+r.val).toLocaleString()}<br>售價 $${(+p.price).toLocaleString()} · 第 ${i+1} 接近`));
+  }
+},
+shake(){
+  const p=st.payload;
+  if(st.phase=='ready'){
+    const on=motionOn();
+    view(`<div class="shk"><p>你在</p><div class="cnt">第 ${me.table} 桌</div>${on?'<p><b>已準備好</b><br>等主持人開始，開始後用力搖手機！</p>':`<p>開始後要搖手機，先開啟搖晃感應</p><button class="big-btn" data-a="mo">開啟搖晃感應</button><p class="hint">如果手機不支援，比賽時會改成狂點按鈕</p>`}</div>`);
+    A.mo=async()=>{await askMotion();render(st)};
+    return;
+  }
+  if(st.phase=='race')return race();
+  if(st.phase=='done'){
+    stopRace();const o=p.order||[],r=o.indexOf(me.table)+1;
+    view(r==1?`<div class="pw win"><i>✓</i><b>第 ${me.table} 桌贏了！</b><p>你搖了 ${shk.n} 下</p></div>`:wait(`第 ${me.table} 桌 第 ${r||'-'} 名`,`你搖了 ${shk.n} 下`));
+  }
+},
+vote(){
+  const p=st.payload,k='a_'+st.round;
+  if(st.phase=='pick')return view(wait('投票','等主持人選題目'));
+  if(st.phase=='question'){
+    const mine=ls.get(k,null);
+    if(mine!=null)return view(wait(`已投給 ${esc(p.o[mine])}`,'看大螢幕的即時票數'));
+    buzz(60);
+    view(`<div class="pad" style="flex:none;padding-bottom:0"><h2>${esc(p.t)}</h2></div><div class="opts vote" style="--n:${p.o.length}">${p.o.map((o,i)=>`<button data-a="v" data-i="${i}">${esc(o)}</button>`).join('')}</div>`);
+    A.v=async b=>{const i=+b.dataset.i;ls.set(k,i);view(wait(`已投給 ${esc(p.o[i])}`,'看大螢幕的即時票數'));buzz(30);
+      try{await rpc('party_answer',{p_token:tok,p_val:i})}catch(e){ls.set(k,null);view(wait('送出失敗','請再試一次'));setTimeout(()=>render(st),1200)}};
+    return;
+  }
+  if(st.phase=='reveal'){
+    const c=p.counts||[],w=c.indexOf(Math.max(...c)),mine=ls.get(k,null);
+    view(mine==w?`<div class="pw win"><i>✓</i><b>你投的贏了！</b><p>${esc(p.o[w])} 拿下${esc(p.t)}</p></div>`:wait('開票結果',`${esc(p.t)}：${esc(p.o[w])}`));
+  }
+},
+draw(){
+  const p=st.payload;
+  if(st.phase=='idle')return view(wait('抽獎時間',`下一個獎項：${esc(p.prize||'')}<br>中獎的話手機會通知你`));
+  if(st.phase=='rolling')return view(wait('抽獎中…','看大螢幕！'));
+  if(st.phase=='drawn'){
+    const w=p.winner||{};
+    if(w.id==me.id){buzz([200,100,200,100,400]);view(`<div class="pw win"><i>✓</i><b>恭喜你中獎！</b><p>${esc(p.prize)}</p><p>請上台領獎</p></div>`)}
+    else view(wait('這次沒抽中',`${esc(p.prize)} 得主是<br><b>${esc(w.name)}</b>（第 ${w.table} 桌）`));
+  }
+},
+async bingo(){
+  const p=st.payload,called=p.called||[],k='bm_'+st.round,last=called[called.length-1];
+  if(!bcard||bcard.r!=st.round){
+    view(wait('發卡中…',''));
+    try{bcard={r:st.round,c:await rpc('party_bingo_card',{p_token:tok})}}catch(e){return view(wait('拿不到賓果卡','請重新整理'))}
+  }
+  const won=ls.get('bw_'+st.round,null);
+  if(won)return view(`<div class="pw win"><i>✓</i><b>賓果！</b><p>你是第 ${won} 個連線的</p></div>`);
+  const c=bcard.c,m=ls.get(k,{});const mk=i=>c[i]===0||m[i];
+  const L=[];for(let i=0;i<5;i++){L.push([0,1,2,3,4].map(j=>i*5+j));L.push([0,1,2,3,4].map(j=>j*5+i))}L.push([0,6,12,18,24],[4,8,12,16,20]);
+  const line=L.some(l=>l.every(mk));
+  if(last&&prevBall!=last){buzz(40);prevBall=last}
+  view(`<div class="bc"><div class="last">最新號碼 <b>${last||'—'}</b> 已開 ${called.length} 號</div><div class="bh">${'BINGO'.split('').map(x=>`<b>${x}</b>`).join('')}</div><div class="bgrid">${c.map((n,i)=>`<button data-a="mk" data-i="${i}" class="${n===0?'fr':mk(i)?'on':''}">${n||'FREE'}</button>`).join('')}</div><p class="hint">聽到號碼就點那一格，連成一條線就按賓果</p><button class="bgo" data-a="say" ${line?'':'disabled'}>賓果！</button><div class="msg" id="bm"></div></div>`);
+  A.mk=b=>{const i=+b.dataset.i,n=c[i];if(n===0)return;if(called.includes(n)){m[i]=true;ls.set(k,m);G.bingo()}else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no')}};
+  A.say=async b=>{b.disabled=true;try{const r=await rpc('party_bingo_claim',{p_token:tok});if(r.ok){ls.set('bw_'+st.round,r.place);buzz([100,50,100]);G.bingo()}else{$('#bm').textContent=r.err=='no_line'?'還沒有連線喔':'現在不能喊賓果';b.disabled=false}}catch(e){$('#bm').textContent=errMsg(e);b.disabled=false}};
+}
+};
+let bcard=null,prevBall=null;
+
+// ===== 搖手機 =====
+const shk={n:0,sent:0,mode:null,last:0,prev:null,iv:0};
+const motionOn=()=>shk.mode=='motion';
+async function askMotion(){
+  try{
+    if(typeof DeviceMotionEvent!='undefined'&&typeof DeviceMotionEvent.requestPermission=='function'){
+      const r=await DeviceMotionEvent.requestPermission();if(r!='granted'){shk.mode='tap';return}
+    }else if(typeof DeviceMotionEvent=='undefined'){shk.mode='tap';return}
+    shk.mode='motion';
+  }catch(e){shk.mode='tap'}
+}
+window.addEventListener('devicemotion',e=>{
+  const a=e.accelerationIncludingGravity||e.acceleration;if(!a||a.x==null)return;
+  if(shk.mode==null)shk.mode='motion';
+  const v=Math.sqrt(a.x*a.x+a.y*a.y+a.z*a.z);
+  if(shk.prev!=null&&Math.abs(v-shk.prev)>11&&Date.now()-shk.last>140&&shk.running){shk.last=Date.now();bump()}
+  shk.prev=v;
+});
+function bump(){shk.n++;const e=$('#sn');if(e)e.textContent=shk.n;buzz(8)}
+function race(){
+  const wait0=Date.parse(st.started_at)-srvNow();
+  if(shk.r!=st.round){shk.r=st.round;shk.n=0;shk.sent=0}
+  const tapMode=shk.mode!='motion';
+  const draw=()=>view(`<div class="shk"><p>第 ${me.table} 桌</p>${tapMode?`<button class="tapb" data-tap="1">搖！</button>`:'<p><b style="font-size:28px">用力搖手機！</b></p>'}<div class="cnt" id="sn">${shk.n}</div><p>下</p>${tapMode?'<p class="hint">這支手機沒有開啟搖晃感應，改成狂點按鈕</p>':''}</div>`);
+  if(wait0>0){
+    const cd=()=>{const s=Math.ceil((Date.parse(st.started_at)-srvNow())/1000);if(s>0)view(`<div class="pw"><p>準備…</p><b class="huge">${s}</b></div>`);else{clearInterval(shk.cd);go()}};
+    clearInterval(shk.cd);cd();shk.cd=setInterval(cd,200);
+  }else go();
+  function go(){shk.running=true;draw();clearInterval(shk.iv);shk.iv=setInterval(flush,500)}
+}
+async function flush(){const d=shk.n-shk.sent;if(d<=0)return;shk.sent+=d;try{await rpc('party_tap',{p_token:tok,p_n:d})}catch(e){shk.sent-=d}}
+function stopRace(){shk.running=false;clearInterval(shk.iv);clearInterval(shk.cd);flush()}
+document.addEventListener('pointerdown',e=>{if(e.target.closest('[data-tap]')&&shk.running)bump()});
+
+// ===== 主流程 =====
+function render(s){
+  st=s;if(!me||!st)return;
+  if(!(st.game=='shake'&&st.phase=='race'))stopRace();
+  clearInterval(timer);BAR.style.width='0';A={};
+  (G[st.game]||G.lobby)();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;if(b.dataset.a=='edit')return joinForm(true);A[b.dataset.a]&&A[b.dataset.a](b)});
+let started=false;
+function start(){started=true;watchState(s=>render(s))}
+(async()=>{
+  await syncClock();
+  try{cfg=await rpc('party_public');$('#ttl').textContent=cfg.title;document.title=cfg.title}catch(e){}
+  if(tok){try{const m=await meNow();me={id:m.id,name:m.name,table:m.table};
+      if(QT&&QT!=m.table){const r=await rpc('party_join',{p_name:'',p_table:QT,p_token:tok});me.table=r.table}
+    }catch(e){if(String(e.message).includes('no_player')){tok=null;ls.set('party_tok',null)}else{view(wait('連線失敗','請確認網路後重新整理'));return}}}
+  setWho();
+  if(!me)joinForm(false);else start();
+})();
+}
+</script>
+</body></html>

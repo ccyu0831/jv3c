@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>尾牙遊戲 · 主持大螢幕</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--red:#a3111f;--deep:#5a0912;--gold:#ffcc2e}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--deep);color:#fff;font:16px/1.4 "Noto Sans TC",system-ui,sans-serif;overflow:hidden}
+button,input,select{font-family:inherit}
+button{cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#gate{height:100%;display:grid;place-items:center;padding:20px}
+#gate form{background:#fff;color:#1a1a1a;border-radius:16px;padding:28px;display:grid;gap:12px;width:min(380px,100%)}
+#gate h1{margin:0;font-size:24px}
+#gate input{font-size:18px;padding:12px;border:2px solid #ddd;border-radius:10px}
+#gate button{border:0;border-radius:10px;background:var(--red);color:#fff;font-size:18px;font-weight:800;padding:12px}
+#gm{color:#d63c45;min-height:1.4em}
+#app{height:100%;display:flex;flex-direction:column}
+#bar{display:flex;gap:4px;padding:6px 8px;background:rgba(0,0,0,.35);flex-wrap:wrap;align-items:center}
+#bar button{border:0;border-radius:8px;background:rgba(255,255,255,.12);color:#fff;font-size:14px;font-weight:700;padding:6px 12px;min-height:34px}
+#bar button.on{background:var(--gold);color:#2a0505}
+#bar .sp{flex:1}
+#bar small{opacity:.7;font-size:13px;padding:0 6px}
+body.fs #bar{opacity:0;position:fixed;top:0;left:0;right:0;z-index:9;transition:opacity .2s}
+body.fs #bar:hover{opacity:1}
+#stage{flex:1;position:relative;overflow:hidden;font-size:min(1.9vw,3.3vh);line-height:1.35}
+.err{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:#d63c45;color:#fff;padding:8px 16px;border-radius:8px;font-size:15px;z-index:10}
+.mid{height:100%;display:grid;place-content:center;text-align:center;gap:.6em;padding:2em}
+.kick{color:var(--gold);font-weight:700;margin:0;font-size:.95em}
+.hx{font-size:2.5em;line-height:1.1;margin:0;font-weight:900}
+.sub{opacity:.8;margin:0}
+.hb{font-weight:800;background:var(--gold);color:#2a0505;border:0;border-radius:999px;padding:.5em 1.4em;font-size:1em;min-height:2.4em}
+.hb.ghost{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.5)}
+.hb:disabled{opacity:.4;cursor:default}
+.drb{display:flex;gap:.6em;justify-content:center;flex-wrap:wrap;align-items:center}
+.mut{opacity:.6}
+.tm{display:inline-grid;place-items:center;width:2.6em;height:2.6em;border-radius:50%;background:var(--gold);color:#2a0505;font-weight:900;font-size:1.4em}
+.qz{height:100%;display:flex;flex-direction:column;padding:1.3em 2em;gap:.8em}
+.qtop{display:flex;justify-content:space-between;align-items:center;font-size:1em;gap:1em}
+.qq{font-size:2.3em;line-height:1.2;margin:0;text-align:center;flex:1;display:grid;place-items:center;font-weight:900}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:.6em}
+.op{position:relative;border-radius:.5em;padding:.8em 1em;font-size:1.35em;font-weight:700;display:flex;align-items:center;gap:.6em;overflow:hidden}
+.op em{font-style:normal}.op b{margin-left:auto}
+.op s{position:absolute;left:0;bottom:0;height:.3em;background:rgba(255,255,255,.9);text-decoration:none;transition:width .6s}
+.rv .no{opacity:.35}.rv .ok{box-shadow:0 0 0 .2em #fff}
+.lb{height:100%;display:flex;flex-direction:column;justify-content:center;gap:.6em;padding:1.2em 3em}
+.lb .hx{text-align:center}
+.lb2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:2em}
+.lb2>div{display:flex;flex-direction:column;gap:.35em}
+.row{display:grid;grid-template-columns:2em minmax(0,7em) minmax(0,1fr) 4.5em;align-items:center;gap:.5em;background:rgba(255,255,255,.08);border-radius:.4em;padding:.3em .6em;font-size:1.05em}
+.row b{text-align:right}.rk{font-weight:900}.row small{opacity:.7;font-size:.75em}
+.row.t1{background:var(--gold);color:#2a0505}
+.bar{height:.6em;background:rgba(255,255,255,.14);border-radius:1em;overflow:hidden}
+.bar s{display:block;height:100%;background:currentColor;text-decoration:none;transition:width .5s}
+.lob{height:100%;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2.5em;padding:2em 2.5em;align-items:center}
+.qr{background:#fff;color:#1a1a1a;padding:1em;border-radius:.6em;text-align:center;display:grid;gap:.3em;width:16em}
+.qr img{width:100%;height:auto;image-rendering:pixelated;display:block}.qr b{font-size:.8em;word-break:break-all}
+.big{font-size:4em;font-weight:900;margin:0;line-height:1}.big span{font-size:.35em;opacity:.7}
+.tbc{display:flex;gap:.4em;margin:.8em 0;flex-wrap:wrap}
+.tbc span{background:rgba(255,255,255,.1);border-radius:.4em;padding:.25em .7em;font-size:.85em;text-align:center}
+.tbc b{display:block;font-size:1.6em;line-height:1.1}
+.chips{display:flex;flex-wrap:wrap;gap:.35em;max-height:9.5em;overflow:hidden}
+.chips i{font-style:normal;background:rgba(255,255,255,.14);padding:.15em .7em;border-radius:1em;font-size:.85em}
+.chips i.new{animation:pop .4s}
+@keyframes pop{from{transform:scale(.3);opacity:0}}
+.pz{height:100%;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:2em;padding:2em;align-items:center}
+.pic{background:#fff;border-radius:1em;aspect-ratio:1;display:grid;place-items:center;overflow:hidden;color:#a3111f;font-size:6em;font-weight:900}
+.pic img{width:100%;height:100%;object-fit:contain}
+.pinfo{display:flex;flex-direction:column;gap:.5em}
+.pinfo .qq{text-align:left;display:block;flex:none;font-size:2.1em}
+.pc{display:flex;align-items:center;gap:1em;margin:0}
+.price{font-size:4em;font-weight:900;margin:0;line-height:1;color:var(--gold)}
+.cr{display:grid;grid-template-columns:1.5em minmax(0,1fr) auto auto;gap:.8em;background:rgba(255,255,255,.08);border-radius:.4em;padding:.2em .6em;margin-bottom:.25em}
+.cr em{font-style:normal;opacity:.75}.cr:first-child{background:var(--gold);color:#2a0505}
+.race{height:100%;display:flex;flex-direction:column;justify-content:center;gap:.5em;padding:1.4em 2.5em;position:relative}
+.lane{display:grid;grid-template-columns:6em minmax(0,1fr) 4em;align-items:center;gap:.6em}
+.ln{font-weight:800}.ln small{display:block;font-weight:500;opacity:.7;font-size:.7em}
+.trk{height:2.5em;background:rgba(255,255,255,.08);border-radius:.4em;position:relative;border-right:.35em dashed #fff}
+.trk i{position:absolute;top:.2em;width:2.1em;height:2.1em;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:900;transition:left .35s linear;box-shadow:0 0 0 .12em #fff}
+.lane b{text-align:right}
+.vf{display:flex;justify-content:space-between;align-items:center;gap:1em;margin-top:.4em}
+.cd{position:absolute;inset:0;display:grid;place-items:center;font-size:9em;font-weight:900;background:rgba(0,0,0,.5);color:var(--gold)}
+.cd.res{font-size:1em;color:#fff;text-align:center}.cd.res p{margin:.2em 0;font-size:1.3em}
+.vt{height:100%;display:flex;flex-direction:column;padding:1.4em 3em;gap:.6em;justify-content:center}
+.vr{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr) 3em;align-items:center;gap:.8em;font-size:1.25em}
+.vr .bar{height:1.2em;border-radius:.3em}.vr b{text-align:right}.vr.win{color:var(--gold)}
+.ban{background:var(--gold);color:#2a0505;border-radius:.5em;padding:.4em .8em;font-weight:900;text-align:center;font-size:1.5em}
+.tl{display:grid;gap:.5em}
+.tl button{font-size:1.2em;text-align:left;border:0;border-radius:.5em;background:rgba(255,255,255,.1);color:#fff;padding:.6em 1em}
+.dr{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 15em;gap:2em;padding:2em}
+.drm{display:flex;flex-direction:column;justify-content:center;gap:.8em;text-align:center}
+.slot{background:#fff;color:var(--red);border-radius:.5em;padding:.4em;font-size:3.6em;font-weight:900;border:.12em solid var(--gold);min-height:1.9em}
+.slot small{display:block;font-size:.35em;color:#555}
+.slot.hit{background:var(--gold);color:#2a0505}
+.wl{background:rgba(0,0,0,.22);border-radius:.6em;padding:1em;overflow:auto}
+.wl h3{margin:0 0 .5em}.wl p{margin:0 0 .6em;display:flex;flex-direction:column}.wl span{font-size:.75em;opacity:.75}
+.drb input[type=text]{font-size:.9em;padding:.4em .6em;border-radius:.4em;border:0;width:12em}
+.drb label{font-size:.8em;opacity:.85}
+.bg{height:100%;display:grid;grid-template-columns:14em minmax(0,1fr);gap:2em;padding:1.6em 2em}
+.bgl{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.7em;text-align:center}
+.ball{width:3.2em;height:3.2em;border-radius:50%;background:#fff;color:var(--red);display:grid;place-items:center;font-size:3em;font-weight:900;border:.15em solid var(--gold)}
+.ball.pop{animation:pop .5s}
+.bgl .drb{flex-direction:column;width:100%}.bgl .hb{width:100%}
+.bd{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:.25em}
+.bd i{font-style:normal;text-align:center;font-size:.85em;padding:.4em 0;border-radius:.25em;background:rgba(255,255,255,.07);opacity:.45}
+.bd .on{background:var(--gold);color:#2a0505;opacity:1;font-weight:800}
+.bgr h3{margin:.9em 0 .4em}
+.wn{display:flex;flex-wrap:wrap;gap:.4em}
+.wn i{font-style:normal;background:rgba(255,255,255,.14);padding:.2em .8em;border-radius:1em}
+.wn i:first-child{background:var(--gold);color:#2a0505;font-weight:800}
+</style>
+</head><body>
+<div id="gate"><form><h1>主持大螢幕</h1><p style="margin:0;color:#555">輸入尾牙遊戲密碼</p><input id="gpw" type="password" autocomplete="current-password"><div id="gm"></div><button>進入</button></form></div>
+<div id="app" hidden>
+<nav id="bar"></nav>
+<div id="stage"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="../common.js"></script>
+<script>
+{
+const S=$('#stage');
+let PW=ls.get('party_pw',''),C={},SET={},st=null,loops=[],busy=false,W=null;
+const PLAYER_URL=new URL('../',location.href).href;
+const stage=h=>{S.innerHTML=h};
+const loop=(f,ms)=>{f();loops.push(setInterval(f,ms))};
+const later=(f,ms)=>loops.push(setTimeout(f,ms));
+const stopLoops=()=>{loops.forEach(i=>{clearInterval(i);clearTimeout(i)});loops=[]};
+function toast(m){const d=document.createElement('div');d.className='err';d.textContent=m;document.body.append(d);setTimeout(()=>d.remove(),4000)}
+async function set(game,phase,payload,newRound=false,delay=0){
+  try{const s=await rpc('party_set_state',{p_pw:PW,p_game:game,p_phase:phase,p_payload:payload||{},p_new_round:newRound,p_delay_ms:delay});W&&W.seen(s);onState(s,true);return s}
+  catch(e){toast('操作失敗：'+errMsg(e));throw e}
+}
+const qrSvg=(url)=>{try{const q=qrcode(0,'M');q.addData(url);q.make();return q.createImgTag(8,2)}catch(e){return ''}};
+const secs=(k,d)=>+(SET[k]||d);
+
+const GAMES=[['lobby','報到'],['quiz','搶答'],['price','猜價格'],['shake','搖手機'],['vote','投票'],['draw','抽獎'],['bingo','賓果'],['board','總排行']];
+function drawBar(){
+  $('#bar').innerHTML=GAMES.map(([k,t])=>`<button data-g="${k}" class="${st&&st.game==k?'on':''}">${t}</button>`).join('')+
+   `<span class="sp"></span><small id="pc"></small><button data-x="mute">${muted?'音效：關':'音效：開'}</button><button data-x="fs">全螢幕</button><button data-x="reload">重新載入題目</button>`;
+}
+const ENTER={
+  lobby:()=>set('lobby','idle',{}),
+  quiz:()=>set('quiz','intro',{n:(C.quiz||[]).length}),
+  price:()=>set('price','intro',{n:(C.price||[]).length}),
+  shake:()=>set('shake','ready',{goal:secs('shake_goal',60)},true),
+  vote:()=>set('vote','pick',{}),
+  draw:()=>set('draw','idle',{k:0,prize:(C.prize||[])[0]||'獎品'}),
+  bingo:()=>set('bingo','play',{called:[]},true),
+  board:()=>set('board','show',{scope:'total'})
+};
+
+// ===== 排行榜 =====
+async function board(title,scope,extra){
+  stage(`<div class="mid"><p class="sub">計算中…</p></div>`);
+  const b=await rpc('party_board',{p_scope:scope});
+  const top=b.players.slice(0,8),mx=Math.max(top[0]?top[0].score:0,1),tm=Math.max(b.tables[0]?b.tables[0].avg:0,1);
+  stage(`<div class="lb"><h2 class="hx">${title}</h2><div class="lb2"><div><p class="kick">個人</p>${top.map((p,i)=>`<div class="row ${i==0?'t1':''}"><span class="rk">${i+1}</span><span>${esc(p.name)} <small>${p.table}桌</small></span><span class="bar"><s style="width:${p.score/mx*100}%"></s></span><b>${p.score.toLocaleString()}</b></div>`).join('')||'<p class="mut">還沒有人</p>'}</div>
+  <div><p class="kick">各桌（平均分）</p>${b.tables.map((t,i)=>`<div class="row ${i==0?'t1':''}"><span class="rk">${i+1}</span><span>第 ${t.table} 桌 <small>${t.members}人</small></span><span class="bar"><s style="width:${t.avg/tm*100}%"></s></span><b>${t.avg.toLocaleString()}</b></div>`).join('')}</div></div><div class="drb" style="margin-top:.6em">${extra||''}</div></div>`);
+}
+
+// ===== 各遊戲 =====
+const R={
+lobby(){
+  const qr=qrSvg(PLAYER_URL);let known=new Set(),first=true;
+  stage(`<div class="lob"><div class="qr">${qr}<b>${esc(PLAYER_URL.replace(/^https?:\/\//,''))}</b></div><div><h2 class="hx" style="font-size:1.8em">拿出手機，掃碼加入</h2><p class="big" id="pn">0 <span>人</span></p><div class="tbc" id="tbc"></div><div class="chips" id="chips"></div></div></div>`);
+  loop(async()=>{
+    let L;try{L=await rpc('party_players_list')}catch(e){return}
+    const nw=L.filter(p=>!known.has(p.id));if(nw.length&&!first)SFX.join();nw.forEach(p=>known.add(p.id));
+    $('#pn').innerHTML=`${L.length} <span>人</span>`;
+    const n=+(SET.tables||5);
+    $('#tbc').innerHTML=Array.from({length:n},(_,i)=>`<span><b>${L.filter(p=>p.table==i+1).length}</b>第 ${i+1} 桌</span>`).join('');
+    $('#chips').innerHTML=L.slice().reverse().map(p=>`<i class="${!first&&nw.includes(p)?'new':''}">${esc(p.name)} · ${p.table}</i>`).join('');
+    first=false;
+  },2000);
+},
+quiz(fresh){
+  const p=st.payload,Q=C.quiz||[];
+  if(st.phase=='intro'){
+    if(!Q.length)return stage(`<div class="mid"><h2 class="hx">還沒有題目</h2><p class="sub">請到管理頁新增搶答題目</p></div>`);
+    return stage(`<div class="mid"><p class="kick">搶答</p><h2 class="hx">答得又快又對，分數越高</h2><p class="sub">共 ${Q.length} 題，每題 ${secs('quiz_sec',15)} 秒</p><div class="drb"><button class="hb" data-a="q" data-i="0">開始第 1 題</button></div></div>`);
+  }
+  if(st.phase=='question'){
+    if(fresh)SFX.go();
+    stage(`<div class="qz"><div class="qtop"><span>第 ${p.idx+1} / ${p.n} 題</span><span class="tm" id="tm">${p.sec}</span><span><b id="cnt">0</b> / <span id="pl">-</span> 已作答 <button class="hb ghost" data-a="rev" style="font-size:.7em;margin-left:.6em">提早公布</button></span></div><h2 class="qq">${esc(p.q)}</h2><div class="opts">${p.o.map((o,i)=>`<div class="op" style="background:${C4[i]}"><em>${SH[i]}</em>${esc(o)}</div>`).join('')}</div></div>`);
+    let ll=-1,done=false;
+    loop(()=>{const l=Math.ceil(leftMs(st,p.sec)/1000),e=$('#tm');if(e)e.textContent=Math.max(0,l);if(l!=ll){ll=l;if(l>0&&l<=5)SFX.tick()}if(l<=0&&!done){done=true;SFX.buzz();later(()=>A.rev(),1500)}},200);
+    loop(async()=>{try{const c=await rpc('party_count');$('#cnt').textContent=c.total;$('#pl').textContent=c.players;if(c.players&&c.total>=c.players&&!done){done=true;later(()=>A.rev(),800)}}catch(e){}},1000);
+    return;
+  }
+  if(st.phase=='reveal'){
+    if(fresh)SFX.ding();
+    const c=p.counts||[],mx=Math.max(...c,1);
+    stage(`<div class="qz"><div class="qtop"><span>第 ${p.idx+1} / ${p.n} 題 · 公布答案</span><span>${c.reduce((a,b)=>a+b,0)} 人作答</span></div><h2 class="qq">${esc(p.q)}</h2><div class="opts rv">${p.o.map((o,i)=>`<div class="op ${i==p.a?'ok':'no'}" style="background:${C4[i]}"><em>${SH[i]}</em>${esc(o)}<b>${c[i]||0} 人</b><s style="width:${(c[i]||0)/mx*100}%"></s></div>`).join('')}</div><div class="drb"><button class="hb" data-a="qb">看排行榜</button></div></div>`);
+    return;
+  }
+  if(st.phase=='board'){
+    if(fresh){SFX.drum(1.1);later(SFX.fanfare,1100)}
+    const next=p.idx+1<Q.length;
+    board(next?'搶答排行榜':'搶答最終排行',"quiz",next?`<button class="hb" data-a="q" data-i="${p.idx+1}">下一題（第 ${p.idx+2} 題）</button>`:`<button class="hb" data-g="board">看總排行</button>`);
+  }
+},
+price(fresh){
+  const p=st.payload,PR=C.price||[];
+  const pic=x=>x.img?`<img src="${esc(x.img)}" alt="">`:'$';
+  if(st.phase=='intro'){
+    if(!PR.length)return stage(`<div class="mid"><h2 class="hx">還沒有商品</h2><p class="sub">請到管理頁新增猜價格商品</p></div>`);
+    return stage(`<div class="mid"><p class="kick">猜價格</p><h2 class="hx">自家商品賣多少？</h2><p class="sub">共 ${PR.length} 件，最接近售價的分數最高</p><div class="drb"><button class="hb" data-a="pq" data-i="0">第 1 件商品</button></div></div>`);
+  }
+  if(st.phase=='question'){
+    if(fresh)SFX.go();
+    stage(`<div class="pz"><div class="pic">${pic(p)}</div><div class="pinfo"><p class="kick">第 ${p.idx+1} / ${p.n} 件</p><h2 class="qq">${esc(p.name)}</h2><p class="sub">猜猜看，這個賣多少錢？</p><p class="pc"><span class="tm" id="tm">${p.sec}</span><span><b id="cnt">0</b> / <span id="pl">-</span> 已出價</span><button class="hb ghost" data-a="prev" style="font-size:.7em">提早公布</button></p></div></div>`);
+    let ll=-1,done=false;
+    loop(()=>{const l=Math.ceil(leftMs(st,p.sec)/1000),e=$('#tm');if(e)e.textContent=Math.max(0,l);if(l!=ll){ll=l;if(l>0&&l<=5)SFX.tick()}if(l<=0&&!done){done=true;SFX.buzz();later(()=>A.prev(),1500)}},200);
+    loop(async()=>{try{const c=await rpc('party_count');$('#cnt').textContent=c.total;$('#pl').textContent=c.players;if(c.players&&c.total>=c.players&&!done){done=true;later(()=>A.prev(),800)}}catch(e){}},1000);
+    return;
+  }
+  if(st.phase=='reveal'){
+    const rows=p.rows||[],next=p.idx+1<PR.length;
+    stage(`<div class="pz"><div class="pic">${pic(p)}</div><div class="pinfo"><h2 class="qq">${esc(p.name)}</h2><p class="sub">售價</p><p class="price">$<span id="pv">${fresh?0:(+p.price).toLocaleString()}</span></p><div id="close" ${fresh?'hidden':''}><p class="kick" style="margin:.3em 0">最接近的人</p>${rows.slice(0,5).map((r,i)=>`<div class="cr"><b>${i+1}</b><span>${esc(r.name)} · ${r.table}桌</span><span>$${(+r.val).toLocaleString()}</span><em>差 ${(+r.diff).toLocaleString()}</em></div>`).join('')||'<p class="mut">沒有人出價</p>'}<div class="drb" style="justify-content:flex-start;margin-top:.5em"><button class="hb" data-a="pb">看排行榜</button></div></div></div></div>`);
+    if(fresh){let v=0;const pr=+p.price;loop(()=>{if(v>=pr)return;v=Math.min(pr,v+pr/40);$('#pv').textContent=Math.round(v).toLocaleString();SFX.rise(v/pr);if(v>=pr){SFX.ding();$('#close').hidden=false}},35)}
+    return;
+  }
+  if(st.phase=='board'){
+    if(fresh){SFX.drum(1.1);later(SFX.fanfare,1100)}
+    const next=p.idx+1<PR.length;
+    board(next?'猜價格排行榜':'猜價格最終排行','price',next?`<button class="hb" data-a="pq" data-i="${p.idx+1}">下一件（第 ${p.idx+2} 件）</button>`:`<button class="hb" data-g="board">看總排行</button>`);
+  }
+},
+shake(fresh){
+  const p=st.payload,goal=p.goal||60;
+  const lanes=(rows)=>rows.filter(r=>r.members>0).map(r=>`<div class="lane"><span class="ln">第 ${r.table} 桌<small>${r.members} 人</small></span><div class="trk"><i id="r${r.table}" style="background:${TCOL[(r.table-1)%TCOL.length]};left:calc((100% - 2.1em) * ${Math.min(r.avg/goal,1)})">${r.table}</i></div><b id="a${r.table}">${Math.round(r.avg/goal*100)}%</b></div>`).join('')||'<p class="mut">還沒有人加入</p>';
+  const head=`<p class="kick">搖手機大賽 · 分桌團隊賽</p><h2 class="hx" style="font-size:1.8em">全桌一起搖，平均搖滿 ${goal} 下先到終點</h2>`;
+  if(st.phase=='ready'){
+    stage(`<div class="race">${head}<div id="ln"></div><div class="vf"><span class="sub">請大家先在手機上按「開啟搖晃感應」</span><button class="hb" data-a="sgo">開始（倒數 3 秒）</button></div></div>`);
+    loop(async()=>{try{$('#ln').innerHTML=lanes(await rpc('party_shake_status'))}catch(e){}},2000);
+    return;
+  }
+  if(st.phase=='race'){
+    stage(`<div class="race" id="race">${head}<div id="ln"></div><div class="cd" id="cd" hidden></div></div>`);
+    let built=false,order=[],ended=false,lastS=-1;
+    const t0=Date.parse(st.started_at);
+    loop(()=>{const s=Math.ceil((t0-srvNow())/1000),cd=$('#cd');if(!cd)return;if(s>0){cd.hidden=false;cd.textContent=s;if(s!=lastS){lastS=s;SFX.beep()}}else if(!cd.hidden){cd.hidden=true;SFX.beep(true)}},100);
+    loop(async()=>{
+      if(srvNow()<t0||ended)return;
+      let rows;try{rows=await rpc('party_shake_status')}catch(e){return}
+      rows=rows.filter(r=>r.members>0);
+      if(!built){$('#ln').innerHTML=lanes(rows);built=true}
+      rows.forEach(r=>{const e=$('#r'+r.table);if(e)e.style.left=`calc((100% - 2.1em) * ${Math.min(r.avg/goal,1)})`;const a=$('#a'+r.table);if(a)a.textContent=Math.min(100,Math.round(r.avg/goal*100))+'%';
+        if(r.avg>=goal&&!order.includes(r.table)){order.push(r.table);order.length==1?SFX.fanfare():SFX.pop(.12)}});
+      if(!ended&&rows.length&&(order.length>=rows.length||srvNow()-t0>60000)){
+        ended=true;const rest=rows.filter(r=>!order.includes(r.table)).sort((a,b)=>b.avg-a.avg).map(r=>r.table);
+        later(()=>set('shake','done',{goal,order:order.concat(rest)}),1200);
+      }
+    },400);
+    return;
+  }
+  if(st.phase=='done'){
+    if(fresh)SFX.bingo();
+    const o=p.order||[];
+    stage(`<div class="race">${head}<div class="cd res"><div>${o.length?`<h2 class="hx" style="color:var(--gold)">第 ${o[0]} 桌獲勝！</h2>${o.map((t,i)=>`<p>${i+1}. 第 ${t} 桌</p>`).join('')}`:'<h2 class="hx">沒有人參加</h2>'}<div class="drb" style="margin-top:.8em"><button class="hb" data-g="shake">再比一次</button></div></div></div></div>`);
+  }
+},
+vote(fresh){
+  const p=st.payload,VT=C.vote||[];
+  if(st.phase=='pick'){
+    return stage(`<div class="mid"><p class="kick">即時投票</p><h2 class="hx">選一個投票題目</h2><div class="tl">${VT.map((v,i)=>`<button data-a="vq" data-i="${i}">${esc(v.t)} <span class="mut">· ${v.o.length} 個選項</span></button>`).join('')||'<p class="sub">請到管理頁新增投票題目</p>'}</div></div>`);
+  }
+  const bars=(c,win)=>{const mx=Math.max(...c,1);return p.o.map((o,i)=>`<div class="vr ${i===win?'win':''}"><span>${esc(o)}</span><span class="bar"><s style="width:${(c[i]||0)/mx*100}%"></s></span><b>${c[i]||0}</b></div>`).join('')};
+  if(st.phase=='question'){
+    if(fresh)SFX.go();
+    stage(`<div class="vt"><p class="kick">即時投票</p><h2 class="hx">${esc(p.t)}</h2><div id="vb">${bars([])}</div><div class="vf"><span>已投 <b id="vn">0</b> / <span id="pl">-</span></span><button class="hb" data-a="vclose">截止開票</button></div></div>`);
+    let prev=0;
+    loop(async()=>{try{const c=await rpc('party_count');$('#vb').innerHTML=bars(c.counts||[]);$('#vn').textContent=c.total;$('#pl').textContent=c.players;if(c.total>prev)SFX.pop(.05);prev=c.total}catch(e){}},1000);
+    return;
+  }
+  if(st.phase=='reveal'){
+    if(fresh){SFX.drum(1);later(SFX.fanfare,1000)}
+    const c=p.counts||[],w=c.indexOf(Math.max(...c));
+    stage(`<div class="vt"><p class="kick">開票結果</p><div class="ban">${esc(p.t)}：${esc(p.o[w])} · ${c[w]||0} 票</div><div>${bars(c,w)}</div><div class="vf"><span>共 ${c.reduce((a,b)=>a+b,0)} 票</span><button class="hb" data-g="vote">回投票題目</button></div></div>`);
+  }
+},
+async draw(fresh){
+  const p=st.payload,PZ=C.prize||[],k=p.k||0;
+  let wl=[];try{wl=await rpc('party_winners_list')}catch(e){}
+  const list=`<aside class="wl"><h3>得獎名單</h3>${wl.slice().reverse().map(w=>`<p><span>${esc(w.prize)}</span><b>${esc(w.name)} · ${w.table}桌</b></p>`).join('')||'<p class="mut">還沒有人</p>'}</aside>`;
+  if(st.phase=='idle'){
+    stage(`<div class="dr"><div class="drm"><p class="kick">抽獎 · 第 ${Math.min(k+1,PZ.length||1)} / ${PZ.length} 個獎項</p><h2 class="hx">${esc(p.prize||'獎品')}</h2><div class="slot" id="sl">準備抽獎</div>
+      <div class="drb"><button class="hb" data-a="roll">抽！</button><button class="hb ghost" data-a="pk" data-d="-1">上一個獎項</button><button class="hb ghost" data-a="pk" data-d="1">下一個獎項</button></div>
+      <div class="drb"><input type="text" id="cp" placeholder="臨時加碼獎項"><button class="hb ghost" data-a="cpz">改成這個獎項</button><label><input type="checkbox" id="rep"> 已中獎的人也能再中</label></div></div>${list}</div>`);
+    return;
+  }
+  if(st.phase=='rolling')return stage(`<div class="dr"><div class="drm"><p class="kick">抽獎中</p><h2 class="hx">${esc(p.prize)}</h2><div class="slot" id="sl">…</div></div><aside class="wl"><h3>得獎名單</h3><p class="mut">揭曉後更新</p></aside></div>`);
+  if(st.phase=='drawn'){
+    const w=p.winner||{};
+    stage(`<div class="dr"><div class="drm"><p class="kick">恭喜！</p><h2 class="hx">${esc(p.prize)}</h2><div class="slot hit">${esc(w.name)}<small>第 ${w.table} 桌</small></div><div class="drb"><button class="hb" data-a="pk" data-d="1">${k+1<PZ.length?'下一個獎項':'回抽獎'}</button><button class="hb ghost" data-a="pk" data-d="0">同一個獎項再抽一位</button></div></div>${list}</div>`);
+  }
+},
+bingo(fresh){
+  const p=st.payload,called=p.called||[],last=called[called.length-1];
+  stage(`<div class="bg"><div class="bgl"><p class="kick">賓果 · 1 到 75 號</p><div class="ball ${fresh&&last?'pop':''}">${last||'?'}</div><p class="sub">已開 ${called.length} 號</p><div class="drb"><button class="hb" data-a="call">開下一號</button><button class="hb ghost" data-a="auto">${autoB?'停止自動開號':'自動開號（每 8 秒）'}</button><button class="hb ghost" data-a="bnew">新的一局</button></div></div>
+  <div class="bgr"><div class="bd">${Array.from({length:75},(_,i)=>`<i class="${called.includes(i+1)?'on':''}">${i+1}</i>`).join('')}</div><h3>賓果！</h3><div class="wn" id="wn"><span class="mut">還沒有人連線</span></div></div></div>`);
+  if(fresh&&last)SFX.ball();
+  loop(async()=>{try{const w=await rpc('party_bingo_wins');if(bwn>=0&&w.length>bwn)SFX.bingo();bwn=w.length;$('#wn').innerHTML=w.map(x=>`<i>${x.place}. ${esc(x.name)} · ${x.table}桌</i>`).join('')||'<span class="mut">還沒有人連線</span>'}catch(e){}},1500);
+  if(autoB)loops.push(setTimeout(()=>A.call(),8000));
+},
+board(fresh){
+  if(fresh){SFX.drum(1.2);later(SFX.fanfare,1200)}
+  board('總排行榜','total','<button class="hb ghost" data-g="board">重新整理</button>');
+}
+};
+let autoB=false,bwn=-1;
+
+// ===== 主持人按鈕 =====
+const A={
+  async q(b){const i=+b.dataset.i,q=C.quiz[i];await set('quiz','question',{idx:i,q:q.q,o:q.o,sec:secs('quiz_sec',15),n:C.quiz.length},true)},
+  async rev(){if(st.game!='quiz'||st.phase!='question'||busy)return;busy=true;try{const c=await rpc('party_count_host',{p_pw:PW});const q=C.quiz[st.payload.idx];await set('quiz','reveal',{...st.payload,a:q.a,counts:(c.counts||[]).slice(0,st.payload.o.length)})}finally{busy=false}},
+  qb(){set('quiz','board',{scope:'quiz',idx:st.payload.idx,n:st.payload.n})},
+  async pq(b){const i=+b.dataset.i,x=C.price[i];await set('price','question',{idx:i,name:x.n,img:x.img||'',sec:secs('price_sec',20),n:C.price.length},true)},
+  async prev(){if(st.game!='price'||st.phase!='question'||busy)return;busy=true;try{const r=await rpc('party_price_reveal',{p_pw:PW});const x=C.price[st.payload.idx];
+    await set('price','reveal',{...st.payload,price:r.price,rows:r.rows.map(o=>({id:o.id,name:o.name,table:o.table,val:o.val,diff:o.diff}))})}catch(e){toast('公布失敗：'+errMsg(e))}finally{busy=false}},
+  pb(){set('price','board',{scope:'price',idx:st.payload.idx,n:st.payload.n})},
+  sgo(){set('shake','race',{goal:st.payload.goal},false,3500)},
+  vq(b){const v=C.vote[+b.dataset.i];set('vote','question',{idx:+b.dataset.i,t:v.t,o:v.o},true)},
+  async vclose(){const c=await rpc('party_count_host',{p_pw:PW});set('vote','reveal',{...st.payload,counts:(c.counts||[]).slice(0,st.payload.o.length)})},
+  pk(b){const PZ=C.prize||[],d=+b.dataset.d;let k=(st.payload.k||0)+d;if(k>=PZ.length)k=0;if(k<0)k=0;set('draw','idle',{k,prize:d==0?st.payload.prize:(PZ[k]||'獎品')})},
+  cpz(){const v=$('#cp').value.trim();if(v)set('draw','idle',{k:st.payload.k||0,prize:v})},
+  async roll(){
+    if(busy)return;busy=true;
+    const prize=st.payload.prize,k=st.payload.k||0,rep=$('#rep')&&$('#rep').checked;
+    try{
+      let names=[];try{names=(await rpc('party_players_list')).map(p=>p.name)}catch(e){}
+      const w=await rpc('party_draw',{p_pw:PW,p_prize:prize,p_allow_repeat:!!rep});
+      await set('draw','rolling',{k,prize});
+      let d=45;const step=()=>{const e=$('#sl');if(e&&names.length)e.textContent=names[Math.floor(Math.random()*names.length)];SFX.roll();d*=1.12;
+        if(d<450)setTimeout(step,d);else{SFX.bingo();set('draw','drawn',{k,prize,winner:w}).finally(()=>{busy=false})}};
+      step();
+    }catch(e){busy=false;toast(String(e.message).includes('no_one_left')?'所有人都已經中過獎了':'抽獎失敗：'+errMsg(e))}
+  },
+  async call(){try{const s=await rpc('party_bingo_call',{p_pw:PW});W&&W.seen(s);onState(s,true)}catch(e){toast('開號失敗：'+errMsg(e))}},
+  auto(){autoB=!autoB;onState(st,false);if(autoB)A.call()},
+  bnew(){autoB=false;bwn=-1;set('bingo','play',{called:[]},true)}
+};
+
+function onState(s,fresh){
+  st=s;stopLoops();drawBar();
+  if(st.game!='bingo')autoB=false;
+  try{(R[st.game]||R.lobby)(!!fresh)}catch(e){console.error(e);toast('畫面錯誤：'+e.message)}
+}
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-g]');if(g){ENTER[g.dataset.g]();return}
+  const x=e.target.closest('[data-x]');if(x){const k=x.dataset.x;
+    if(k=='mute'){muted=!muted;ls.set('party_mute',muted);drawBar()}
+    if(k=='fs'){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{})}
+    if(k=='reload')loadContent().then(()=>{toast('已重新載入題目與設定');onState(st,false)});
+    return}
+  const b=e.target.closest('[data-a]');if(b&&!b.disabled&&A[b.dataset.a])A[b.dataset.a](b);
+});
+document.addEventListener('fullscreenchange',()=>document.body.classList.toggle('fs',!!document.fullscreenElement));
+async function loadContent(){const d=await rpc('party_content_get',{p_pw:PW});C=d.content||{};SET=d.settings||{};document.title=(SET.title||'尾牙')+' · 主持大螢幕'}
+async function enter(){
+  await syncClock();await loadContent();
+  $('#gate').hidden=true;$('#app').hidden=false;
+  W=watchState(s=>onState(s,false));
+}
+$('#gate form').addEventListener('submit',async e=>{e.preventDefault();const v=$('#gpw').value;$('#gm').textContent='';
+  try{const r=await rpc('party_host_check',{p_pw:v});if(r=='ok'){PW=v;ls.set('party_pw',v);enter()}else $('#gm').textContent='密碼不對'}catch(err){$('#gm').textContent=errMsg(err)}});
+(async()=>{if(PW){try{if(await rpc('party_host_check',{p_pw:PW})=='ok')return enter()}catch(e){}}$('#gpw').focus()})();
+}
+</script>
+</body></html>
