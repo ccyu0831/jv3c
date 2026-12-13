@@ -4,6 +4,8 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="theme-color" content="#05060c">
 <title>尾牙遊戲</title>
+<link rel="icon" href="../assets/brand/jv-icon-32.png">
+<link rel="apple-touch-icon" href="../assets/brand/jv-icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -26,6 +28,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--cy);outline-off
 @keyframes glow{50%{text-shadow:0 0 6px currentColor,0 0 22px currentColor}}
 @keyframes pulse{0%{transform:scale(1.5);opacity:0}40%{opacity:1}100%{transform:scale(1)}}
 header{background:linear-gradient(180deg,#0d1022,rgba(13,16,34,.85));border-bottom:1px solid rgba(0,229,255,.4);box-shadow:0 0 18px rgba(0,229,255,.18);padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;gap:10px}
+header .lg{width:30px;height:30px;flex:none;filter:drop-shadow(0 0 6px rgba(254,198,0,.5))}
 header b{font:900 16px var(--hd);color:var(--cy);text-shadow:0 0 10px rgba(0,229,255,.7)}
 header span{margin-left:auto;font-size:14px;text-align:right;color:var(--ink)}
 header button{background:rgba(0,229,255,.12);border:0;color:var(--cy);padding:6px 12px;font-size:13px;min-height:34px;clip-path:var(--cuts)}
@@ -41,6 +44,7 @@ header button{background:rgba(0,229,255,.12);border:0;color:var(--cy);padding:6p
 .bad{background:radial-gradient(circle at 50% 35%,rgba(255,59,92,.5),transparent 65%)}.bad i{color:#ff3b5c;text-shadow:0 0 20px #ff3b5c}
 .win{background:radial-gradient(circle at 50% 35%,rgba(255,214,10,.55),transparent 70%)}.win i,.win b{color:var(--gold);text-shadow:0 0 18px var(--gold)}
 .form{flex:1;display:flex;flex-direction:column;justify-content:center;padding:24px;gap:12px;max-width:460px;width:100%;margin:0 auto}
+.form .brand{width:min(260px,70%);height:auto;margin-bottom:6px}
 .form h1{margin:0;font:900 28px/1.2 var(--hd);color:#fff;text-shadow:0 0 14px rgba(0,229,255,.7)}.form p{margin:0;color:var(--mut)}
 .form input{font-size:20px;padding:14px;border:1px solid rgba(0,229,255,.55);background:#070a16;color:var(--ink);width:100%;clip-path:var(--cuts)}
 .tsel{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
@@ -85,7 +89,7 @@ header button{background:rgba(0,229,255,.12);border:0;color:var(--cy);padding:6p
 .rk b{display:block;font:900 30px var(--hd)!important;color:var(--gold);text-shadow:0 0 12px rgba(255,214,10,.6)!important}
 </style>
 </head><body>
-<header><b id="ttl">尾牙遊戲</b><span id="who"></span></header>
+<header><img class="lg" src="../assets/brand/jv-icon-180.png" alt="JOURVAL"><b id="ttl">尾牙遊戲</b><span id="who"></span></header>
 <div id="bar"><i></i></div>
 <div id="v"><div class="pw"><p>載入中…</p></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -106,7 +110,7 @@ function bar(sec){clearInterval(timer);BAR.style.width='0';if(!sec)return;const 
 function joinForm(edit){
   let t=edit&&me?me.table:(QT||ls.get('party_t',0));
   const lock=QT&&!edit;
-  view(`<div class="form"><h1>${edit?'修改資料':'歡迎來到'+esc(cfg.title)+'！'}</h1><p>輸入你的名字或暱稱</p>
+  view(`<div class="form">${edit?'':'<img class="brand" src="../assets/brand/jourval-h-white.png" alt="JOURVAL">'}<h1>${edit?'修改資料':'歡迎來到'+esc(cfg.title)+'！'}</h1><p>輸入你的名字或暱稱</p>
   <input id="nm" maxlength="12" autocomplete="off" placeholder="例如：小明" value="${edit&&me?esc(me.name):''}">
   <p>${lock?`你坐在 <b>第 ${QT} 桌</b>`:'你坐第幾桌？'}</p>
   ${lock?'':`<div class="tsel">${Array.from({length:cfg.tables},(_,i)=>`<button data-a="tb" data-t="${i+1}" class="${t==i+1?'on':''}">${i+1}</button>`).join('')}</div>`}

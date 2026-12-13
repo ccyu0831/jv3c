@@ -3,6 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <title>尾牙遊戲 · 主持大螢幕</title>
+<link rel="icon" href="../../assets/brand/jv-icon-32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -40,6 +41,8 @@ button:focus-visible{outline:3px solid var(--cy);outline-offset:2px}
 #bar button:hover{background:rgba(0,229,255,.2)}
 #bar button.on{background:var(--cy);color:#05060c;box-shadow:0 0 16px var(--cy)}
 #bar .sp{flex:1}
+#bar .blg{width:30px;height:30px;margin-right:6px}
+.lobrand{width:13em;height:auto;margin-bottom:.6em;filter:drop-shadow(0 0 .5em rgba(254,198,0,.35))}
 body.fs #bar{opacity:0;position:fixed;top:0;left:0;right:0;transition:opacity .2s}
 body.fs #bar:hover{opacity:1}
 #stage{flex:1;position:relative;overflow:hidden;font-size:min(1.9vw,3.3vh);line-height:1.35}
@@ -146,7 +149,7 @@ body.fs #bar:hover{opacity:1}
 .wn i:first-child{background:linear-gradient(90deg,var(--gold),#ff9f1c);color:#120800;font-weight:900;border:0}
 </style>
 </head><body>
-<div id="gate"><form><h1>主持大螢幕</h1><p style="margin:0;color:#555">輸入尾牙遊戲密碼</p><input id="gpw" type="password" autocomplete="current-password"><div id="gm"></div><button>進入</button></form></div>
+<div id="gate"><form><img src="../../assets/brand/jourval-h-white.png" alt="JOURVAL" style="width:220px;height:auto"><h1>主持大螢幕</h1><p style="margin:0;color:#555">輸入尾牙遊戲密碼</p><input id="gpw" type="password" autocomplete="current-password"><div id="gm"></div><button>進入</button></form></div>
 <div id="app" hidden>
 <nav id="bar"></nav>
 <div id="stage"></div>
@@ -173,7 +176,7 @@ const secs=(k,d)=>+(SET[k]||d);
 
 const GAMES=[['lobby','報到'],['quiz','搶答'],['price','猜價格'],['shake','搖手機'],['vote','投票'],['draw','抽獎'],['bingo','賓果'],['board','總排行']];
 function drawBar(){
-  $('#bar').innerHTML=GAMES.map(([k,t])=>`<button data-g="${k}" class="${st&&st.game==k?'on':''}">${t}</button>`).join('')+
+  $('#bar').innerHTML='<img class="blg" src="../../assets/brand/jv-icon-180.png" alt="JOURVAL">'+GAMES.map(([k,t])=>`<button data-g="${k}" class="${st&&st.game==k?'on':''}">${t}</button>`).join('')+
    `<span class="sp"></span><small id="pc"></small><button data-x="mute">${muted?'音效：關':'音效：開'}</button><button data-x="fs">全螢幕</button><button data-x="reload">重新載入題目</button>`;
 }
 const ENTER={
@@ -200,7 +203,7 @@ async function board(title,scope,extra){
 const R={
 lobby(){
   const qr=qrSvg(PLAYER_URL);let known=new Set(),first=true;
-  stage(`<div class="lob"><div class="qr">${qr}<b>${esc(PLAYER_URL.replace(/^https?:\/\//,''))}</b></div><div><h2 class="hx" style="font-size:1.8em">拿出手機，掃碼加入</h2><p class="big" id="pn">0 <span>人</span></p><div class="tbc" id="tbc"></div><div class="chips" id="chips"></div></div></div>`);
+  stage(`<div class="lob"><div class="qr">${qr}<b>${esc(PLAYER_URL.replace(/^https?:\/\//,''))}</b></div><div><img class="lobrand" src="../../assets/brand/jourval-h-white.png" alt="JOURVAL"><h2 class="hx" style="font-size:1.8em">拿出手機，掃碼加入</h2><p class="big" id="pn">0 <span>人</span></p><div class="tbc" id="tbc"></div><div class="chips" id="chips"></div></div></div>`);
   loop(async()=>{
     let L;try{L=await rpc('party_players_list')}catch(e){return}
     const nw=L.filter(p=>!known.has(p.id));if(nw.length&&!first)SFX.join();nw.forEach(p=>known.add(p.id));
