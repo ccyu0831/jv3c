@@ -144,7 +144,6 @@ td .x{border:0;background:none;color:var(--mut);font-size:18px;cursor:pointer;pa
   <div id="recDetail" hidden>
     <div class="row" style="margin:16px 0 8px"><b id="dTitle"></b><span><button class="sec" id="dBack">返回</button> <button class="sec" id="dVid">🎬 上傳影片</button> <button class="sec" id="dDel" style="color:var(--bad)">刪除這次廠退</button></span></div>
     <input type="file" id="vfile" accept="video/*" hidden>
-    <div class="sum" id="cSum" style="margin:0 0 12px"></div>
     <div class="card" id="vbox" style="margin-bottom:12px;padding:14px 16px" hidden>
       <div class="row"><b>證明影片</b><span class="muted" style="font-size:13px">連結已開放:知道網址的人都能觀看</span></div>
       <div id="vlist"></div>
@@ -155,6 +154,7 @@ td .x{border:0;background:none;color:var(--mut);font-size:18px;cursor:pointer;pa
       </div>
     </div>
     <div class="tabs" id="dtabs" style="margin:0 0 10px"><button data-d="all" class="on">全部</button><button data-d="yes">已收到</button><button data-d="no">未收到</button></div>
+    <div class="sum" id="cSum" style="margin:0 0 10px"></div>
     <div class="tw"><table><thead><tr><th>#</th><th>頁</th><th>蝦皮訂單編號</th><th>店到店寄件編號</th><th>賣家編號</th><th>廠退原因</th><th>狀態</th></tr></thead><tbody id="dTb"></tbody></table></div>
   </div>
 </section>
