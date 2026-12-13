@@ -48,6 +48,6 @@ const SFX={
   bingo:()=>{noise(.6,{v:.12,f:2500});SFX.fanfare()},
   tap:()=>noise(.04,{v:.12,f:3000})
 };
-const C4=['#d63c45','#2f6fde','#d99a00','#1f9a5e'],SH=['▲','◆','●','■'];
-const TCOL=['#d63c45','#2f6fde','#d99a00','#1f9a5e','#8e44c9','#e0662a','#0f9aa8','#c2408f','#6b8e23','#5a67d8','#b7791f','#2c7a7b'];
+const C4=['linear-gradient(135deg,#ff3b5c,#c4103a)','linear-gradient(135deg,#2f8bff,#1745c9)','linear-gradient(135deg,#ffb800,#e07a00)','linear-gradient(135deg,#19dc82,#079a57)'],SH=['▲','◆','●','■'];
+const TCOL=['#ff3b5c','#2f8bff','#ffb800','#19dc82','#b44dff','#ff7a1a','#00d5e8','#ff4fc3','#9be22d','#6c7bff','#ffd60a','#2de0b0'];
 const errMsg=e=>{const m=(e&&e.message)||String(e);return m.includes('denied')?'密碼不對':m.includes('Failed to fetch')?'連線失敗，請確認網路':m};
