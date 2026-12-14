@@ -50,6 +50,16 @@ button.x.arm{border-color:var(--bad);color:var(--bad)}
 .tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:6px;background:#334155;color:var(--tx)}
 .tag.r{background:#7f1d1d}
 h3{font-size:17px;margin:18px 0 0}
+.duebox{background:#3b0d0d;border:2px solid var(--bad);border-radius:12px;padding:4px 14px 12px;margin-top:14px}
+.duebox h3{color:#fecaca}
+.duerow{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:7px 0;border-bottom:1px solid #7f1d1d}
+.duerow b{font-size:17px}.duerow span{color:#fecaca;font-size:14px}.duerow .tag{color:var(--tx)}
+#duePop{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:20;display:flex;align-items:flex-start;justify-content:center;padding:40px 12px;overflow:auto}
+#duePop .popbox{background:#1e293b;border:3px solid var(--bad);border-radius:16px;padding:20px;max-width:720px;width:100%}
+#duePop .pophd{font-size:24px;font-weight:700;color:#fca5a5;margin-bottom:6px}
+#duePop p{font-size:18px;margin:8px 0}
+#duePop .poplist{max-height:50vh;overflow:auto;margin:8px 0 14px}
+#duePop button{width:100%;padding:14px;font-size:20px;border:0;border-radius:10px;background:var(--bad);color:#fff;font-weight:700;cursor:pointer}
 </style></head><body>
 <div id="gate"><div class="card"><h1>🖨️ 印單</h1><label>進入密碼</label><input id="gpw" type="password" autocomplete="off"><div id="gmsg" style="color:var(--bad);min-height:22px;margin-top:8px"></div><button id="gbtn">進入</button></div></div>
 <div class="wrap">
@@ -154,10 +164,14 @@ const ZXING='https://cdn.jsdelivr.net/npm/zxing-wasm@2.2.4/dist/iife/reader/inde
 let pdfjsLib=null,zxLoaded=null;
 async function getPdfjs(){if(!pdfjsLib){pdfjsLib=await import(PDFJS+'pdf.min.mjs');pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.mjs';}return pdfjsLib;}
 function getZx(){if(!zxLoaded)zxLoaded=new Promise((ok,no)=>{const s=document.createElement('script');s.src=ZXING;s.onload=()=>ok(window.ZXingWASM);s.onerror=()=>{zxLoaded=null;no(new Error('QR 元件載入失敗'));};document.head.append(s);});return zxLoaded;}
-function parse711(t){t=t.replace(/\s+/g,'');const re=/交貨便服務代碼[:：]([A-Z]\d{11})/g;let m;const pos=[];
+// 7-11 只取交貨便服務代碼前 8 碼（ERP 出貨單號有的只存 8 碼）
+function parse711(t){t=t.replace(/\s+/g,'');const re=/交貨便服務代碼[:：]([A-Z]\d{7})\d*/g;let m;const pos=[];
   while((m=re.exec(t)))pos.push({n:m[1],i:m.index});
   return pos.map((p,k)=>{const seg=t.slice(p.i,k+1<pos.length?pos[k+1].i:t.length);
-    return {c:'7-11',n:p.n,o:(seg.match(/寄貨訂單編號[:：]([0-9A-Z]{8,20})/)||[])[1]||null};});}
+    const dm=seg.match(/繳費期限[:：](\d{4})[-/](\d{1,2})[-/](\d{1,2})(\d{1,2}:\d{2})?/);
+    return {c:'7-11',n:p.n,o:(seg.match(/寄貨訂單編號[:：]([0-9A-Z]{8,20})/)||[])[1]||null,
+      due:dm?dm[1]+'-'+dm[2].padStart(2,'0')+'-'+dm[3].padStart(2,'0'):null,dueT:dm&&dm[4]?dm[4]:''};});}
+function tpeToday(){return new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'});}
 function parseFamQR(txt){const f=String(txt).split('||');if(f.length<4)return null;const m=/^\d{6}(\d{11})[0-9A-Z]$/.exec(f[1]||'');return m?{c:'全家',n:m[1],o:null}:null;}
 function prog(t,c){$('lbProg').textContent=t;$('lbProg').style.color=c==='bad'?'var(--bad)':c==='ok'?'var(--ok)':'var(--tx)';}
 async function readPdf(file,onPage){
@@ -236,6 +250,16 @@ function renderLabels(L,dup,badPages){
   if(dup)notes.push(`有 ${dup} 張號碼重複（同一張印了兩次或檔案選了兩次），只算一次。`);
   if(badPages.length)notes.push('這些頁面讀不到號碼，請人工確認：'+badPages.join('、'));
   notes.forEach(t=>{const p=el('div',null,'⚠ '+t);p.style.cssText='color:#fdba74;margin-top:10px';out.append(p);});
+  // 繳費期限：今天到期、已過期（目前只有 7-11 交貨便單上有期限）
+  const today=tpeToday();
+  const dueToday=L.filter(l=>l.due===today),overdue=L.filter(l=>l.due&&l.due<today);
+  if(dueToday.length||overdue.length){
+    const box=el('div','duebox');
+    if(dueToday.length){box.append(el('h3',null,`⏰ 繳費期限是今天（${today}）的寄件單：${dueToday.length} 張，今天一定要寄出`));dueToday.forEach(l=>box.append(dueRow(l)));}
+    if(overdue.length){box.append(el('h3',null,`⛔ 繳費期限已過：${overdue.length} 張，寄件單可能已失效，請重新開單`));overdue.forEach(l=>box.append(dueRow(l)));}
+    out.append(box);
+    showDuePopup(dueToday,overdue,today);
+  }
   groups.forEach(g=>{
     if(g.un.length){out.append(el('h3',null,`🔴 ${g.c} 無包貨紀錄（${g.un.length} 張）`));g.un.forEach(l=>l.r.orders.filter(o=>!o.packed).forEach(o=>out.append(orderCard(l,o))));}
     if(g.nf.length){out.append(el('h3',null,`🟠 ${g.c} ERP 查無此單（${g.nf.length} 張）`));g.nf.forEach(l=>out.append(nfCard(l)));}
@@ -257,6 +281,32 @@ function orderCard(l,o){
   tb.append(bd);d.append(tb);
   const s=el('div',null,'交易序號 '+o.k+'．寄件單在 '+l.file+' 第 '+l.page+' 頁');s.style.cssText='color:var(--mut);font-size:13px;margin-top:4px';d.append(s);
   return d;
+}
+function dueStatus(l){const os=l.r.orders;if(!os.length)return 'ERP 查無';return os.every(o=>o.packed)?'已包貨':'未包貨';}
+function dueRow(l){
+  const os=l.r.orders,st=dueStatus(l);
+  const d=el('div','duerow');
+  d.append(el('b',null,(os[0]&&os[0].pon)||l.o||l.n));
+  d.append(el('span',null,'物流編號 '+l.n));
+  d.append(el('span',null,'期限 '+l.due+(l.dueT?' '+l.dueT:'')));
+  d.append(el('span','tag'+(st==='已包貨'?'':' r'),st));
+  d.append(el('span',null,l.file+' 第 '+l.page+' 頁'));
+  return d;
+}
+function showDuePopup(dueToday,overdue,today){
+  const old=$('duePop');if(old)old.remove();
+  const ov=el('div');ov.id='duePop';
+  const bx=el('div','popbox');
+  bx.append(el('div','pophd','⏰ 繳費期限提醒'));
+  if(dueToday.length){
+    const nu=dueToday.filter(l=>dueStatus(l)!=='已包貨').length;
+    bx.append(el('p',null,`有 ${dueToday.length} 張 7-11 寄件單的繳費期限是今天（${today}），今天 23:59 前要寄出。`+(nu?`其中 ${nu} 張還沒有包貨紀錄！`:'')));
+  }
+  if(overdue.length)bx.append(el('p',null,`另有 ${overdue.length} 張已經過了繳費期限，寄件單可能已失效。`));
+  const lst=el('div','poplist');[...dueToday,...overdue].forEach(l=>lst.append(dueRow(l)));bx.append(lst);
+  const b=el('button',null,'知道了');b.onclick=()=>ov.remove();bx.append(b);
+  ov.append(bx);ov.onclick=e=>{if(e.target===ov)ov.remove();};
+  document.body.append(ov);b.focus();
 }
 function nfCard(l){
   const d=el('div','ord nf');const hd=el('div','hd');
