@@ -29,18 +29,46 @@ button.x{background:none;border:1px solid var(--ln);color:var(--mut);border-radi
 button.x.arm{border-color:var(--bad);color:var(--bad)}
 #gate{position:fixed;inset:0;background:var(--bg);display:none;padding:40px 16px;z-index:9}#gate .card{max-width:380px;margin:auto}
 #gbtn{width:100%;margin-top:12px;padding:14px;font-size:18px;border-radius:10px;border:0;background:var(--acc);color:#04202e;font-weight:700}
+.tabs{grid-column:1/-1;display:flex;gap:8px}
+.tabs button{flex:0 0 auto;padding:10px 18px;font-size:17px;border-radius:10px;border:2px solid var(--ln);background:#0b1220;color:var(--tx);cursor:pointer}
+.tabs button.on{background:var(--acc);color:#04202e;border-color:var(--acc);font-weight:700}
+.full{grid-column:1/-1}
+#lbDrop{border:2px dashed var(--ln);border-radius:14px;padding:26px;text-align:center;cursor:pointer;color:var(--mut)}
+#lbDrop.over{border-color:var(--acc);color:var(--tx)}
+#lbDrop b{display:block;font-size:20px;color:var(--tx);margin-bottom:4px}
+#lbProg{margin-top:12px;font-weight:700;min-height:24px}
+.lbsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:14px}
+.lbc h2{margin:0 0 10px;font-size:20px}
+.lbn{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.lbn div{background:#0b1220;border-radius:10px;padding:8px 4px;text-align:center}.lbn b{display:block;font-size:24px}.lbn small{color:var(--mut);font-size:12px}
+.lbn .bad{background:#450a0a}.lbn .bad b{color:#fca5a5}.lbn .warn{background:#431407}.lbn .warn b{color:#fdba74}.lbn .good b{color:var(--ok)}
+.ord{background:#0b1220;border-radius:12px;padding:12px;margin-top:10px;border-left:5px solid var(--bad)}
+.ord.nf{border-left-color:#f97316}
+.ord .hd{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
+.ord .hd b{font-size:18px}.ord .hd span{color:var(--mut);font-size:14px}
+.ord table{margin-top:6px;font-size:14px}
+.tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:6px;background:#334155;color:var(--tx)}
+.tag.r{background:#7f1d1d}
+h3{font-size:17px;margin:18px 0 0}
 </style></head><body>
 <div id="gate"><div class="card"><h1>🖨️ 印單</h1><label>進入密碼</label><input id="gpw" type="password" autocomplete="off"><div id="gmsg" style="color:var(--bad);min-height:22px;margin-top:8px"></div><button id="gbtn">進入</button></div></div>
 <div class="wrap">
 <div style="grid-column:1/-1"><button class="x" id="homeb" style="font-size:15px;padding:6px 12px;color:var(--acc);border-color:var(--ln)">← 回首頁</button></div>
-<h1>🖨️ 印單數量輸入</h1>
-<div class="card">
+<h1 id="ttl">🖨️ 印單數量輸入</h1>
+<div class="tabs"><button data-t="print">印單數量輸入</button><button data-t="label">寄件單核對（7-11／全家）</button></div>
+<div class="card full" id="tabLabel" style="display:none">
+  <div id="lbDrop"><b>📄 點這裡選擇寄件單 PDF</b>也可以直接把檔案拖進來．7-11、全家可一次選多個檔<br><small>檔案只在這台電腦的瀏覽器裡讀取，不會上傳</small></div>
+  <input id="lbFile" type="file" accept="application/pdf,.pdf" multiple style="display:none">
+  <div id="lbProg"></div>
+  <div id="lbOut"></div>
+</div>
+<div class="card tp">
   <div class="row"><div><label>印單人</label><select id="emp"></select></div><div id="pinbox"><label>PIN</label><input id="pin" type="password" autocomplete="off" inputmode="numeric"></div></div>
   <label>出貨類型</label><div class="ships" id="ships"></div>
   <label>數量(張)</label><input id="qty" type="number" min="1" max="20000" placeholder="輸入數量後按 Enter">
   <button id="go">送出</button><div id="msg"></div>
 </div>
-<div class="card">
+<div class="card tp">
   <label style="margin-top:0">今日累計(張)</label>
   <div class="tot" id="tot"></div>
   <label>今日最近輸入(輸錯可刪除自己的紀錄)</label>
@@ -109,6 +137,142 @@ $('pin').addEventListener('keydown',ev=>{if(ev.key==='Enter')$('qty').focus();})
 $('emp').addEventListener('change',()=>{updPin();$('pin').value='';$('qty').focus();});
 async function tryPw(){const v=$('gpw').value;if(!v)return;PW=v;try{await rpc('list_machines',{});ls.set('pw',v);$('gate').style.display='none';$('gpw').value='';loadEmps();loadToday();}catch(e){PW='';$('gmsg').textContent=e.denied?'密碼不對':'連線失敗';}}
 $('gbtn').onclick=tryPw;$('gpw').addEventListener('keydown',ev=>{if(ev.key==='Enter')tryPw();});
+/* ===== 分頁 ===== */
+let TAB=ls.get('ptab','print');
+function setTab(t){TAB=t;ls.set('ptab',t);
+  document.querySelectorAll('.tabs button').forEach(b=>b.className=b.dataset.t===t?'on':'');
+  document.querySelectorAll('.tp').forEach(c=>c.style.display=t==='print'?'':'none');
+  $('tabLabel').style.display=t==='label'?'':'none';
+  $('ttl').textContent=t==='print'?'🖨️ 印單數量輸入':'📦 寄件單核對';}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
+
+/* ===== 寄件單核對 =====
+   7-11 交貨便：PDF 有文字，抓「交貨便服務代碼」(=ERP 出貨單號) 與「寄貨訂單編號」(備用)
+   全家寄取貨單：PDF 是圖片，讀 QR code 第 2 欄，取中間 11 碼訂單編號 (=ERP 出貨單號) */
+const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
+const ZXING='https://cdn.jsdelivr.net/npm/zxing-wasm@2.2.4/dist/iife/reader/index.js';
+let pdfjsLib=null,zxLoaded=null;
+async function getPdfjs(){if(!pdfjsLib){pdfjsLib=await import(PDFJS+'pdf.min.mjs');pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.mjs';}return pdfjsLib;}
+function getZx(){if(!zxLoaded)zxLoaded=new Promise((ok,no)=>{const s=document.createElement('script');s.src=ZXING;s.onload=()=>ok(window.ZXingWASM);s.onerror=()=>{zxLoaded=null;no(new Error('QR 元件載入失敗'));};document.head.append(s);});return zxLoaded;}
+function parse711(t){t=t.replace(/\s+/g,'');const re=/交貨便服務代碼[:：]([A-Z]\d{11})/g;let m;const pos=[];
+  while((m=re.exec(t)))pos.push({n:m[1],i:m.index});
+  return pos.map((p,k)=>{const seg=t.slice(p.i,k+1<pos.length?pos[k+1].i:t.length);
+    return {c:'7-11',n:p.n,o:(seg.match(/寄貨訂單編號[:：]([0-9A-Z]{8,20})/)||[])[1]||null};});}
+function parseFamQR(txt){const f=String(txt).split('||');if(f.length<4)return null;const m=/^\d{6}(\d{11})[0-9A-Z]$/.exec(f[1]||'');return m?{c:'全家',n:m[1],o:null}:null;}
+function prog(t,c){$('lbProg').textContent=t;$('lbProg').style.color=c==='bad'?'var(--bad)':c==='ok'?'var(--ok)':'var(--tx)';}
+async function readPdf(file,onPage){
+  const lib=await getPdfjs();
+  const doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+  const labels=[],bad=[];
+  for(let p=1;p<=doc.numPages;p++){
+    onPage(p,doc.numPages);
+    const page=await doc.getPage(p);
+    const tc=await page.getTextContent();
+    let got=parse711(tc.items.map(i=>i.str).join(''));
+    if(!got.length){
+      const zx=await getZx();
+      const vp=page.getViewport({scale:3});
+      const cv=document.createElement('canvas');cv.width=Math.ceil(vp.width);cv.height=Math.ceil(vp.height);
+      const ctx=cv.getContext('2d',{willReadFrequently:true});ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
+      await page.render({canvasContext:ctx,viewport:vp}).promise;
+      const rs=await zx.readBarcodes(ctx.getImageData(0,0,cv.width,cv.height),{formats:['QRCode'],maxNumberOfSymbols:12,tryHarder:true});
+      got=rs.map(r=>parseFamQR(r.text)).filter(Boolean);
+      cv.width=cv.height=0;
+    }
+    if(!got.length)bad.push(p);
+    got.forEach(g=>{g.file=file.name;g.page=p;});labels.push(...got);
+    page.cleanup();
+  }
+  doc.destroy();
+  return {labels,bad,pages:doc.numPages};
+}
+async function runLabels(files){
+  files=[...files].filter(f=>/\.pdf$/i.test(f.name)||f.type==='application/pdf');
+  if(!files.length){prog('請選擇 PDF 檔','bad');return;}
+  $('lbOut').innerHTML='';
+  let all=[];const badPages=[];
+  try{
+    for(let i=0;i<files.length;i++){
+      const f=files[i];
+      const r=await readPdf(f,(p,n)=>prog(`讀取中（${i+1}/${files.length}）${f.name}：第 ${p}/${n} 頁…`));
+      all.push(...r.labels);r.bad.forEach(p=>badPages.push(f.name+' 第 '+p+' 頁'));
+    }
+  }catch(e){console.error(e);prog('讀取 PDF 失敗：'+(e.message||e),'bad');return;}
+  if(!all.length){prog('這些檔案裡找不到 7-11 或全家的寄件單號碼','bad');return;}
+  // 同一號碼重複出現只算一張
+  const seen=new Map();let dup=0;
+  all.forEach(l=>{if(seen.has(l.n))dup++;else seen.set(l.n,l);});
+  const uniq=[...seen.values()];
+  prog(`已讀到 ${uniq.length} 張寄件單，比對包貨紀錄中…`);
+  let res=[];
+  try{
+    for(let i=0;i<uniq.length;i+=500){
+      const part=await rpc('label_check',{p_labels:uniq.slice(i,i+500).map(l=>({n:l.n,o:l.o}))});
+      res.push(...part);
+    }
+  }catch(e){if(e.denied){showGate('密碼錯誤或已更換');prog('');}else prog('連線失敗，請再試一次','bad');return;}
+  const byN=new Map(res.map(r=>[r.n,r]));
+  uniq.forEach(l=>{l.r=byN.get(l.n)||{orders:[]};});
+  renderLabels(uniq,dup,badPages);
+  prog('✔ 比對完成 '+new Date().toLocaleTimeString('zh-TW',{hour12:false}),'ok');
+}
+function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
+function renderLabels(L,dup,badPages){
+  const out=$('lbOut');out.innerHTML='';
+  const groups=['7-11','全家'].map(c=>({c,L:L.filter(l=>l.c===c)})).filter(g=>g.L.length);
+  const sum=el('div','lbsum');
+  groups.forEach(g=>{
+    const nf=g.L.filter(l=>!l.r.orders.length);
+    const un=g.L.filter(l=>l.r.orders.length&&l.r.orders.some(o=>!o.packed));
+    const ok=g.L.length-nf.length-un.length;
+    const c=el('div','card lbc');c.style.background='#0b1220';c.style.padding='14px';
+    c.append(el('h2',null,g.c+'　共 '+g.L.length+' 張'));
+    const n=el('div','lbn');
+    [['有包貨',ok,'good'],['無包貨',un.length,un.length?'bad':''],['ERP 查無',nf.length,nf.length?'warn':''],['合計',g.L.length,'']].forEach(([k,v,cl])=>{const d=el('div',cl);d.append(el('b',null,v),el('small',null,k));n.append(d);});
+    c.append(n);g.un=un;g.nf=nf;sum.append(c);
+  });
+  out.append(sum);
+  const notes=[];
+  if(dup)notes.push(`有 ${dup} 張號碼重複（同一張印了兩次或檔案選了兩次），只算一次。`);
+  if(badPages.length)notes.push('這些頁面讀不到號碼，請人工確認：'+badPages.join('、'));
+  notes.forEach(t=>{const p=el('div',null,'⚠ '+t);p.style.cssText='color:#fdba74;margin-top:10px';out.append(p);});
+  groups.forEach(g=>{
+    if(g.un.length){out.append(el('h3',null,`🔴 ${g.c} 無包貨紀錄（${g.un.length} 張）`));g.un.forEach(l=>l.r.orders.filter(o=>!o.packed).forEach(o=>out.append(orderCard(l,o))));}
+    if(g.nf.length){out.append(el('h3',null,`🟠 ${g.c} ERP 查無此單（${g.nf.length} 張）`));g.nf.forEach(l=>out.append(nfCard(l)));}
+  });
+  if(groups.every(g=>!g.un.length&&!g.nf.length)){const p=el('div',null,'✅ 全部寄件單都有包貨紀錄');p.style.cssText='color:var(--ok);font-size:20px;font-weight:700;margin-top:16px';out.append(p);}
+}
+function orderCard(l,o){
+  const d=el('div','ord');const hd=el('div','hd');
+  hd.append(el('b',null,o.pon||o.k));
+  hd.append(el('span',null,'物流編號 '+l.n));
+  hd.append(el('span',null,[o.plat,o.ship].filter(Boolean).join('．')));
+  if(o.st){const t=el('span','tag'+(/取消/.test(o.st)?' r':''),o.st);hd.append(t);}
+  if(o.cx)hd.append(el('span','tag r','已取消'));
+  hd.append(el('span',null,'拿貨 '+(o.pick_t||'—')+'．檢貨 '+(o.check_t||'—')));
+  d.append(hd);
+  const tb=el('table');tb.innerHTML='<thead><tr><th>儲位</th><th>商品編號</th><th>品名</th><th>規格</th><th class="n">數量</th></tr></thead>';
+  const bd=el('tbody');
+  (o.items||[]).forEach(i=>{const tr=el('tr');[i.loc||'',i.pn||'',i.name||'',i.spec||''].forEach(v=>tr.append(el('td',null,v)));const q=el('td','n',i.qty);tr.append(q);bd.append(tr);});
+  tb.append(bd);d.append(tb);
+  const s=el('div',null,'交易序號 '+o.k+'．寄件單在 '+l.file+' 第 '+l.page+' 頁');s.style.cssText='color:var(--mut);font-size:13px;margin-top:4px';d.append(s);
+  return d;
+}
+function nfCard(l){
+  const d=el('div','ord nf');const hd=el('div','hd');
+  hd.append(el('b',null,l.o||l.n));hd.append(el('span',null,'物流編號 '+l.n));
+  hd.append(el('span',null,l.file+' 第 '+l.page+' 頁'));
+  d.append(hd);
+  const s=el('div',null,'資料庫找不到這張單：可能不是從 ERP 開的單，或 ERP 匯入還沒跑到（每 30 分鐘一次）。');s.style.cssText='color:var(--mut);font-size:13px;margin-top:4px';d.append(s);
+  return d;
+}
+$('lbDrop').onclick=()=>$('lbFile').click();
+$('lbFile').onchange=()=>{const f=$('lbFile').files;if(f.length)runLabels(f);$('lbFile').value='';};
+['dragover','dragenter'].forEach(ev=>$('lbDrop').addEventListener(ev,e=>{e.preventDefault();$('lbDrop').classList.add('over');}));
+['dragleave','drop'].forEach(ev=>$('lbDrop').addEventListener(ev,e=>{e.preventDefault();$('lbDrop').classList.remove('over');}));
+$('lbDrop').addEventListener('drop',e=>{if(e.dataTransfer.files.length)runLabels(e.dataTransfer.files);});
+setTab(TAB);
+
 renderShips();if(!PW)showGate();else{loadEmps();loadToday();}
 setInterval(()=>{if(PW&&$('gate').style.display!=='block')loadToday();},60000);
 </script></body></html>
