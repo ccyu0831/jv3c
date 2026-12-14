@@ -54,12 +54,6 @@ h3{font-size:17px;margin:18px 0 0}
 .duebox h3{color:#fecaca}
 .duerow{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:7px 0;border-bottom:1px solid #7f1d1d}
 .duerow b{font-size:17px}.duerow span{color:#fecaca;font-size:14px}.duerow .tag{color:var(--tx)}
-#duePop{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:20;display:flex;align-items:flex-start;justify-content:center;padding:40px 12px;overflow:auto}
-#duePop .popbox{background:#1e293b;border:3px solid var(--bad);border-radius:16px;padding:20px;max-width:720px;width:100%}
-#duePop .pophd{font-size:24px;font-weight:700;color:#fca5a5;margin-bottom:6px}
-#duePop p{font-size:18px;margin:8px 0}
-#duePop .poplist{max-height:50vh;overflow:auto;margin:8px 0 14px}
-#duePop button{width:100%;padding:14px;font-size:20px;border:0;border-radius:10px;background:var(--bad);color:#fff;font-weight:700;cursor:pointer}
 </style></head><body>
 <div id="gate"><div class="card"><h1>🖨️ 印單</h1><label>進入密碼</label><input id="gpw" type="password" autocomplete="off"><div id="gmsg" style="color:var(--bad);min-height:22px;margin-top:8px"></div><button id="gbtn">進入</button></div></div>
 <div class="wrap">
@@ -258,7 +252,6 @@ function renderLabels(L,dup,badPages){
     if(dueToday.length){box.append(el('h3',null,`⏰ 繳費期限是今天（${today}）的寄件單：${dueToday.length} 張，今天一定要寄出`));dueToday.forEach(l=>box.append(dueRow(l)));}
     if(overdue.length){box.append(el('h3',null,`⛔ 繳費期限已過：${overdue.length} 張，寄件單可能已失效，請重新開單`));overdue.forEach(l=>box.append(dueRow(l)));}
     out.append(box);
-    showDuePopup(dueToday,overdue,today);
   }
   groups.forEach(g=>{
     if(g.un.length){out.append(el('h3',null,`🔴 ${g.c} 無包貨紀錄（${g.un.length} 張）`));g.un.forEach(l=>l.r.orders.filter(o=>!o.packed).forEach(o=>out.append(orderCard(l,o))));}
@@ -292,21 +285,6 @@ function dueRow(l){
   d.append(el('span','tag'+(st==='已包貨'?'':' r'),st));
   d.append(el('span',null,l.file+' 第 '+l.page+' 頁'));
   return d;
-}
-function showDuePopup(dueToday,overdue,today){
-  const old=$('duePop');if(old)old.remove();
-  const ov=el('div');ov.id='duePop';
-  const bx=el('div','popbox');
-  bx.append(el('div','pophd','⏰ 繳費期限提醒'));
-  if(dueToday.length){
-    const nu=dueToday.filter(l=>dueStatus(l)!=='已包貨').length;
-    bx.append(el('p',null,`有 ${dueToday.length} 張 7-11 寄件單的繳費期限是今天（${today}），今天 23:59 前要寄出。`+(nu?`其中 ${nu} 張還沒有包貨紀錄！`:'')));
-  }
-  if(overdue.length)bx.append(el('p',null,`另有 ${overdue.length} 張已經過了繳費期限，寄件單可能已失效。`));
-  const lst=el('div','poplist');[...dueToday,...overdue].forEach(l=>lst.append(dueRow(l)));bx.append(lst);
-  const b=el('button',null,'知道了');b.onclick=()=>ov.remove();bx.append(b);
-  ov.append(bx);ov.onclick=e=>{if(e.target===ov)ov.remove();};
-  document.body.append(ov);b.focus();
 }
 function nfCard(l){
   const d=el('div','ord nf');const hd=el('div','hd');
