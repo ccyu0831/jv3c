@@ -40,9 +40,10 @@ body::after{content:"";position:fixed;inset:0;background:repeating-linear-gradie
 .sync-btn{background:transparent;border:1px solid var(--line);color:var(--text);padding:6px 10px;border-radius:3px;cursor:pointer;font-family:"JetBrains Mono",monospace;font-size:14px;transition:all .2s ease;line-height:1}
 .sync-btn:hover{border-color:var(--accent);color:var(--accent);transform:rotate(180deg)}
 
-.channels-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:14px}
+.channels-strip{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:14px}
 .ch-pill{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border:1px solid var(--line);border-left:3px solid var(--ch-color,var(--accent));background:linear-gradient(180deg,rgba(19,27,48,.5),rgba(12,18,32,.6));border-radius:4px}
 .ch-pill.zero{opacity:.4}
+.ch-pill{flex-wrap:wrap}.ch-pill-name{flex-basis:100%}.ch-pill-r{display:flex;align-items:baseline;gap:10px;margin-left:auto}.ch-left{color:var(--orange);font-size:13px;font-weight:700;white-space:nowrap}.ch-left b{font-family:"Bebas Neue",sans-serif;font-size:22px;line-height:1;margin-left:3px}.ch-left.ok{color:var(--green)}
 .ch-pill-name{font-family:"Russo One","Noto Sans TC",sans-serif;color:var(--ch-color,var(--text));font-size:15px;letter-spacing:.06em;display:flex;align-items:center;gap:6px;white-space:nowrap}
 .ch-pill-num{font-family:"Bebas Neue",sans-serif;font-size:30px;line-height:1;letter-spacing:.04em}
 
@@ -126,7 +127,7 @@ body.mode-monthly .channels-strip,body.mode-monthly .order-status{display:none}
  .podium-row{padding:10px;gap:8px}.medal{width:30px;height:30px;font-size:14px}.player-text .role{font-size:14px}.podium-score{font-size:24px}.rank-1 .podium-score{font-size:30px}
  .rest-row{font-size:14px;padding:9px 4px}.rest-score{font-size:20px}.os-card .os-num{font-size:48px}
 }
-@media (max-width:1024px){.channels-strip{grid-template-columns:repeat(4,1fr)}.order-status{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:1024px){.channels-strip{grid-template-columns:repeat(3,1fr)}.order-status{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:768px){.podium-trio{grid-template-columns:1fr}.order-status{grid-template-columns:1fr}.channels-strip{grid-template-columns:repeat(2,1fr)}.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}}
 
 /* ===== 前三名:獎牌 + 英雄聯盟牌位風格外框 ===== */
@@ -191,7 +192,7 @@ body.mode-monthly .channels-strip,body.mode-monthly .order-status{display:none}
 const URL_='https://aysqixafbevuslimnbkc.supabase.co';
 const KEY='sb_publishable__vC0NiiQFsXdvX0E_ykeYQ_MUMgmlLU';
 const REFRESH_S=10;
-const CH=[["蝦皮","🛒","#ff5e3a"],["四大","📦","#ffd84a"],["新竹","🚚","#3dffa6"],["黑貓","🐈","#9aa4b8"],["官網四大","🏪","#7da3ff"],["嘉里大榮","📮","#b66dff"],["補寄","🔄","#ff8a3d"]];
+const CH=[["蝦皮","🛒","#ff5e3a"],["四大","📦","#ffd84a"],["新竹","🚚","#3dffa6"],["黑貓","🐈","#9aa4b8"],["官網四大","🏪","#7da3ff"],["補寄","🔄","#ff8a3d"]];
 const $=s=>document.querySelector(s);
 const fmt=n=>Number(n||0).toLocaleString('en-US');
 function getKey(){let k=(location.hash||'').replace(/^#/,'');try{if(k)localStorage.setItem('rk',k);else k=localStorage.getItem('rk')||'';}catch(e){}return k;}
@@ -236,13 +237,18 @@ function render(){
   const T=data.today, scope=mode==='daily'?'d':'m';
   const total=T.orders||0;
   setNumber('os-total',total);
-  [['pick',T.pick_done],['check',T.check_done],['pack',T.pack_done]].forEach(([k,done])=>{
-    const remain=Math.max(total-done,0); setNumber('os-'+k,done); $('#os-'+k+'-remain').textContent=fmt(remain);
+  // 剩 = 今天已出貨(不含取消)但還沒刷那一關的張數,由資料庫逐張比對;訂單數含出貨後才取消的
+  [['pick',T.pick_done,T.pick_left],['check',T.check_done,T.check_left],['pack',T.pack_done,T.pack_left]].forEach(([k,done,left])=>{
+    const remain=left!=null?left:Math.max(total-done,0); setNumber('os-'+k,done); $('#os-'+k+'-remain').textContent=fmt(remain);
     document.querySelector('.os-'+k).classList.toggle('done',total>0&&remain===0&&done>0);});
   const ce=$('#header-channels'); ce.textContent='';
-  CH.forEach(([n,ic,col])=>{const v=(T.channels&&T.channels[n])||0;
+  const chs=T.channels&&T.channels['其他']?CH.concat([['其他','❓','#9aa4b8']]):CH;
+  chs.forEach(([n,ic,col])=>{const v=(T.channels&&T.channels[n])||0;
     const p=mk('div','ch-pill'+(v?'':' zero')); p.style.setProperty('--ch-color',col);
-    const a=mk('div','ch-pill-name'); a.appendChild(mk('span',null,ic)); a.appendChild(document.createTextNode(n)); p.appendChild(a); p.appendChild(mk('div','ch-pill-num',fmt(v))); ce.appendChild(p);});
+    const a=mk('div','ch-pill-name'); a.appendChild(mk('span',null,ic)); a.appendChild(document.createTextNode(n)); p.appendChild(a); 
+    const R=mk('div','ch-pill-r'); R.appendChild(mk('div','ch-pill-num',fmt(v)));
+    const L=T.channel_left&&T.channel_left[n]; if(L!=null){const e=mk('div','ch-left'+(L?'':' ok'),'剩'); e.appendChild(mk('b',null,fmt(L))); R.appendChild(e);}
+    p.appendChild(R); ce.appendChild(p);});
   const list=data.people.filter(p=>p.scope===scope);
   const sums=(arr)=>{const m={};arr.forEach(p=>{m[p.name]=(m[p.name]||0)+p.score;});return m;};
   const sd=sums(data.people.filter(p=>p.scope==='d')), sm=sums(data.people.filter(p=>p.scope==='m'));
