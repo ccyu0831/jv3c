@@ -106,6 +106,10 @@ tr.off td{opacity:.5}
   </div>
   <div id="tCancel" hidden>
     <div class="card">
+      <div id="cshWrap" hidden>
+        <label class="l">物流(目前資料有的才會出現;不選 = 全部)</label>
+        <div class="chips" id="cships" style="margin-bottom:12px"></div>
+      </div>
       <div id="cstWrap" hidden>
         <label class="l">訂單狀態(目前資料有的才會出現;不選 = 全部)</label>
         <div class="chips" id="cstats" style="margin-bottom:12px"></div>
@@ -115,7 +119,7 @@ tr.off td{opacity:.5}
         <button id="cbtn" class="pri">重新整理</button>
       </div>
       <div id="cmsg" class="msg"></div>
-      <div class="note">顯示所有已標記取消、尚未移除標記的訂單,依「包貨人」分組。客服處理完後,請移除取消標記。</div>
+      <div class="note">顯示所有已標記取消、尚未移除標記的訂單,先依「物流」、再依「包貨人」分組。客服處理完後,請移除取消標記。</div>
     </div>
     <div class="card" id="cbatch" hidden>
       <div style="font-weight:600;margin-bottom:8px">批次移除取消標記</div>
@@ -330,7 +334,7 @@ async function cancelList0(){
 }
 function cRender(){
   const box=$('cres');box.replaceChildren();
-  cBuildStats();
+  cBuildShips();cBuildStats();
   if(!cData.length){$('cbatch').hidden=true;msg('cmsg','目前沒有取消訂單記錄');return;}
   const f=$('cpack').value;
   const rows=cVisible();
@@ -339,8 +343,11 @@ function cRender(){
   const rshort=l=>String(l||'(無原因)').split(/[,,]/)[0].trim()||l;
   const rc=new Map();CREASONS.forEach(x=>rc.set(rshort(x.label),0));
   rows.forEach(o=>{const k=rshort(o.cancel_mark&&o.cancel_mark.reason);rc.set(k,(rc.get(k)||0)+1);});
-  msg('cmsg','共 '+rows.length+' 筆,已挑 '+rows.filter(o=>o.cancel_mark&&o.cancel_mark.picked).length+' 筆'+(f?'(包貨人:'+f+')':'')+(sf.length?'(狀態:'+sf.join('、')+')':'')+'\n'+[...rc].map(([k,n])=>k+' '+n+' 筆').join('\n'),'ok');$('cmsg').style.whiteSpace='pre-line';
-  const groups={};for(const o of rows)(groups[cPacker(o)]=groups[cPacker(o)]||[]).push(o);
+  msg('cmsg','共 '+rows.length+' 筆,已挑 '+rows.filter(o=>o.cancel_mark&&o.cancel_mark.picked).length+' 筆'+(cSelSh.size?'(物流:'+CSHIPS.filter(x=>cSelSh.has(x)).join('、')+')':'')+(f?'(包貨人:'+f+')':'')+(sf.length?'(狀態:'+sf.join('、')+')':'')+'\n'+[...rc].map(([k,n])=>k+' '+n+' 筆').join('\n'),'ok');$('cmsg').style.whiteSpace='pre-line';
+  CSHIPS.forEach(sh=>{
+  const srows=rows.filter(o=>cShip(o)===sh);if(!srows.length)return;
+  box.append(el('h2',{style:'margin:26px 0 0;padding:0 0 6px;font-size:20px;border-bottom:2px solid var(--acc)',text:sh+'(共 '+srows.length+' 張)'}));
+  const groups={};for(const o of srows)(groups[cPacker(o)]=groups[cPacker(o)]||[]).push(o);
   Object.keys(groups).sort((a,b)=>a===NOPACK?1:b===NOPACK?-1:a.localeCompare(b,'zh-TW')).forEach(name=>{
     box.append(el('h3',{style:'margin:18px 0 0;font-size:17px',text:'包貨人:'+name+'(共 '+groups[name].length+' 張)'}));
     for(const o of groups[name]){
@@ -351,10 +358,33 @@ function cRender(){
       box.append(el('div',null,lab,renderOrder(o,'',()=>{},true)));
     }
   });
+  });
   $('cbatch').hidden=false;cSelUpd();
 }
 const cSel=new Set();
 const cSelSt=new Set();
+/* 物流分類:與排行榜相同(四大=蝦皮/MO+/酷澎的 7-11、全家;官網四大=91 的 7-11、全家) */
+const CSHIPS=['蝦皮','四大','官網四大','新竹','黑貓','其他'];
+const cSelSh=new Set();
+function cShip(o){const s=o.ship_type||'',w=o.platform==='91';
+  if(s.startsWith('蝦皮'))return '蝦皮';
+  if(s.startsWith('7-11')||s.startsWith('全家'))return w?'官網四大':'四大';
+  if(s.startsWith('新竹'))return '新竹';
+  if(w&&s.startsWith('快遞'))return '黑貓';
+  return '其他';}
+function cBuildShips(){
+  const list=CSHIPS.filter(x=>cData.some(o=>cShip(o)===x));
+  [...cSelSh].forEach(x=>{if(!list.includes(x))cSelSh.delete(x);});
+  const box=$('cships');box.replaceChildren();
+  $('cshWrap').hidden=!list.length;
+  list.forEach(t=>{
+    const n=cData.filter(o=>cShip(o)===t).length;
+    const cb=el('input',{type:'checkbox',value:t,checked:cSelSh.has(t)});
+    const lab=el('label',{class:'chip'+(cb.checked?' on':'')},cb,el('span',{text:t+'('+n+')'}));
+    cb.onchange=()=>{if(cb.checked)cSelSh.add(t);else cSelSh.delete(t);cRender();};
+    box.append(lab);
+  });
+}
 function cStat(o){return o.status||'(無狀態)';}
 function cStatuses(){return [...new Set(cData.map(cStat))].sort((a,b)=>a.localeCompare(b,'zh-TW'));}
 function cBuildStats(){
@@ -370,7 +400,7 @@ function cBuildStats(){
     box.append(lab);
   });
 }
-function cVisible(){const f=$('cpack').value;const sf=cSelSt;return cData.filter(o=>(!f||cPacker(o)===f)&&(!sf.size||sf.has(cStat(o))));}
+function cVisible(){const f=$('cpack').value;const sf=cSelSt;return cData.filter(o=>(!f||cPacker(o)===f)&&(!sf.size||sf.has(cStat(o)))&&(!cSelSh.size||cSelSh.has(cShip(o))));}
 function cSelUpd(){const vis=new Set(cVisible().map(o=>o.key));let n=0;cSel.forEach(k=>{if(vis.has(k))n++;});$('cselN').textContent='已勾 '+n+' 張';}
 function cSetChecks(on){
   const vis=cVisible();
