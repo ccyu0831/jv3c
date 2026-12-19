@@ -73,6 +73,13 @@ body.noanim .stage{display:none!important} /* 由管理頁「掃碼動畫」開�
 @keyframes shake{0%{transform:scale(.3)}25%{transform:scale(1.15) rotate(-8deg)}40%{transform:rotate(8deg)}55%{transform:rotate(-6deg)}70%{transform:rotate(5deg)}100%{transform:scale(1) rotate(0)}}
 @media (prefers-reduced-motion:reduce){.stage,.stage *{animation:none!important}}
 .sendrow{display:flex;gap:10px;margin-top:10px}.sendrow button{flex:1;padding:12px;font-size:17px;border-radius:10px;border:1px solid #475569;background:var(--bg);color:var(--tx)}.sendrow button.primary{background:var(--acc);border-color:var(--acc);color:#04202e;font-weight:700}
+#pkm{display:none;position:fixed;inset:0;z-index:40;background:rgba(127,29,29,.92);align-items:center;justify-content:center;padding:20px}
+#pkm.on{display:flex}#pkm .box{background:var(--card);border:4px solid var(--bad);border-radius:18px;padding:22px 18px;max-width:480px;width:100%;text-align:center}
+#pkm .t1{font-size:15px;color:var(--mut)}#pkm .ord{font-size:34px;font-weight:800;letter-spacing:1px;margin:4px 0 10px}
+#pkm .why{font-size:22px;font-weight:700;color:#fecaca;background:#450a0a;border-radius:10px;padding:10px;margin-bottom:16px;word-break:break-all}
+#pkm label.ck{display:flex;align-items:center;justify-content:center;gap:14px;font-size:30px;font-weight:800;color:var(--tx);background:#0b1220;border:3px solid var(--warn);border-radius:14px;padding:18px;cursor:pointer;margin:0}
+#pkm label.ck input{width:40px;height:40px;flex:none}
+#pkm .m{min-height:24px;margin-top:12px;font-size:17px;font-weight:700;color:var(--warn)}
 button.link{background:none;border:0;color:var(--acc);font-size:14px;padding:6px}
 </style></head><body><div id="gate" style="display:none;position:fixed;inset:0;z-index:50;background:var(--bg);padding:24px 16px"><div class="wrap">
 <h1>📦 掃碼</h1><div class="card"><label>進入密碼</label><input id="gpw" type="password" autocomplete="off" placeholder="請輸入密碼">
@@ -98,6 +105,9 @@ button.link{background:none;border:0;color:var(--acc);font-size:14px;padding:6px
 <div class="card" style="display:flex;align-items:center;gap:10px;padding:10px 14px"><span style="font-size:20px">🔊</span><input id="volRng" type="range" min="0" max="100" step="5" style="flex:1;height:36px"><b id="volVal" style="width:38px;text-align:right">80</b></div>
 <div class="card"><label>最近掃描</label><ul id="recent"></ul></div>
 </div>
+<div id="pkm" role="dialog" aria-modal="true"><div class="box">
+<div class="t1">⛔ 這張單有標註,請先挑出來</div><div class="ord" id="pkord"></div><div class="why" id="pkwhy"></div>
+<label class="ck"><input type="checkbox" id="pkcb"><span>已挑</span></label><div class="m" id="pkmsg"></div></div></div>
 <div class="card stage" id="stage" data-job="pick" aria-hidden="true">
 <svg viewBox="0 0 240 110" xmlns="http://www.w3.org/2000/svg">
  <!-- 拿貨 -->
@@ -215,6 +225,21 @@ function playOk(){if(animBusy)return;const st=$('stage');animBusy=true;st.classL
 function cmsg(r){return r.cancel_reason||'訂單取消';}
 function playBad(msg,ms){const st=$('stage');st.classList.remove('go','warn');animBusy=false;void st.offsetWidth;$('stagetx').textContent=msg||'條碼不正常';st.classList.add('warn');clearTimeout(warnT);warnT=setTimeout(()=>st.classList.remove('warn'),ms||2200);}
 
+/* 掃到有標註(取消/備註)且還沒挑的單:拿貨、檢貨、包貨跳出「已挑」視窗,勾完才可以刷下一筆 */
+const PK_JOBS={pick:1,check:1,pack:1};let pkOpen=null,pkBusy=false;
+function needPick(r){return r&&r.cancel&&!r.cancel_picked&&PK_JOBS[job];}
+function openPick(r){pkOpen={key:r.order,why:cmsg(r)};$('pkord').textContent=r.order.slice(-8);$('pkwhy').textContent=pkOpen.why;$('pkcb').checked=false;$('pkcb').disabled=false;$('pkmsg').textContent='';$('pkm').classList.add('on');$('scan').blur();}
+function closePick(){pkOpen=null;$('pkm').classList.remove('on');$('scan').focus();}
+function pickNag(){$('pkmsg').textContent='請先勾「已挑」,剛剛那筆沒有記錄,勾完再重刷';beep('bad');}
+$('pkcb').addEventListener('change',async()=>{
+  if(!pkOpen||pkBusy||!$('pkcb').checked)return;pkBusy=true;$('pkcb').disabled=true;$('pkmsg').textContent='儲存中…';
+  try{const r=await rpc('cancel_mark_set_picked',{p_order_key:pkOpen.key,p_picked:true});
+    if(r&&r.ok===false&&r.msg!=='這張單沒有取消標記')throw new Error(r.msg||'失敗');
+    const o=pkOpen.key.slice(-8);recent.forEach(x=>{if(x.order===o&&x.x&&!x.x.startsWith('✔'))x.x='✔已挑 '+x.x;});renderRecent();
+    say('✔ 已挑 '+o+',可以刷下一筆','ok');beep('ok');closePick();}
+  catch(e){$('pkcb').checked=false;$('pkcb').disabled=false;$('pkmsg').textContent=e.denied?'密碼錯誤,請重新輸入':'連線失敗,請再勾一次';beep('bad');}
+  finally{pkBusy=false;}
+});
 function renderRecent(){$('recent').innerHTML='';recent.slice(0,8).forEach(r=>{const li=document.createElement('li');if(r.q)li.className='q';
   const a=document.createElement('span');a.textContent=JN[r.job]+' '+r.order;const b=document.createElement('span');b.textContent=r.x?r.x:(r.q?'待上傳':r.time);if(r.x)li.style.color=r.x==='重複'?'var(--warn)':'var(--bad)';li.append(a,b);$('recent').append(li);});
   $('pending').textContent=queue.length?('待上傳 '+queue.length+' 筆'):'';
@@ -265,6 +290,7 @@ async function flush(){
 }
 async function submit(raw){
   const order=raw.trim();if(!order)return;
+  if(pkOpen){pickNag();return;}
   const e=curEmp();
   if(!e){say('請先選員工','bad');beep(false);return;}
   if(!$('machine').value){say('請先選機台','bad');beep(false);return;}
@@ -277,11 +303,11 @@ async function submit(raw){
   try{
     const r=await send(item);
     if(r.ok&&r.mark){resetBatch();say('辛苦了!已記錄結束時間','ok');beep('ok');playOk();recent.unshift({job,order:'辛苦了',time});}
-    else if(r.ok&&r.cancel){{const m=cmsg(r);say('⛔ '+m+'('+r.order.slice(-8)+')','bad');beep('bad');playBad(m,5000);}
+    else if(r.ok&&r.cancel){{const m=cmsg(r);say('⛔ '+m+'('+r.order.slice(-8)+')','bad');beep('bad');playBad(m,5000);if(needPick(r))openPick(r);}
       today.n++;ls.set('today',today);if(job==='pick')addBatch(r.pieces,+e.id);recent.unshift({job,order:r.order.slice(-8),time,x:cmsg(r)});}
     else if(r.ok){say(r.replaced?'✔ 已覆蓋 '+r.order.slice(-8)+'(原:'+r.prev+')':'✔ '+JN[job]+' '+r.order.slice(-8),r.replaced?'warn':'ok');beep('ok');
       today.n++;ls.set('today',today);if(job==='pick')addBatch(r.pieces,+e.id);recent.unshift({job,order:r.order.slice(-8),time});playOk();}
-    else if(r.code==='dup'&&r.cancel){{const m=cmsg(r);say('⛔ '+m+'('+r.order.slice(-8)+')','bad');beep('bad');playBad(m,5000);}recent.unshift({job,order:order.slice(-8),time,x:cmsg(r)});}
+    else if(r.code==='dup'&&r.cancel){{const m=cmsg(r);say('⛔ '+m+'('+r.order.slice(-8)+')','bad');beep('bad');playBad(m,5000);if(needPick(r))openPick(r);}recent.unshift({job,order:order.slice(-8),time,x:cmsg(r)});}
     else if(r.code==='dup'){say(r.msg,'warn');beep('dup');recent.unshift({job,order:order.slice(-8),time,x:'重複'});}
     else{say(r.msg||'失敗','bad');beep('bad');recent.unshift({job,order:order.slice(-8),time,x:'失敗'});}
   }catch(err){
@@ -318,6 +344,7 @@ function keyChar(ev){
 document.addEventListener('keydown',ev=>{
   const sc=$('scan');if(!sc.readOnly||view!=='scan')return;
   if($('gate').style.display==='block')return;
+  if(pkOpen){if(ev.key===' '||ev.code==='Space')return;ev.preventDefault();if(ev.key==='Enter'||ev.keyCode===13||ev.code==='Enter'||ev.code==='NumpadEnter'){sc.value='';pickNag();}return;}
   const a=document.activeElement;if(a&&a!==sc&&a!==document.body&&/^(SELECT|INPUT|TEXTAREA)$/.test(a.tagName))return;
   if(ev.ctrlKey||ev.metaKey||ev.altKey)return;
   if(ev.key==='Enter'||ev.keyCode===13||ev.code==='Enter'||ev.code==='NumpadEnter'){ev.preventDefault();const v=sc.value;showRaw(v);resetScan();if(v.trim())submit(v);return;}
@@ -332,7 +359,7 @@ $('pin').addEventListener('keydown',ev=>{if(ev.key==='Enter')$('scan').focus();}
 $('clrBtn').onclick=()=>{resetScan();};
 $('sendBtn').onclick=()=>{const v=fixZy($('scan').value);showRaw(v);resetScan();if(v.trim())submit(v);};
 // 掃碼槍需要輸入框一直有焦點(選單與 PIN 除外)
-document.addEventListener('click',ev=>{if($('gate').style.display==='block')return;if(view==='scan'&&!ev.target.closest('select,#pin,#gate,#homeb'))$('scan').focus();});
+document.addEventListener('click',ev=>{if($('gate').style.display==='block')return;if(view==='scan'&&!pkOpen&&!ev.target.closest('select,#pin,#gate,#homeb,#pkm'))$('scan').focus();});
 $('machine').addEventListener('change',()=>{ls.set('machine:'+job,$('machine').value);$('scan').focus();});
 async function tryPw(){const v=$('gpw').value;if(!v)return;PW=v;try{await rpc('list_machines',{});ls.set('pw',v);$('gate').style.display='none';$('gpw').value='';loadEmps();loadMachines();loadSettings();flush();$('scan').focus();}catch(e){PW='';$('gmsg').textContent=e.denied?'密碼不對':'連線失敗,請確認網路';}}
 $('homeb').onclick=()=>{if(view==='scan')showView('job');else location.href='../ship/';};
@@ -340,5 +367,5 @@ $('gbtn').onclick=tryPw;$('gpw').addEventListener('keydown',ev=>{if(ev.key==='En
 if(!PW)showGate();
 renderJobs();showView('job');showVol();renderMachines();renderRecent();if(PW){loadEmps();loadMachines();loadSettings();}setInterval(flush,15000);setInterval(()=>{if(PW)loadSettings();},300000);window.addEventListener('online',flush);flush();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{});}
-</script><p style="text-align:center;font-size:11px;color:var(--mut);margin:14px 0 20px">版本更新:2026/12/04 14:04</p>
+</script><p style="text-align:center;font-size:11px;color:var(--mut);margin:14px 0 20px">版本更新:2026/12/19 17:30</p>
 </body></html>
