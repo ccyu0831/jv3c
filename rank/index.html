@@ -257,9 +257,9 @@ function render(){
   const found={}; list.filter(p=>p.job==='catch').forEach(p=>{found[p.name]=p.orders;});
   ['pick','check','pack'].forEach(job=>division(job,list.filter(p=>p.job===job),sd,sm,found));
 }
-// 包貨王旁「需求人數約」:蝦皮剩幾張,要在 17:20 前包完需要幾人。
+// 包貨王旁人數提示:要在 17:20 前包完今天全部訂單的 90% 需要幾人;17:20 後不顯示。
 // 每人速度用最近 15 分鐘各人包貨數的增加量算(頁面每 10 秒記一次);資料不足 5 分鐘時用每人每分鐘 1.4 張。
-const NEED_END=[17,20], NEED_DEF=1.4, NEED_WIN=15*60e3, NEED_HOLD=10*60e3;
+const NEED_END=[17,20], NEED_PCT=0.9, NEED_DEF=1.4, NEED_WIN=15*60e3, NEED_HOLD=10*60e3;
 let packSnaps=[];
 try{const s=JSON.parse(localStorage.getItem('packSnaps')||'[]');if(Array.isArray(s))packSnaps=s;}catch(e){}
 function packNeed(T){
@@ -275,20 +275,24 @@ function packNeed(T){
   let active=0,delta=0; for(const n in counts){const d=counts[n]-((old.c&&old.c[n])||0); if(d>0){active++;delta+=d;}}
   const mins=(now-old.t)/60e3;
   let rate=NEED_DEF; if(mins>=5&&active>0)rate=Math.min(2.5,Math.max(0.8,delta/active/mins));
-  const left=Number((T.channel_left&&T.channel_left['蝦皮'])||0);
+  // 目標:17:20 前包完「今天全部要包訂單」的 90%(全部物流,不只蝦皮);剩 = 目標張數 − 已包
+  const done=Number(T.pack_done||0), all=T.pack_left!=null?done+Number(T.pack_left||0):Number(T.orders||0);
+  const target=Math.ceil(all*NEED_PCT), left=Math.max(0,target-done);
   const end=new Date(); end.setHours(NEED_END[0],NEED_END[1],0,0);
   const minsLeft=(end-now)/60e3;
+  // 過了 17:20 就不顯示
+  if(minsLeft<=0){el.hidden=true;return;}
   el.hidden=false; el.className='need'; el.textContent='';
-  el.title='(現在在包/需求人數) 蝦皮剩 '+fmt(left)+' 張,17:20 前包完;每人每分鐘約 '+rate.toFixed(2)+' 張'+(mins>=5&&active>0?'(最近 '+Math.round(mins)+' 分鐘實際)':'(預設)')+';最近在包 '+active+' 人';
-  if(!left){el.textContent='蝦皮已包完';return;}
-  if(minsLeft<=0){el.classList.add('short');el.textContent='已過 17:20';return;}
+  el.title='(現在在包/需求人數) 目標 17:20 前包完全部訂單的 90%('+fmt(target)+'/'+fmt(all)+' 張),還差 '+fmt(left)+' 張;每人每分鐘約 '+rate.toFixed(2)+' 張'+(mins>=5&&active>0?'(最近 '+Math.round(mins)+' 分鐘實際)':'(預設)')+';最近在包 '+active+' 人';
+  if(!all)return void(el.hidden=true);
+  if(!left){el.textContent='已達 90%';return;}
   // 需求人數:小數超過 .2 才進位(7.04→7、7.25→8),避免在兩個數字間跳動
   // 顯示的人數每 NEED_HOLD 更新一次,中間不跟著每 10 秒的資料變動;剛滿 5 分鐘有實際人數時立即更新一次
-  let sh=null; try{sh=JSON.parse(localStorage.getItem('packNeedShown')||'null');}catch(e){}
+  let sh=null; try{sh=JSON.parse(localStorage.getItem('packNeedShown2')||'null');}catch(e){}
   const known0=mins>=5;
   if(!sh||sh.day!==day||now-sh.t>=NEED_HOLD||now<sh.t||(known0&&!sh.known)){
     sh={t:now,day,known:known0,active,need:Math.max(1,Math.ceil(left/(minsLeft*rate)-0.2))};
-    try{localStorage.setItem('packNeedShown',JSON.stringify(sh));}catch(e){}
+    try{localStorage.setItem('packNeedShown2',JSON.stringify(sh));}catch(e){}
   }
   const need=sh.need, known=sh.known, diff=sh.active-need; active=sh.active;
   if(known&&diff<0)el.classList.add('short'); else if(known&&diff>0)el.classList.add('over');
