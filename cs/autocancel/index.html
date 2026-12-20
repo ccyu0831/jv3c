@@ -2,10 +2,10 @@
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow,noarchive">
-<title>系統取消紀錄</title>
+<title>蝦皮未滿49取消清單</title>
 <link rel="stylesheet" href="../../assets/base.css">
 <style>
-main{max-width:1100px}
+main{max-width:1150px}
 .top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
 .top select{font:inherit;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--field);color:var(--tx)}
 .tabs{display:flex;gap:6px;flex-wrap:wrap}
@@ -18,39 +18,45 @@ table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;white-space:nowrap}
 th{color:var(--mut);font-weight:600;background:var(--bg);position:sticky;top:0}
 tr:last-child td{border-bottom:0}
-td.items{white-space:normal;min-width:180px}
+td.items{white-space:normal;min-width:170px}
 td.num{text-align:right}
 .mono{font-family:ui-monospace,Consolas,monospace}
-.pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid currentColor}
-.ok{color:#16a34a}.skip{color:#d97706}.warn{color:var(--bad);font-weight:700}
+.pill{display:inline-block;font-size:12px;padding:1px 9px;border-radius:999px;border:1px solid currentColor;font-weight:600}
+.wait{color:#2563eb}.done{color:#16a34a}.skip{color:#d97706}
+.sub2{display:block;font-size:12px;color:var(--mut);margin-top:2px;white-space:nowrap}
+.warn{color:var(--bad);font-weight:700}
 .empty{padding:30px;text-align:center;color:var(--mut)}
-.note{font-size:13px;color:var(--mut);margin:10px 2px 0}
+.note{font-size:13px;color:var(--mut);margin:10px 2px 0;line-height:1.7}
 </style>
 </head><body><main data-dept="cs" data-ls="pw_cs">
 <a class="back" href="../">← 回客服</a>
-<div id="gate" hidden><h1>系統取消紀錄</h1><p class="sub">請輸入客服的密碼</p>
+<div id="gate" hidden><h1>蝦皮未滿49取消清單</h1><p class="sub">請輸入客服的密碼</p>
 <div class="card"><label class="l" for="gpw">進入密碼</label><input id="gpw" type="password" autocomplete="off">
 <div class="msg bad" id="gmsg"></div><button class="pri" id="gbtn">進入</button></div></div>
 
 <div id="app" hidden>
-<div class="row"><h1>系統取消紀錄</h1><button class="sec" id="lock">登出</button></div>
-<p class="sub">Claude 在蝦皮自動取消（商品小計未滿 49 元）的訂單。買家問起時可以在這裡查；「跳過」的單需要人工看一下。</p>
+<div class="row"><h1>蝦皮未滿49取消清單</h1><button class="sec" id="lock">登出</button></div>
+<p class="sub">商品小計未滿 49 元的蝦皮「新訂單」。印單人員請跳過不要印；系統會在平台取消，狀態轉為「已處理」。含「補寄專區」的單不會進來。</p>
 <div class="top">
   <div class="tabs" id="ftabs"></div>
   <span style="flex:1"></span>
-  <label class="muted" for="days" style="font-size:14px;color:var(--mut)">顯示</label>
+  <label for="days" style="font-size:14px;color:var(--mut)">已處理顯示</label>
   <select id="days"><option value="3">最近 3 天</option><option value="7">最近 7 天</option><option value="30" selected>最近 30 天</option><option value="90">最近 90 天</option></select>
   <button class="sec" id="reload">重新整理</button>
 </div>
 <div class="msg bad" id="lmsg"></div>
 <div class="tot" id="tot"></div>
 <div class="tw"><table>
-  <thead><tr><th>時間</th><th>賣場</th><th>蝦皮訂單編號</th><th>商品</th><th style="text-align:right">商品小計</th><th>結果</th><th>原因／備註</th><th>ERP 狀態</th></tr></thead>
+  <thead><tr><th>加入時間</th><th>賣場</th><th>蝦皮訂單編號</th><th>商品</th><th style="text-align:right">商品小計</th><th>狀態</th><th>原因／備註</th><th>ERP 狀態</th></tr></thead>
   <tbody id="tb"><tr><td colspan="8" class="empty">讀取中…</td></tr></tbody>
 </table></div>
-<p class="note">ERP 狀態：蝦皮取消後，莫比克會自動同步成取消。「已取消」的單如果 ERP 超過半天還不是取消，請人工確認，避免出貨。</p>
+<p class="note">
+  <b>尚未處理</b>：還沒在平台取消，等系統下一次執行（早上、下午各一次）。<br>
+  <b>已處理</b>：已在平台取消。新訂單在平台取消後，莫比克會自動偵測、跟著取消。若「已處理」超過半天 ERP 還不是「取消」，ERP 狀態會變紅，請人工確認。<br>
+  <b>跳過</b>：系統沒有取消（例如平台金額對不上、找不到單、已出貨），需要人工看一下。
+</p>
 </div>
-<p class="ver">版本更新:2026/12/20 14:00</p>
+<p class="ver">版本更新:2026/12/20 14:15</p>
 </main>
 <script src="../../assets/dept.js"></script>
 <script>
@@ -65,9 +71,9 @@ async function rpc(fn,body){
   if(!r.ok)throw new Error(/access_denied/.test(t)?'密碼錯誤或已更換，請重新登入':(t.match(/"message":"([^"]+)"/)||[])[1]||('HTTP '+r.status));
   return t?JSON.parse(t):null;
 }
-const fmt=s=>{const d=new Date(s);const p=n=>String(n).padStart(2,'0');return `${p(d.getMonth()+1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;};
-let all=[],filt='all';
-const FILTERS=[['all','全部'],['已取消','已取消'],['跳過','跳過']];
+const fmt=s=>{if(!s)return '—';const d=new Date(s),p=n=>String(n).padStart(2,'0');return `${p(d.getMonth()+1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;};
+let all=[],filt='尚未處理';
+const FILTERS=[['尚未處理','尚未處理'],['已處理','已處理'],['跳過','跳過'],['all','全部']];
 async function load(){
   $('lmsg').textContent='';
   try{all=await rpc('cs_auto_cancel_list',{p_days:+$('days').value})||[];}
@@ -75,21 +81,24 @@ async function load(){
   draw();
 }
 function draw(){
-  const cnt=k=>k==='all'?all.length:all.filter(o=>o.result===k).length;
+  const cnt=k=>k==='all'?all.length:all.filter(o=>o.status===k).length;
   $('ftabs').innerHTML=FILTERS.map(([k,l])=>`<button data-f="${k}" class="${k===filt?'on':''}">${l}<small>${cnt(k)}</small></button>`).join('');
   $('ftabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{filt=b.dataset.f;draw();});
-  const rows=all.filter(o=>filt==='all'||o.result===filt);
+  const rows=all.filter(o=>filt==='all'||o.status===filt);
   const by=s=>rows.filter(o=>o.shop===s).length;
   $('tot').textContent=rows.length?`共 ${rows.length} 筆（蝦皮賣場 ${by('蝦皮賣場')}、蝦皮商城 ${by('蝦皮商城')}）`:'';
-  if(!rows.length){$('tb').innerHTML='<tr><td colspan="8" class="empty">沒有紀錄</td></tr>';return;}
+  if(!rows.length){$('tb').innerHTML='<tr><td colspan="8" class="empty">沒有資料</td></tr>';return;}
   $('tb').innerHTML=rows.map(o=>{
-    const res=o.result==='已取消'?'<span class="pill ok">已取消</span>':'<span class="pill skip">跳過</span>';
-    const old=(Date.now()-new Date(o.at))>12*3600e3;
+    let st;
+    if(o.status==='已處理')st='<span class="pill done">已處理</span>'+(o.done_at?`<span class="sub2">${fmt(o.done_at)}</span>`:'');
+    else if(o.status==='跳過')st='<span class="pill skip">跳過</span>'+(o.done_at?`<span class="sub2">${fmt(o.done_at)}</span>`:'');
+    else st='<span class="pill wait">尚未處理</span>';
     const erp=o.erp||'—';
-    const erpCls=(o.result==='已取消'&&old&&!/取消/.test(erp))?'warn':'';
+    const old=o.done_at&&(Date.now()-new Date(o.done_at))>12*3600e3;
+    const erpCls=(o.status==='已處理'&&old&&!/取消/.test(erp))?'warn':'';
     const rn=[o.reason,o.note].filter(Boolean).map(esc).join('<br>');
     return `<tr><td>${fmt(o.at)}</td><td>${esc(o.shop)}</td><td class="mono">${esc(o.order_no)}</td><td class="items">${esc(o.items)}</td>`+
-      `<td class="num">${o.subtotal==null?'—':'$'+Math.round(o.subtotal)}</td><td>${res}</td><td>${rn||'—'}</td><td class="${erpCls}">${esc(erp)}</td></tr>`;
+      `<td class="num">${o.subtotal==null?'—':'$'+Math.round(o.subtotal)}</td><td>${st}</td><td>${rn||'—'}</td><td class="${erpCls}">${esc(erp)}</td></tr>`;
   }).join('');
 }
 $('days').onchange=load;$('reload').onclick=load;
