@@ -36,7 +36,7 @@ td.num{text-align:right}
 
 <div id="app" hidden>
 <div class="row"><h1>蝦皮未滿49取消清單</h1><button class="sec" id="lock">登出</button></div>
-<p class="sub">商品小計未滿 49 元的蝦皮「新訂單」。印單人員請跳過不要印；系統會在平台取消，狀態轉為「已處理」。含「補寄專區」的單不會進來。</p>
+<p class="sub">商品小計未滿 49 元的蝦皮「新訂單」。印單人員請待審核不要印；系統會在平台取消，狀態轉為「已處理」。含「補寄專區」的單不會進來。</p>
 <div class="top">
   <div class="tabs" id="ftabs"></div>
   <span style="flex:1"></span>
@@ -53,10 +53,10 @@ td.num{text-align:right}
 <p class="note">
   <b>尚未處理</b>：還沒在平台取消，等系統下一次執行（早上、下午各一次）。<br>
   <b>已處理</b>：已在平台取消。新訂單在平台取消後，莫比克會自動偵測、跟著取消。若「已處理」超過半天 ERP 還不是「取消」，ERP 狀態會變紅，請人工確認。<br>
-  <b>跳過</b>：系統沒有取消（例如平台金額對不上、找不到單、已出貨），需要人工看一下。
+  <b>待審核</b>：系統沒有取消（例如平台金額對不上、找不到單、已出貨），需要人工看一下。
 </p>
 </div>
-<p class="ver">版本更新:2026/12/20 14:15</p>
+<p class="ver">版本更新:2026/12/20 14:20</p>
 </main>
 <script src="../../assets/dept.js"></script>
 <script>
@@ -73,7 +73,7 @@ async function rpc(fn,body){
 }
 const fmt=s=>{if(!s)return '—';const d=new Date(s),p=n=>String(n).padStart(2,'0');return `${p(d.getMonth()+1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;};
 let all=[],filt='尚未處理';
-const FILTERS=[['尚未處理','尚未處理'],['已處理','已處理'],['跳過','跳過'],['all','全部']];
+const FILTERS=[['尚未處理','尚未處理'],['已處理','已處理'],['待審核','待審核'],['all','全部']];
 async function load(){
   $('lmsg').textContent='';
   try{all=await rpc('cs_auto_cancel_list',{p_days:+$('days').value})||[];}
@@ -91,7 +91,7 @@ function draw(){
   $('tb').innerHTML=rows.map(o=>{
     let st;
     if(o.status==='已處理')st='<span class="pill done">已處理</span>'+(o.done_at?`<span class="sub2">${fmt(o.done_at)}</span>`:'');
-    else if(o.status==='跳過')st='<span class="pill skip">跳過</span>'+(o.done_at?`<span class="sub2">${fmt(o.done_at)}</span>`:'');
+    else if(o.status==='待審核')st='<span class="pill skip">待審核</span>'+(o.done_at?`<span class="sub2">${fmt(o.done_at)}</span>`:'');
     else st='<span class="pill wait">尚未處理</span>';
     const erp=o.erp||'—';
     const old=o.done_at&&(Date.now()-new Date(o.done_at))>12*3600e3;
