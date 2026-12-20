@@ -76,7 +76,7 @@ body::after{content:"";position:fixed;inset:0;background:repeating-linear-gradie
 .division-icon{font-family:"Russo One",sans-serif;font-size:11px;letter-spacing:.25em;color:var(--dc);padding:3px 10px;border:1px solid var(--dc);border-radius:999px;align-self:center}
 .division-header h2{font-family:"Russo One","Noto Sans TC",sans-serif;font-size:22px;letter-spacing:.08em;color:var(--dc);text-shadow:0 0 18px color-mix(in srgb,var(--dc) 50%,transparent)}
 .division-header .total{margin-left:auto;font-family:"Bebas Neue",sans-serif;font-size:22px}
-.division-header .need{align-self:center;font-size:14px;font-weight:700;color:var(--green);padding:2px 10px;border:1px solid currentColor;border-radius:999px;white-space:nowrap}.division-header .need b{font-family:"Bebas Neue",sans-serif;font-size:20px;line-height:1;margin:0 2px}.division-header .need.short{color:var(--orange)}.division-header .need.muted{color:var(--muted)}
+.division-header .need{align-self:center;font-size:14px;font-weight:700;color:var(--green);padding:2px 10px;border:1px solid currentColor;border-radius:999px;white-space:nowrap}.division-header .need b{font-family:"Bebas Neue",sans-serif;font-size:20px;line-height:1;margin:0 2px}.division-header .need.short{color:var(--orange)}.division-header .need.over{color:var(--cyan)}.division-header .need.muted{color:var(--muted)}
 .division-header .unit{font-family:"JetBrains Mono",monospace;font-size:10px;color:var(--muted);margin-left:4px;letter-spacing:.2em}
 .podium-stack{display:flex;flex-direction:column;gap:12px;margin-bottom:16px}
 .podium-row{display:grid;grid-template-columns:36px 1fr auto;align-items:center;gap:10px;padding:12px;border-radius:4px;background:rgba(6,8,15,.5);border:1px solid var(--line)}
@@ -279,12 +279,17 @@ function packNeed(T){
   const end=new Date(); end.setHours(NEED_END[0],NEED_END[1],0,0);
   const minsLeft=(end-now)/60e3;
   el.hidden=false; el.className='need'; el.textContent='';
-  el.title='蝦皮剩 '+fmt(left)+' 張,17:20 前包完;每人每分鐘約 '+rate.toFixed(2)+' 張'+(mins>=5&&active>0?'(最近 '+Math.round(mins)+' 分鐘實際)':'(預設)')+';最近在包 '+active+' 人';
+  el.title='(現在在包/需求人數) 蝦皮剩 '+fmt(left)+' 張,17:20 前包完;每人每分鐘約 '+rate.toFixed(2)+' 張'+(mins>=5&&active>0?'(最近 '+Math.round(mins)+' 分鐘實際)':'(預設)')+';最近在包 '+active+' 人';
   if(!left){el.textContent='蝦皮已包完';return;}
   if(minsLeft<=0){el.classList.add('short');el.textContent='已過 17:20';return;}
-  const need=Math.ceil(left/(minsLeft*rate));
-  if(mins>=5&&active<need)el.classList.add('short');
-  el.appendChild(document.createTextNode('需求人數約:'));el.appendChild(mk('b',null,String(need)));el.appendChild(document.createTextNode('人'));
+  // 需求人數:小數超過 .2 才進位(7.04→7、7.25→8),避免在兩個數字間跳動
+  const need=Math.max(1,Math.ceil(left/(minsLeft*rate)-0.2));
+  const known=mins>=5, diff=active-need;
+  if(known&&diff<0)el.classList.add('short'); else if(known&&diff>0)el.classList.add('over');
+  el.appendChild(document.createTextNode('('));el.appendChild(mk('b',null,known?String(active):'—'));
+  el.appendChild(document.createTextNode('/'));el.appendChild(mk('b',null,String(need)));el.appendChild(document.createTextNode('人'));
+  if(known&&diff)el.appendChild(document.createTextNode('|'+(diff<0?'缺':'多')+Math.abs(diff)+'人'));
+  el.appendChild(document.createTextNode(')'));
 }
 function scoreLine(name,sd,sm){return mk('span','ref-score','('+fmt(Math.round(sd[name]||0))+' / '+fmt(Math.round(sm[name]||0))+')');}
 function rateCls(r){return r===0?'green':r<0.015?'yellow':'red';}
