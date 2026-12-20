@@ -259,7 +259,7 @@ function render(){
 }
 // 包貨王旁「需求人數約」:蝦皮剩幾張,要在 17:20 前包完需要幾人。
 // 每人速度用最近 15 分鐘各人包貨數的增加量算(頁面每 10 秒記一次);資料不足 5 分鐘時用每人每分鐘 1.4 張。
-const NEED_END=[17,20], NEED_DEF=1.4, NEED_WIN=15*60e3;
+const NEED_END=[17,20], NEED_DEF=1.4, NEED_WIN=15*60e3, NEED_HOLD=10*60e3;
 let packSnaps=[];
 try{const s=JSON.parse(localStorage.getItem('packSnaps')||'[]');if(Array.isArray(s))packSnaps=s;}catch(e){}
 function packNeed(T){
@@ -283,8 +283,14 @@ function packNeed(T){
   if(!left){el.textContent='蝦皮已包完';return;}
   if(minsLeft<=0){el.classList.add('short');el.textContent='已過 17:20';return;}
   // 需求人數:小數超過 .2 才進位(7.04→7、7.25→8),避免在兩個數字間跳動
-  const need=Math.max(1,Math.ceil(left/(minsLeft*rate)-0.2));
-  const known=mins>=5, diff=active-need;
+  // 顯示的人數每 NEED_HOLD 更新一次,中間不跟著每 10 秒的資料變動;剛滿 5 分鐘有實際人數時立即更新一次
+  let sh=null; try{sh=JSON.parse(localStorage.getItem('packNeedShown')||'null');}catch(e){}
+  const known0=mins>=5;
+  if(!sh||sh.day!==day||now-sh.t>=NEED_HOLD||now<sh.t||(known0&&!sh.known)){
+    sh={t:now,day,known:known0,active,need:Math.max(1,Math.ceil(left/(minsLeft*rate)-0.2))};
+    try{localStorage.setItem('packNeedShown',JSON.stringify(sh));}catch(e){}
+  }
+  const need=sh.need, known=sh.known, diff=sh.active-need; active=sh.active;
   if(known&&diff<0)el.classList.add('short'); else if(known&&diff>0)el.classList.add('over');
   el.appendChild(document.createTextNode('('));el.appendChild(mk('b',null,known?String(active):'—'));
   el.appendChild(document.createTextNode('/'));el.appendChild(mk('b',null,String(need)));el.appendChild(document.createTextNode('人'));
