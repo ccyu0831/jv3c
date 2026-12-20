@@ -76,6 +76,7 @@ body::after{content:"";position:fixed;inset:0;background:repeating-linear-gradie
 .division-icon{font-family:"Russo One",sans-serif;font-size:11px;letter-spacing:.25em;color:var(--dc);padding:3px 10px;border:1px solid var(--dc);border-radius:999px;align-self:center}
 .division-header h2{font-family:"Russo One","Noto Sans TC",sans-serif;font-size:22px;letter-spacing:.08em;color:var(--dc);text-shadow:0 0 18px color-mix(in srgb,var(--dc) 50%,transparent)}
 .division-header .total{margin-left:auto;font-family:"Bebas Neue",sans-serif;font-size:22px}
+.division-header .need{align-self:center;font-size:14px;font-weight:700;color:var(--green);padding:2px 10px;border:1px solid currentColor;border-radius:999px;white-space:nowrap}.division-header .need b{font-family:"Bebas Neue",sans-serif;font-size:20px;line-height:1;margin:0 2px}.division-header .need.short{color:var(--orange)}.division-header .need.muted{color:var(--muted)}
 .division-header .unit{font-family:"JetBrains Mono",monospace;font-size:10px;color:var(--muted);margin-left:4px;letter-spacing:.2em}
 .podium-stack{display:flex;flex-direction:column;gap:12px;margin-bottom:16px}
 .podium-row{display:grid;grid-template-columns:36px 1fr auto;align-items:center;gap:10px;padding:12px;border-radius:4px;background:rgba(6,8,15,.5);border:1px solid var(--line)}
@@ -185,7 +186,7 @@ body.mode-monthly .channels-strip,body.mode-monthly .order-status{display:none}
   <section class="podium-trio anim-in" style="animation-delay:.35s">
     <div class="division pick"><div class="division-header"><span class="division-icon">PICK</span><h2>拿貨王</h2><span class="total"><span id="div-pick-total">0</span><span class="unit">單</span></span></div><div class="podium-stack" id="podium-pick"></div><div class="division-rest" id="rest-pick"></div></div>
     <div class="division check"><div class="division-header"><span class="division-icon">CHECK</span><h2>檢貨王</h2><span class="total"><span id="div-check-total">0</span><span class="unit">單</span></span></div><div class="podium-stack" id="podium-check"></div><div class="division-rest" id="rest-check"></div></div>
-    <div class="division pack"><div class="division-header"><span class="division-icon">PACK</span><h2>包貨王</h2><span class="total"><span id="div-pack-total">0</span><span class="unit">單</span></span></div><div class="podium-stack" id="podium-pack"></div><div class="division-rest" id="rest-pack"></div></div>
+    <div class="division pack"><div class="division-header"><span class="division-icon">PACK</span><h2>包貨王</h2><span class="need" id="pack-need" hidden></span><span class="total"><span id="div-pack-total">0</span><span class="unit">單</span></span></div><div class="podium-stack" id="podium-pack"></div><div class="division-rest" id="rest-pack"></div></div>
   </section>
 </div>
 <script>
@@ -249,11 +250,41 @@ function render(){
     const R=mk('div','ch-pill-r'); R.appendChild(mk('div','ch-pill-num',fmt(v)));
     const L=T.channel_left&&T.channel_left[n]; if(L!=null){const e=mk('div','ch-left'+(L?'':' ok'),'剩'); e.appendChild(mk('b',null,fmt(L))); R.appendChild(e);}
     p.appendChild(R); ce.appendChild(p);});
+  packNeed(T);
   const list=data.people.filter(p=>p.scope===scope);
   const sums=(arr)=>{const m={};arr.forEach(p=>{m[p.name]=(m[p.name]||0)+p.score;});return m;};
   const sd=sums(data.people.filter(p=>p.scope==='d')), sm=sums(data.people.filter(p=>p.scope==='m'));
   const found={}; list.filter(p=>p.job==='catch').forEach(p=>{found[p.name]=p.orders;});
   ['pick','check','pack'].forEach(job=>division(job,list.filter(p=>p.job===job),sd,sm,found));
+}
+// 包貨王旁「需求人數約」:蝦皮剩幾張,要在 17:20 前包完需要幾人。
+// 每人速度用最近 15 分鐘各人包貨數的增加量算(頁面每 10 秒記一次);資料不足 5 分鐘時用每人每分鐘 1.4 張。
+const NEED_END=[17,20], NEED_DEF=1.4, NEED_WIN=15*60e3;
+let packSnaps=[];
+try{const s=JSON.parse(localStorage.getItem('packSnaps')||'[]');if(Array.isArray(s))packSnaps=s;}catch(e){}
+function packNeed(T){
+  const el=$('#pack-need'); if(!el)return;
+  if(DAY){el.hidden=true;return;}
+  const now=Date.now(), counts={};
+  data.people.forEach(p=>{if(p.scope==='d'&&p.job==='pack')counts[p.name]=p.orders||0;});
+  const day=new Date().toDateString();
+  packSnaps=packSnaps.filter(s=>s.day===day&&now-s.t<=NEED_WIN+60e3);
+  packSnaps.push({t:now,day,c:counts});
+  try{localStorage.setItem('packSnaps',JSON.stringify(packSnaps));}catch(e){}
+  const old=packSnaps.find(s=>now-s.t<=NEED_WIN)||packSnaps[0];
+  let active=0,delta=0; for(const n in counts){const d=counts[n]-((old.c&&old.c[n])||0); if(d>0){active++;delta+=d;}}
+  const mins=(now-old.t)/60e3;
+  let rate=NEED_DEF; if(mins>=5&&active>0)rate=Math.min(2.5,Math.max(0.8,delta/active/mins));
+  const left=Number((T.channel_left&&T.channel_left['蝦皮'])||0);
+  const end=new Date(); end.setHours(NEED_END[0],NEED_END[1],0,0);
+  const minsLeft=(end-now)/60e3;
+  el.hidden=false; el.className='need'; el.textContent='';
+  el.title='蝦皮剩 '+fmt(left)+' 張,17:20 前包完;每人每分鐘約 '+rate.toFixed(2)+' 張'+(mins>=5&&active>0?'(最近 '+Math.round(mins)+' 分鐘實際)':'(預設)')+';最近在包 '+active+' 人';
+  if(!left){el.textContent='蝦皮已包完';return;}
+  if(minsLeft<=0){el.classList.add('short');el.textContent='已過 17:20';return;}
+  const need=Math.ceil(left/(minsLeft*rate));
+  if(mins>=5&&active<need)el.classList.add('short');
+  el.appendChild(document.createTextNode('需求人數約:'));el.appendChild(mk('b',null,String(need)));el.appendChild(document.createTextNode('人'));
 }
 function scoreLine(name,sd,sm){return mk('span','ref-score','('+fmt(Math.round(sd[name]||0))+' / '+fmt(Math.round(sm[name]||0))+')');}
 function rateCls(r){return r===0?'green':r<0.015?'yellow':'red';}
