@@ -166,7 +166,7 @@ function parse711(t){t=t.replace(/\s+/g,'');const re=/交貨便服務代碼[:：
     return {c:'7-11',n:p.n,o:(seg.match(/寄貨訂單編號[:：]([0-9A-Z]{8,20})/)||[])[1]||null,
       due:dm?dm[1]+'-'+dm[2].padStart(2,'0')+'-'+dm[3].padStart(2,'0'):null,dueT:dm&&dm[4]?dm[4]:''};});}
 function tpeToday(){return new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'});}
-function parseFamQR(txt){const f=String(txt).split('||');if(f.length<4)return null;const m=/^\d{6}(\d{11})[0-9A-Z]$/.exec(f[1]||'');return m?{c:'全家',n:m[1],o:null}:null;}
+function parseFamQR(txt){const f=String(txt).split('||');if(f.length<4)return null;const m=/^\d{6}(\d{11}).$/.exec(f[1]||'');/* 最後 1 碼是檢查碼，可能是英數或 Code39 符號（空白 $ % + - . /），不檢查 */return m?{c:'全家',n:m[1],o:null}:null;}
 function prog(t,c){$('lbProg').textContent=t;$('lbProg').style.color=c==='bad'?'var(--bad)':c==='ok'?'var(--ok)':'var(--tx)';}
 async function readPdf(file,onPage){
   const lib=await getPdfjs();
