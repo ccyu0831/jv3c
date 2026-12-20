@@ -148,7 +148,8 @@ body.fs #bar:hover{opacity:1}
 .wn i{font-style:normal;background:var(--panel2);padding:.25em .9em;clip-path:var(--cuts);border-left:3px solid var(--mg)}
 .wn i:first-child{background:linear-gradient(90deg,var(--gold),#ff9f1c);color:#120800;font-weight:900;border:0}
 </style>
-</head><body>
+<link rel="stylesheet" href="../theme.css?v=2">
+</head><body class="j-host">
 <div id="gate"><form><img src="../../assets/brand/jourval-h-white.png" alt="JOURVAL" style="width:220px;height:auto"><h1>主持大螢幕</h1><p style="margin:0;color:#555">輸入尾牙遊戲密碼</p><input id="gpw" type="password" autocomplete="current-password"><div id="gm"></div><button>進入</button></form></div>
 <div id="app" hidden>
 <nav id="bar"></nav>
@@ -222,9 +223,9 @@ quiz(fresh){
   }
   if(st.phase=='question'){
     if(fresh)SFX.go();
-    stage(`<div class="qz"><div class="qtop"><span>第 ${p.idx+1} / ${p.n} 題</span><span class="tm" id="tm">${p.sec}</span><span><b id="cnt">0</b> / <span id="pl">-</span> 已作答 <button class="hb ghost" data-a="rev" style="font-size:.7em;margin-left:.6em">提早公布</button></span></div><h2 class="qq">${esc(p.q)}</h2><div class="opts">${p.o.map((o,i)=>`<div class="op" style="background:${C4[i]}"><em>${SH[i]}</em>${esc(o)}</div>`).join('')}</div></div>`);
+    stage(`<div class="qz"><div class="qtop"><span>第 ${p.idx+1} / ${p.n} 題</span><span class="tm" id="tm">${p.sec}</span><span><b id="cnt">0</b> / <span id="pl">-</span> 已作答 <button class="hb ghost" data-a="rev" style="font-size:.7em;margin-left:.6em">提早公布</button></span></div><div class="phase-progress"><i id="phaseProgress"></i></div><h2 class="qq">${esc(p.q)}</h2><div class="opts">${p.o.map((o,i)=>`<div class="op" style="background:${C4[i]}"><em>${SH[i]}</em>${esc(o)}</div>`).join('')}</div></div>`);
     let ll=-1,done=false;
-    loop(()=>{const l=Math.ceil(leftMs(st,p.sec)/1000),e=$('#tm');if(e)e.textContent=Math.max(0,l);if(l!=ll){ll=l;if(l>0&&l<=5)SFX.tick()}if(l<=0&&!done){done=true;SFX.buzz();later(()=>A.rev(),1500)}},200);
+    loop(()=>{const l=Math.ceil(leftMs(st,p.sec)/1000),e=$('#tm');if(e){e.textContent=Math.max(0,l);e.classList.toggle('urgent',l<=5)}const prg=$('#phaseProgress');if(prg)prg.style.width=Math.max(0,Math.min(100,leftMs(st,p.sec)/(p.sec*10)))+'%';if(l!=ll){ll=l;if(l>0&&l<=5)SFX.tick()}if(l<=0&&!done){done=true;SFX.buzz();later(()=>A.rev(),1500)}},200);
     loop(async()=>{try{const c=await rpc('party_count');$('#cnt').textContent=c.total;$('#pl').textContent=c.players;if(c.players&&c.total>=c.players&&!done){done=true;later(()=>A.rev(),800)}}catch(e){}},1000);
     return;
   }
@@ -249,9 +250,9 @@ price(fresh){
   }
   if(st.phase=='question'){
     if(fresh)SFX.go();
-    stage(`<div class="pz"><div class="pic">${pic(p)}</div><div class="pinfo"><p class="kick">第 ${p.idx+1} / ${p.n} 件</p><h2 class="qq">${esc(p.name)}</h2><p class="sub">猜猜看，這個賣多少錢？</p><p class="pc"><span class="tm" id="tm">${p.sec}</span><span><b id="cnt">0</b> / <span id="pl">-</span> 已出價</span><button class="hb ghost" data-a="prev" style="font-size:.7em">提早公布</button></p></div></div>`);
+    stage(`<div class="pz"><div class="pic">${pic(p)}</div><div class="pinfo"><p class="kick">第 ${p.idx+1} / ${p.n} 件</p><h2 class="qq">${esc(p.name)}</h2><p class="sub">猜猜看，這個賣多少錢？</p><div class="phase-progress"><i id="phaseProgress"></i></div><p class="pc"><span class="tm" id="tm">${p.sec}</span><span><b id="cnt">0</b> / <span id="pl">-</span> 已出價</span><button class="hb ghost" data-a="prev" style="font-size:.7em">提早公布</button></p></div></div>`);
     let ll=-1,done=false;
-    loop(()=>{const l=Math.ceil(leftMs(st,p.sec)/1000),e=$('#tm');if(e)e.textContent=Math.max(0,l);if(l!=ll){ll=l;if(l>0&&l<=5)SFX.tick()}if(l<=0&&!done){done=true;SFX.buzz();later(()=>A.prev(),1500)}},200);
+    loop(()=>{const l=Math.ceil(leftMs(st,p.sec)/1000),e=$('#tm');if(e){e.textContent=Math.max(0,l);e.classList.toggle('urgent',l<=5)}const prg=$('#phaseProgress');if(prg)prg.style.width=Math.max(0,Math.min(100,leftMs(st,p.sec)/(p.sec*10)))+'%';if(l!=ll){ll=l;if(l>0&&l<=5)SFX.tick()}if(l<=0&&!done){done=true;SFX.buzz();later(()=>A.prev(),1500)}},200);
     loop(async()=>{try{const c=await rpc('party_count');$('#cnt').textContent=c.total;$('#pl').textContent=c.players;if(c.players&&c.total>=c.players&&!done){done=true;later(()=>A.prev(),800)}}catch(e){}},1000);
     return;
   }
@@ -269,8 +270,8 @@ price(fresh){
 },
 shake(fresh){
   const p=st.payload,goal=p.goal||60;
-  const lanes=(rows)=>rows.filter(r=>r.members>0).map(r=>`<div class="lane"><span class="ln">第 ${r.table} 桌<small>${r.members} 人</small></span><div class="trk"><i id="r${r.table}" style="background:${TCOL[(r.table-1)%TCOL.length]};left:calc((100% - 2.1em) * ${Math.min(r.avg/goal,1)})">${r.table}</i></div><b id="a${r.table}">${Math.round(r.avg/goal*100)}%</b></div>`).join('')||'<p class="mut">還沒有人加入</p>';
-  const head=`<p class="kick">搖手機大賽 · 分桌團隊賽</p><h2 class="hx" style="font-size:1.8em">全桌一起搖，平均搖滿 ${goal} 下先到終點</h2>`;
+  const lanes=(rows)=>rows.filter(r=>r.members>0).map(r=>`<div class="lane"><span class="ln">第 ${r.table} 桌<small>${r.members} 人</small></span><div class="trk"><i id="r${r.table}" style="background:${TCOL[(r.table-1)%TCOL.length]};left:calc((100% - 2.1em) * ${Math.min(r.avg/goal,1)})">${r.table}</i></div><b id="a${r.table}">${Math.min(100,Math.round(r.avg/goal*100))}%</b></div>`).join('')||'<p class="mut">還沒有人加入</p>';
+  const head=`<p class="kick">分桌團隊賽 · JOURVAL 競速</p><h2 class="hx" style="font-size:1.8em">全桌一起搖，平均搖滿 ${goal} 下先到終點</h2>`;
   if(st.phase=='ready'){
     stage(`<div class="race">${head}<div id="ln"></div><div class="vf"><span class="sub">請大家先在手機上按「開啟搖晃感應」</span><button class="hb" data-a="sgo">開始（倒數 3 秒）</button></div></div>`);
     loop(async()=>{try{$('#ln').innerHTML=lanes(await rpc('party_shake_status'))}catch(e){}},2000);
@@ -306,7 +307,7 @@ vote(fresh){
   if(st.phase=='pick'){
     return stage(`<div class="mid"><p class="kick">即時投票</p><h2 class="hx">選一個投票題目</h2><div class="tl">${VT.map((v,i)=>`<button data-a="vq" data-i="${i}">${esc(v.t)} <span class="mut">· ${v.o.length} 個選項</span></button>`).join('')||'<p class="sub">請到管理頁新增投票題目</p>'}</div></div>`);
   }
-  const bars=(c,win)=>{const mx=Math.max(...c,1);return p.o.map((o,i)=>`<div class="vr ${i===win?'win':''}"><span>${esc(o)}</span><span class="bar"><s style="width:${(c[i]||0)/mx*100}%"></s></span><b>${c[i]||0}</b></div>`).join('')};
+  const bars=(c,win)=>{const total=c.reduce((a,b)=>a+(+b||0),0);return p.o.map((o,i)=>{const n=c[i]||0,pct=total?Math.round(n/total*100):0;return `<div class="vr ${i===win?'win':''}"><span>${esc(o)}</span><span class="bar"><s style="width:${pct}%"></s></span><b>${n} 票 · ${pct}%</b></div>`}).join('')};
   if(st.phase=='question'){
     if(fresh)SFX.go();
     stage(`<div class="vt"><p class="kick">即時投票</p><h2 class="hx">${esc(p.t)}</h2><div id="vb">${bars([])}</div><div class="vf"><span>已投 <b id="vn">0</b> / <span id="pl">-</span></span><button class="hb" data-a="vclose">截止開票</button></div></div>`);
@@ -339,7 +340,7 @@ async draw(fresh){
 bingo(fresh){
   const p=st.payload,called=p.called||[],last=called[called.length-1];
   stage(`<div class="bg"><div class="bgl"><p class="kick">賓果 · 1 到 75 號</p><div class="ball ${fresh&&last?'pop':''}">${last||'?'}</div><p class="sub">已開 ${called.length} 號</p><div class="drb"><button class="hb" data-a="call">開下一號</button><button class="hb ghost" data-a="auto">${autoB?'停止自動開號':'自動開號（每 8 秒）'}</button><button class="hb ghost" data-a="bnew">新的一局</button></div></div>
-  <div class="bgr"><div class="bd">${Array.from({length:75},(_,i)=>`<i class="${called.includes(i+1)?'on':''}">${i+1}</i>`).join('')}</div><h3>賓果！</h3><div class="wn" id="wn"><span class="mut">還沒有人連線</span></div></div></div>`);
+  <div class="bgr"><div class="bd">${Array.from({length:75},(_,i)=>`<i class="${called.includes(i+1)?'on':''} ${last===i+1?'latest':''}">${i+1}</i>`).join('')}</div><h3>賓果！</h3><div class="wn" id="wn"><span class="mut">還沒有人連線</span></div></div></div>`);
   if(fresh&&last)SFX.ball();
   loop(async()=>{try{const w=await rpc('party_bingo_wins');if(bwn>=0&&w.length>bwn)SFX.bingo();bwn=w.length;$('#wn').innerHTML=w.map(x=>`<i>${x.place}. ${esc(x.name)} · ${x.table}桌</i>`).join('')||'<span class="mut">還沒有人連線</span>'}catch(e){}},1500);
   if(autoB)loops.push(setTimeout(()=>A.call(),8000));
@@ -383,7 +384,7 @@ const A={
 };
 
 function onState(s,fresh){
-  st=s;stopLoops();drawBar();
+  st=s;S.dataset.game=st.game;S.dataset.phase=st.phase;stopLoops();drawBar();
   if(st.game!='bingo')autoB=false;
   try{(R[st.game]||R.lobby)(!!fresh)}catch(e){console.error(e);toast('畫面錯誤：'+e.message)}
 }
