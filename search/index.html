@@ -110,6 +110,10 @@ tr.off td{opacity:.5}
         <label class="l">物流(目前資料有的才會出現;不選 = 全部)</label>
         <div class="chips" id="cships" style="margin-bottom:12px"></div>
       </div>
+      <div id="cpkWrap" hidden>
+        <label class="l">挑單</label>
+        <div class="chips" id="cpicks" style="margin-bottom:12px"></div>
+      </div>
       <div id="cstWrap" hidden>
         <label class="l">訂單狀態(目前資料有的才會出現;不選 = 全部)</label>
         <div class="chips" id="cstats" style="margin-bottom:12px"></div>
@@ -338,7 +342,7 @@ async function cancelList0(){
 }
 function cRender(){
   const box=$('cres');box.replaceChildren();
-  cBuildShips();cBuildStats();
+  cBuildShips();cBuildPicks();cBuildStats();
   if(!cData.length){$('cbatch').hidden=true;msg('cmsg','目前沒有取消訂單記錄');return;}
   const f=$('cpack').value;
   const rows=cVisible();
@@ -347,7 +351,7 @@ function cRender(){
   const rshort=l=>String(l||'(無原因)').split(/[,,]/)[0].trim()||l;
   const rc=new Map();CREASONS.forEach(x=>rc.set(rshort(x.label),0));
   rows.forEach(o=>{const k=rshort(o.cancel_mark&&o.cancel_mark.reason);rc.set(k,(rc.get(k)||0)+1);});
-  msg('cmsg','共 '+rows.length+' 筆,已挑 '+rows.filter(o=>o.cancel_mark&&o.cancel_mark.picked).length+' 筆'+(cSelSh.size?'(物流:'+CSHIPS.filter(x=>cSelSh.has(x)).join('、')+')':'')+(f?'(包貨人:'+f+')':'')+(sf.length?'(狀態:'+sf.join('、')+')':'')+'\n'+[...rc].map(([k,n])=>k+' '+n+' 筆').join('\n'),'ok');$('cmsg').style.whiteSpace='pre-line';
+  msg('cmsg','共 '+rows.length+' 筆,已挑 '+rows.filter(o=>o.cancel_mark&&o.cancel_mark.picked).length+' 筆'+(cSelSh.size?'(物流:'+CSHIPS.filter(x=>cSelSh.has(x)).join('、')+')':'')+(f?'(包貨人:'+f+')':'')+(cSelPk?'('+cSelPk+')':'')+(sf.length?'(狀態:'+sf.join('、')+')':'')+'\n'+[...rc].map(([k,n])=>k+' '+n+' 筆').join('\n'),'ok');$('cmsg').style.whiteSpace='pre-line';
   CSHIPS.forEach(sh=>{
   const srows=rows.filter(o=>cShip(o)===sh);if(!srows.length)return;
   box.append(el('h2',{style:'margin:26px 0 0;padding:0 0 6px;font-size:20px;border-bottom:2px solid var(--acc)',text:sh+'(共 '+srows.length+' 張)'}));
@@ -404,7 +408,21 @@ function cBuildStats(){
     box.append(lab);
   });
 }
-function cVisible(){const f=$('cpack').value;const sf=cSelSt;return cData.filter(o=>(!f||cPacker(o)===f)&&(!sf.size||sf.has(cStat(o)))&&(!cSelSh.size||cSelSh.has(cShip(o))));}
+function cVisible(){const f=$('cpack').value;const sf=cSelSt;return cData.filter(o=>(!f||cPacker(o)===f)&&(!sf.size||sf.has(cStat(o)))&&(!cSelSh.size||cSelSh.has(cShip(o)))&&(!cSelPk||cPicked(o)===(cSelPk==='已挑')));}
+/* 挑單:全部/未挑/已挑(未挑 = 「已挑」沒有打勾) */
+let cSelPk='';
+function cPicked(o){return !!(o.cancel_mark&&o.cancel_mark.picked);}
+function cBuildPicks(){
+  const box=$('cpicks');box.replaceChildren();
+  $('cpkWrap').hidden=!cData.length;
+  const n={'':cData.length,'未挑':cData.filter(o=>!cPicked(o)).length,'已挑':cData.filter(cPicked).length};
+  [['','全部'],['未挑','未挑'],['已挑','已挑']].forEach(([v,t])=>{
+    const rb=el('input',{type:'radio',name:'cpk',value:v,checked:cSelPk===v});
+    const lab=el('label',{class:'chip'+(rb.checked?' on':'')},rb,el('span',{text:t+'('+n[v]+')'}));
+    rb.onchange=()=>{cSelPk=v;cRender();};
+    box.append(lab);
+  });
+}
 function cSelUpd(){const vis=new Set(cVisible().map(o=>o.key));let n=0;cSel.forEach(k=>{if(vis.has(k))n++;});$('cselN').textContent='已勾 '+n+' 張';}
 function cSetChecks(on){
   const vis=cVisible();
