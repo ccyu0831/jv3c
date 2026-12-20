@@ -189,16 +189,23 @@ let machines=ls.get('machines',[]),emps=[],job=ls.get('job','pick'),queue=ls.get
 let PW=ls.get('pw','');
 function showGate(msg){$('scan').blur();$('gate').style.display='block';$('gmsg').textContent=msg||'';setTimeout(()=>$('gpw').focus(),50);}
 async function rpc(fn,body){
-  const r=await fetch(URL_+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(Object.assign({},body,{p_key:PW}))});
+  /* 網路卡住時 10 秒就放棄,改走離線暫存(會響聲、之後自動補傳;補傳若已寫入會被當重複,不會重複計算) */
+  const ac=window.AbortController?new AbortController():null,tm=ac?setTimeout(()=>ac.abort(),10000):0;
+  let r;try{r=await fetch(URL_+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(Object.assign({},body,{p_key:PW})),signal:ac?ac.signal:undefined});}finally{clearTimeout(tm);}
   if(r.status===401||r.status===403){const e=new Error('denied');e.denied=true;throw e;}
   if(!r.ok)throw new Error('http '+r.status);return r.json();
 }
 function say(t,c){const s=$('status');s.textContent=t;s.className=c||'';}
-function audioCtx(){try{return beep.ctx||(beep.ctx=new (window.AudioContext||window.webkitAudioContext)());}catch(e){return null;}}
+/* 聲音:iPhone 鎖屏、切 App、來電或通知後,聲音引擎可能卡在暫停/中斷,之後怎麼刷都沒聲音。
+   卡住時丟掉舊的、下一次刷條碼(按鍵)時重建一個新的 */
+function dropCtx(){const a=beep.ctx;beep.ctx=null;try{a&&a.close&&a.close();}catch(e){}}
+function audioCtx(){const s=beep.ctx&&beep.ctx.state;if(s==='closed'||s==='interrupted')dropCtx();try{return beep.ctx||(beep.ctx=new (window.AudioContext||window.webkitAudioContext)());}catch(e){return null;}}
 function unlockAudio(){const a=audioCtx();if(!a)return;if(a.state!=='running'){a.resume&&a.resume().then(()=>{audioHint();}).catch(()=>{});}
   try{const o=a.createOscillator(),g=a.createGain();g.gain.value=.0001;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.02);}catch(e){}audioHint();}
 function audioHint(){const a=beep.ctx,el=$('lastraw');if(!el)return;if(a&&a.state!=='running'){if(!el.textContent)el.textContent='🔇 聲音尚未啟用,請點一下畫面';}else if(el.textContent.startsWith('🔇'))el.textContent='';}
 ['pointerdown','touchstart','keydown','click'].forEach(ev=>document.addEventListener(ev,unlockAudio,{capture:true,passive:true}));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&beep.ctx&&beep.ctx.state!=='running')dropCtx();});
+window.addEventListener('pageshow',e=>{if(e.persisted&&beep.ctx&&beep.ctx.state!=='running')dropCtx();});
 function vol(){const lv=ls.get('vol_local',null);const v=+(lv!==null?lv:ls.get('vol',80));return Math.min(1,Math.max(0,isNaN(v)?.8:v/100))*2;}
 function bus(a){if(a._bus)return a._bus;const sh=a.createWaveShaper(),n=2048,c=new Float32Array(n);for(let i=0;i<n;i++){const x=(i/(n-1))*2-1,ax=Math.abs(x)*2,y=ax<=.7?ax:.7+.3*Math.tanh((ax-.7)/.3);c[i]=Math.sign(x)*y;}
  sh.curve=c;sh.connect(a.destination);return a._bus=sh;}
