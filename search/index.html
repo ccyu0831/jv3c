@@ -135,6 +135,7 @@ tr.off td{opacity:.5}
       <div class="row" style="margin-top:10px"><button id="cbDel" type="button" class="pri">批次移除取消標記</button></div>
       <div id="cbMsg" class="msg"></div>
     </div>
+    <div class="card" id="pend" hidden></div>
     <div id="cres"></div>
   </div>
 </section>
@@ -312,9 +313,75 @@ async function doSearch0(){
   $('sbtn').disabled=false;
   if(error){msg('smsg',errText(error),'bad');return;}
   const n=data.orders.length;
-  if(!n){msg('smsg',pr.none?'找不到符合的訂單':'這段訂單日期內找不到符合的訂單');return;}
+  if(!n){msg('smsg',pr.none?'找不到符合的訂單':'這段訂單日期內找不到符合的訂單');await pendCheck(code,my);return;}
   msg('smsg',(pr.none?'':'訂單日期 '+pr.from+' ~ '+pr.to+':')+'共 '+data.total+' 張符合'+(data.total>n?',只顯示前 '+n+' 張,請'+(pr.none?'多輸入幾個字':'縮小日期區間或多輸入幾個字')+'縮小範圍':''));
   $('results').replaceChildren(...data.orders.map(o=>renderOrder(o,code)));
+}
+/* ---------- 未匯入的單先標記,匯入時自動套用 ---------- */
+function fullNo(c){const v=c.normalize('NFKC').replace(/[^A-Za-z0-9_-]/g,'').toUpperCase();return /^[A-Z0-9]{14,15}$/.test(v)||/^\d{14}-[A-Z]{5}$/.test(v)?v:'';}
+function markTxt(m){return (needNote(m.reason)&&m.note?m.note:m.reason+(m.note?'|'+m.note:''))+cmAt(m.at);}
+async function pendCheck(code,my){
+  if(!code)return;
+  const no=fullNo(code);
+  if(!no){$('results').replaceChildren(el('div',{class:'card muted',text:'如果是還沒匯入的訂單,請輸入完整單號(平台訂單編號或交易序號),就可以先標記。'}));return;}
+  const {data,error}=await rpc('pending_mark_lookup',{p_no:no});
+  if(my!==sSeq)return;
+  if(error){msg('smsg','找不到符合的訂單;查詢未匯入標記失敗:'+errText(error),'bad');return;}
+  if(data.imported){
+    const b=el('button',{type:'button',class:'pri',text:'不限條件重新搜尋'});
+    b.onclick=()=>{$('sall').click();document.querySelectorAll('#stats input:checked,#plats input:checked').forEach(i=>i.click());doSearch();};
+    $('results').replaceChildren(el('div',{class:'card'},el('div',{style:'margin-bottom:10px',text:'這張單已經匯入,只是不在目前的日期或篩選條件內。'}),b));return;
+  }
+  $('results').replaceChildren(pendCard(data.mark||{order_no:no},()=>{},true));
+}
+function pendCard(mk,onChange,open){
+  const has=!!mk.id,card=el('div',{class:'order'}),m=el('div',{class:'msg'});
+  const redraw=(x,o)=>{const c=pendCard(x,onChange,o);card.replaceWith(c);onChange(x);return c;};
+  const btn=has?el('button',{type:'button',text:'修改標記'}):null;
+  card.append(el('div',{style:'display:flex;gap:10px;align-items:flex-start;justify-content:space-between'},
+    el('div',{style:'flex:1 1 0;min-width:0'},el('div',{class:'oh',style:'margin-bottom:0'},el('span',{class:'key',style:'overflow-wrap:anywhere',text:mk.order_no}),el('span',{class:'tag',style:'font-weight:700;color:var(--warn);border-color:var(--warn)',text:has?'等待匯入':'尚未匯入'})),
+      has?el('div',{style:'margin-top:8px;color:var(--bad);font-weight:800;overflow-wrap:anywhere;white-space:pre-wrap',text:markTxt(mk)}):null,
+      el('div',{class:'note',text:has?'匯入時會自動加上這個標記。':'這張單還沒匯入。可以先標記,匯入時會自動加上。請確認單號沒有打錯。'})),btn));
+  const panel=el('div',{class:'job',style:'margin-top:10px',hidden:has||!open});
+  let sel=mk.reason||'';
+  const note=el('input',{type:'text',maxLength:300,value:mk.note||'',placeholder:'備註(部分原因一定要填,其他可不填)',style:'margin-top:8px'});
+  const list=el('div',{style:'display:grid;gap:6px'});
+  CREASONS.forEach((x,i)=>{
+    const rb=el('input',{type:'radio',name:'pm'+mk.order_no,value:x.label,checked:x.label===sel,style:'width:20px;height:20px;flex:none'});
+    rb.onchange=()=>{sel=x.label;if(x.need_note)note.focus();};
+    list.append(el('label',{style:'display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;cursor:pointer'},rb,el('span',{text:(i+1)+'. '+x.label})));
+  });
+  const save=el('button',{type:'button',class:'pri',text:has?'儲存':'先標記'}),del=has?el('button',{type:'button',text:'移除標記'}):null;
+  const bad=t=>{m.textContent=t;m.className='msg bad';};
+  save.onclick=async()=>{
+    if(!sel)return bad('請先選一個選項');
+    if(needNote(sel)&&!note.value.trim()){bad('這個原因請輸入備註');note.focus();return;}
+    save.disabled=true;
+    const {data,error}=await rpc('pending_mark_save',{p_no:mk.order_no,p_reason:sel,p_note:note.value});
+    if(error||!data||!data.ok){save.disabled=false;return bad(error?errText(error):(data&&data.msg)||'儲存失敗');}
+    const r=await rpc('pending_mark_lookup',{p_no:mk.order_no});
+    if(r.data&&r.data.imported){card.replaceChildren(el('div',{class:'msg ok',text:'這張單剛剛匯入了,請重新搜尋確認標記。'}));return;}
+    redraw((r.data&&r.data.mark)||{id:-1,order_no:mk.order_no,reason:sel,note:note.value.trim(),at:new Date().toISOString()},false);
+  };
+  if(del)del.onclick=async()=>{
+    del.disabled=true;
+    const {data,error}=await rpc('pending_mark_delete',{p_id:mk.id});
+    if(error||!data||!data.ok){del.disabled=false;return bad(error?errText(error):(data&&data.msg)||'移除失敗');}
+    redraw({order_no:mk.order_no},false).append(el('div',{class:'msg ok',text:'已移除標記'}));
+  };
+  if(btn)btn.onclick=()=>{panel.hidden=!panel.hidden;};
+  panel.append(el('div',{style:'font-weight:600;margin-bottom:8px',text:'標記原因'}),list,note,el('div',{class:'row',style:'margin-top:10px'},save,del),m);
+  card.append(panel);return card;
+}
+async function pendList(){
+  const box=$('pend');const {data,error}=await rpc('pending_mark_list',{});
+  box.replaceChildren();box.hidden=true;
+  if(error||!Array.isArray(data)||!data.length)return;
+  const old=data.filter(x=>Date.now()-Date.parse(x.at)>3*864e5).length;
+  box.append(el('div',{style:'font-weight:600',text:'等待匯入的標記('+data.length+' 張)'}),
+    el('div',{class:'note',text:'這些單還沒匯入,匯入時會自動加上標記並出現在下面。'+(old?'有 '+old+' 張超過 3 天還沒匯入,請確認單號是否打錯。':'')}),
+    ...data.map(x=>pendCard(x,()=>pendList(),false)));
+  box.hidden=false;
 }
 $('sbtn').onclick=doSearch;
 $('code').addEventListener('keydown',e=>{if(e.key==='Enter')doSearch();});
@@ -330,7 +397,7 @@ function cPacker(o){return (!o.packer||o.packer==='(尚未包貨)')?NOPACK:o.pac
 $('cpack').onchange=()=>cRender();
 async function cancelList(){try{await cancelList0();}catch(e){msg('cmsg','顯示失敗:'+((e&&e.message)||e),'bad');}}
 async function cancelList0(){
-  msg('cmsg','查詢中…');
+  msg('cmsg','查詢中…');pendList();
   const {data,error}=await rpc('cancel_mark_list',{p_day:null});
   if(error){msg('cmsg',errText(error),'bad');return;}
   cData=data;cSel.clear();
@@ -488,4 +555,4 @@ $('icode').addEventListener('keydown',e=>{if(e.key==='Enter')doItem();});
 
 
 if(PW)showApp();else showGate();
-</script></body></html>
+</script><p style="text-align:center;font-size:11px;color:var(--mut);margin:14px 0 20px">版本更新:2026/12/22 14:40</p></body></html>
