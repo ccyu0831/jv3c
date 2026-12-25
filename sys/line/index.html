@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>LINE 機器人設定</title>
+<link rel="stylesheet" href="../../assets/base.css">
+<style>
+main{max-width:760px}
+.card{margin-top:14px}.card h2{font-size:18px;margin:0}
+.hint{font-size:14px;color:var(--mut);margin:4px 0 0}
+.item{border-top:1px solid var(--line);padding:14px 0;margin-top:0}.list{margin-top:12px}.item:last-child{padding-bottom:0}
+.line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.grow{flex:1;min-width:0}
+.nm{font-weight:700;overflow-wrap:anywhere}.sm{font-size:13px;color:var(--mut)}
+.badge{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:999px;padding:1px 10px;color:var(--mut);white-space:nowrap}
+.badge.on{border-color:#16a34a;color:#16a34a}.badge.no{border-color:var(--bad);color:var(--bad)}
+select,textarea{font:inherit;width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--tx)}
+textarea{min-height:92px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.sw{display:inline-flex;align-items:center;gap:10px;cursor:pointer;min-height:44px;font-size:15px}
+.sw input{appearance:none;-webkit-appearance:none;flex:none;width:46px;height:26px;margin:0;border-radius:999px;background:#94a3b8;position:relative;cursor:pointer;transition:background .15s}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}
+.sw input:checked{background:#16a34a}.sw input:checked::after{transform:translateX(20px)}.sw input:disabled{opacity:.5;cursor:default}
+button.sec{min-height:44px}button.del{color:var(--bad)}
+.kw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:10px}
+.kwb{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}.kwb .sw{margin-right:auto}
+.bar{height:10px;border-radius:999px;background:var(--line);overflow:hidden;margin:12px 0 6px}.bar i{display:block;height:100%;background:var(--acc)}
+.big{font-size:26px;font-weight:700}
+.warn{border:1px solid #d97706;border-radius:10px;padding:10px 12px;font-size:14px;margin-top:10px}
+.lg{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:baseline}
+.msg{min-height:0;margin-top:0}.msg:not(:empty){margin-top:8px}
+#kws .item:last-child{padding-bottom:14px}button.sec:disabled{opacity:.45;cursor:default}
+@media(max-width:520px){.kw{grid-template-columns:1fr}.card{padding:16px}#groups .grow{flex:1 0 100%}#groups .sw{margin-right:auto}}
+</style>
+</head><body><main>
+<a class="back" href="../">← 回系統管理</a>
+
+<div id="vLogin" hidden><h1>LINE 機器人設定</h1><p class="sub">請輸入管理密碼</p>
+<div class="card"><label class="l" for="pw">管理密碼</label><input id="pw" type="password" autocomplete="current-password">
+<div class="msg bad" id="lmsg"></div><button class="pri" id="lbtn">登入</button></div></div>
+
+<div id="vDenied" hidden><h1>LINE 機器人設定</h1><div class="card">這個帳號沒有管理權限。</div></div>
+
+<div id="vApp" hidden>
+<h1>LINE 機器人設定</h1><p class="sub" style="margin-bottom:0">機器人名稱:JOURVAL 助手</p>
+<div class="msg bad" id="emsg" role="alert"></div>
+
+<section class="card"><div class="row"><h2>本月用量</h2><button class="sec" id="rf">重新查詢</button></div>
+  <div id="use"></div></section>
+
+<section class="card"><h2>群組</h2>
+  <p class="hint">打開後,群組裡每個人都能打關鍵字看到訂單內容,只開給公司內部的群組。關鍵字回覆不扣則數。</p>
+  <div class="list" id="groups"></div>
+  <p class="hint" style="margin-top:12px">要加新群組:把「JOURVAL 助手」邀請進群組,在裡面打一句話,再重新整理這一頁。</p></section>
+
+<section class="card"><h2>關鍵字</h2>
+  <p class="hint">群組裡整句剛好打這幾個字才會回覆,前後不能有別的字。</p>
+  <div class="list" id="kws"></div>
+  <div class="item"><b>新增關鍵字</b><div id="knew" style="margin-top:8px"></div></div></section>
+
+<section class="card"><h2>自動通知</h2>
+  <p class="hint">系統抓完當天的蝦皮取消單、標記好後,自動發一句話到群組,一天最多一次。當天沒有新標記,或抓取失敗,就不會發。</p>
+  <div class="warn" id="today" hidden>今天(12/25)的測試通知是另外設定好的,會照原本的內容發到「聊聊天地」。這裡的設定從明天開始生效。</div>
+  <label class="sw" style="margin-top:8px"><input type="checkbox" id="non" role="switch"><span>每天抓完自動通知</span></label>
+  <label class="l" for="ng" style="margin-top:8px">發到哪個群組</label><select id="ng"></select>
+  <label class="l" for="nb" style="margin-top:12px">通知內容</label><textarea id="nb" maxlength="500"></textarea>
+  <div class="hint" id="cost"></div>
+  <div class="msg" id="nmsg" role="status"></div><button class="pri" id="nsave">儲存通知設定</button></section>
+
+<section class="card"><h2>最近紀錄</h2><p class="hint">只記錄機器人的回覆和通知,不會記錄大家的對話。</p><div class="list" id="logs"></div></section>
+</div>
+<p class="ver">版本更新:2026/12/25 13:59</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const URL_='https://aysqixafbevuslimnbkc.supabase.co';
+const KEY='sb_publishable__vC0NiiQFsXdvX0E_ykeYQ_MUMgmlLU';
+const sb=supabase.createClient(URL_,KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+const $=id=>document.getElementById(id);
+// 功能選單:之後有新功能就加在這裡
+const FEATURES=[['新竹','查取消單:新竹'],['蝦皮','查取消單:蝦皮(店到店、隔日到貨、店到家)'],['四大','查取消單:四大超商'],['','查取消單:全部物流']];
+let D=null;
+function el(tag,props,...kids){const e=document.createElement(tag);for(const k in props||{}){if(k==='class')e.className=props[k];else if(k==='text')e.textContent=props[k];else if(k==='aria')e.setAttribute('aria-label',props[k]);else e[k]=props[k];}e.append(...kids.filter(x=>x!=null));return e;}
+function show(v){['vLogin','vDenied','vApp'].forEach(x=>$(x).hidden=x!==v);}
+const fmt=t=>new Date(t).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
+const twDay=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Taipei'});
+function errText(e){const m=(e&&e.message)||'';return m==='not_admin'?'登入已過期,請重新登入':/fetch|network/i.test(m)?'連線失敗,請確認網路':(m||'發生錯誤');}
+async function rpc(fn,args){const {data,error}=await sb.rpc(fn,args);if(error)throw error;return data;}
+function say(m,ok,t){m.className='msg '+(ok?'ok':'bad');m.textContent=t;if(ok)setTimeout(()=>{if(m.textContent===t)m.textContent='';},2500);}
+function sw(on,label,aria,fn){const i=el('input',{type:'checkbox',checked:on,aria});i.setAttribute('role','switch');i.onchange=()=>fn(i);return {i,node:el('label',{class:'sw'},i,el('span',{text:label}))};}
+
+async function boot(){
+  const {data}=await sb.auth.getSession();
+  if(!data.session){show('vLogin');$('pw').focus();return;}
+  const {data:ok,error}=await sb.rpc('is_admin');
+  if(error||!ok){show('vDenied');return;}
+  show('vApp');$('today').hidden=twDay()!=='2026-12-25';
+  await load(true);refreshUse();
+}
+async function load(all){
+  try{D=await rpc('admin_line_overview');$('emsg').textContent='';}
+  catch(e){$('emsg').textContent='載入失敗:'+errText(e);return false;}
+  drawUse();drawLogs();
+  if(all){drawGroups();drawKws();drawNotice();}
+  return true;
+}
+function drawUse(){
+  const s=D.status||{},b=$('use');b.textContent='';
+  if(s.used==null){b.append(el('p',{class:'hint',text:'還沒有資料,請按「重新查詢」。'}));return;}
+  if(s.limit){const left=Math.max(0,s.limit-s.used),i=el('i');i.style.width=Math.min(100,s.used/s.limit*100)+'%';
+    b.append(el('div',{style:'margin-top:8px'},el('span',{class:'big',text:'剩 '+left+' 則'}),el('span',{class:'sm',text:'　已用 '+s.used+' / '+s.limit+' 則'})),el('div',{class:'bar'},i));}
+  else b.append(el('div',{style:'margin-top:8px'},el('span',{class:'big',text:'已用 '+s.used+' 則'})));
+  b.append(el('div',{class:'sm',text:(s.at?'查詢時間 '+fmt(s.at)+'。':'')+'只有主動發的通知會扣,照群組人數計算。'}));
+  if(s.error)b.append(el('div',{class:'msg bad',text:'LINE 查詢有問題:'+s.error}));
+}
+async function refreshUse(){
+  const b=$('rf');b.disabled=true;b.textContent='查詢中…';
+  try{await rpc('admin_line_refresh');for(let n=0;n<8;n++){await new Promise(r=>setTimeout(r,1500));if(!await load(false))break;if(!D.status.busy)break;}
+    updMembers();cost();}
+  catch(e){$('emsg').textContent=errText(e);}
+  b.disabled=false;b.textContent='重新查詢';
+}
+const people=g=>g.members==null?'人數未知':g.members+' 人';
+function updMembers(){for(const g of D.groups){const n=document.querySelector('[data-m="'+g.id+'"]');if(n)n.textContent=people(g);const o=[...$('ng').options].find(x=>x.value===g.id);if(o)o.textContent=g.name+'('+people(g)+')';}}
+function drawGroups(){
+  const box=$('groups');box.textContent='';
+  if(!D.groups.length)box.append(el('p',{class:'hint',text:'機器人還沒加入任何群組。'}));
+  for(const g of D.groups){
+    const m=el('div',{class:'msg'}),nm=el('span',{class:'nm',text:g.name}),ppl=el('span',{class:'sm',text:people(g)});ppl.dataset.m=g.id;
+    const save=async(reply,label,okText)=>{try{await rpc('admin_line_group_save',{p_id:g.id,p_reply:reply,p_label:label});g.reply=reply;say(m,true,okText);return true;}catch(e){say(m,false,errText(e));return false;}};
+    const s=sw(g.reply,'可以打關鍵字',g.name+':可以打關鍵字',async i=>{
+      const on=i.checked;
+      if(on&&!confirm('確定開放「'+g.name+'」('+people(g)+')嗎?\n群組裡每個人都會看得到訂單編號、商品和包貨人員名稱。')){i.checked=false;return;}
+      i.disabled=true;if(!await save(on,g.name,on?'已開放':'已關閉'))i.checked=!on;i.disabled=false;});
+    const ren=el('button',{class:'sec',text:'改顯示名稱',aria:g.name+':改顯示名稱',onclick:async()=>{
+      const v=prompt('這裡顯示的群組名稱(不會改到 LINE 裡的名稱)',g.name);if(v===null||!v.trim()||v.trim()===g.name)return;
+      if(await save(g.reply,v.trim(),'已儲存')){g.name=v.trim();nm.textContent=g.name;updMembers();}}});
+    if(!g.active)s.i.disabled=true;
+    box.append(el('div',{class:'item'},el('div',{class:'line'},el('div',{class:'grow'},nm,' ',ppl,g.active?null:el('span',{class:'badge no',text:'機器人已離開'})),s.node,ren),m));
+  }
+}
+function kwForm(k){
+  const inp=el('input',{type:'text',maxLength:20,value:k?k.keyword:'',autocomplete:'off',placeholder:'例如:四大',aria:'關鍵字'});
+  const sel=el('select',{aria:'功能'});for(const [v,t] of FEATURES)sel.append(el('option',{value:v,text:t}));sel.value=k?(k.ship||''):'新竹';
+  return {inp,sel,node:el('div',{class:'kw'},inp,sel)};
+}
+async function reloadKws(){if(await load(false))drawKws();}
+function drawKws(){
+  const box=$('kws');box.textContent='';
+  if(!D.keywords.length)box.append(el('p',{class:'hint',text:'目前沒有關鍵字,機器人不會回覆任何訊息。'}));
+  for(const k of D.keywords){
+    const f=kwForm(k),m=el('div',{class:'msg'}),b=el('button',{class:'sec',text:'儲存',disabled:true});
+    const chk=()=>b.disabled=f.inp.value.trim()===k.keyword&&f.sel.value===(k.ship||'');f.inp.oninput=f.sel.onchange=chk;
+    const save=async on=>{await rpc('admin_line_keyword_save',{p_id:k.id,p_keyword:f.inp.value,p_ship:f.sel.value,p_enabled:on});};
+    b.onclick=async()=>{b.disabled=true;try{await save(k.enabled);k.keyword=f.inp.value.trim();k.ship=f.sel.value||null;say(m,true,'已儲存,馬上生效');}catch(e){say(m,false,errText(e));chk();}};
+    const s=sw(k.enabled,'使用中',k.keyword+':使用中',async i=>{i.disabled=true;
+      try{await rpc('admin_line_keyword_save',{p_id:k.id,p_keyword:k.keyword,p_ship:k.ship||'',p_enabled:i.checked});k.enabled=i.checked;say(m,true,i.checked?'已啟用':'已停用');}
+      catch(e){i.checked=!i.checked;say(m,false,errText(e));}i.disabled=false;});
+    const d=el('button',{class:'sec del',text:'刪除',aria:'刪除 '+k.keyword,onclick:async()=>{if(!confirm('確定刪除關鍵字「'+k.keyword+'」嗎?刪除後群組打這個字就不會回覆。'))return;
+      try{await rpc('admin_line_keyword_delete',{p_id:k.id});await reloadKws();}catch(e){say(m,false,errText(e));}}});
+    box.append(el('div',{class:'item'},f.node,el('div',{class:'kwb'},s.node,b,d),m));
+  }
+  const nb=$('knew');if(!nb.childElementCount){
+    const f=kwForm(null),m=el('div',{class:'msg'}),b=el('button',{class:'pri',text:'新增'});
+    b.onclick=async()=>{b.disabled=true;try{await rpc('admin_line_keyword_save',{p_id:null,p_keyword:f.inp.value,p_ship:f.sel.value,p_enabled:true});f.inp.value='';say(m,true,'已新增,馬上可以用');await reloadKws();}catch(e){say(m,false,errText(e));}b.disabled=false;};
+    f.inp.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)b.click();};
+    nb.append(f.node,m,b);
+  }
+}
+function drawNotice(){
+  const n=D.notice,s=$('ng');s.textContent='';s.append(el('option',{value:'',text:'請選擇群組'}));
+  for(const g of D.groups)if(g.active)s.append(el('option',{value:g.id,text:g.name+'('+people(g)+')'}));
+  s.value=n.group_id||'';if(s.selectedIndex<0)s.value='';$('nb').value=n.body;$('non').checked=n.enabled;cost();
+}
+const target=()=>D.groups.find(g=>g.id===$('ng').value);
+function cost(){
+  const g=target(),c=$('cost');if(!g||g.members==null){c.textContent='扣的則數等於群組人數。';return;}
+  const mon=g.members*30,lim=D.status&&D.status.limit;
+  c.textContent='「'+g.name+'」有 '+g.members+' 人,每次扣 '+g.members+' 則;每天發的話,一個月約 '+mon+' 則'+(lim?(mon>lim?',會超過每月 '+lim+' 則的額度。':',在每月 '+lim+' 則的額度內。'):'。');
+  c.style.color=lim&&mon>lim?'var(--bad)':'';
+}
+$('ng').onchange=cost;
+$('nsave').onclick=async()=>{
+  const m=$('nmsg'),on=$('non').checked,g=target();m.textContent='';
+  if(on&&g&&!confirm('確定每天抓完自動通知「'+g.name+'」嗎?\n每次扣 '+(g.members==null?'跟群組人數一樣多的':g.members)+' 則,發出後不能收回。'))return;
+  $('nsave').disabled=true;
+  try{await rpc('admin_line_notice_save',{p_enabled:on,p_group_id:$('ng').value,p_body:$('nb').value});say(m,true,on?'已儲存,明天起抓完就會通知':'已儲存,目前不會自動通知');if(on&&twDay()!=='2026-12-25')m.textContent='已儲存,下次抓完就會通知';}
+  catch(e){say(m,false,errText(e));}
+  $('nsave').disabled=false;
+};
+function drawLogs(){
+  const box=$('logs');box.textContent='';
+  if(!D.logs.length)box.append(el('p',{class:'hint',text:'還沒有紀錄。'}));
+  for(const l of D.logs){
+    const st=l.status==='sent'?['on','成功']:l.status==='failed'?['no','失敗']:['','處理中'];
+    const what=l.kind==='cancel_reply'?'關鍵字回覆':'主動通知';
+    box.append(el('div',{class:'item lg'},el('span',{class:'sm',text:fmt(l.at)}),el('span',{},el('b',{text:what}),el('div',{class:'sm',style:'overflow-wrap:anywhere',text:(l.result||'').slice(0,200)})),el('span',{class:'badge '+st[0],text:st[1]})));
+  }
+}
+$('rf').onclick=refreshUse;
+$('lbtn').onclick=async()=>{
+  $('lmsg').textContent='';$('lbtn').disabled=true;
+  const {error}=await sb.auth.signInWithPassword({email:'admin1234@jv3c.com',password:$('pw').value});
+  $('lbtn').disabled=false;
+  if(error){$('lmsg').textContent=/invalid/i.test(error.message)?'密碼不對':'連線失敗,請再試一次';return;}
+  $('pw').value='';boot();
+};
+$('pw').addEventListener('keydown',e=>{if(e.key==='Enter')$('lbtn').click();});
+boot();
+</script></body></html>
