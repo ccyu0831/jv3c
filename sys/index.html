@@ -4,7 +4,6 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <title>系統管理</title>
 <link rel="stylesheet" href="../assets/base.css">
-<style>.dept{margin-top:12px}.dept h2{font-size:18px;margin:0}.st{font-size:13px;color:var(--mut)}.st.set{color:#16a34a}</style>
 </head><body><main>
 <a class="back" href="../">← 回首頁</a>
 
@@ -16,16 +15,12 @@
 
 <div id="vApp" hidden>
 <div class="row"><h1>系統管理</h1><button class="sec" id="out">登出</button></div>
-<p class="sub">設定各部門的進入密碼。更換後,該部門所有裝置都要重新輸入新密碼。</p>
-<div id="depts"></div>
-<div class="card dept" id="gdCard">
-  <div class="row"><h2>Google 雲端硬碟</h2><span class="st" id="gdSt">檢查中…</span></div>
-  <p class="st" style="margin:8px 0 0">倉儲「蝦皮退貨」的證明影片會存到這個帳號的「蝦皮短少證明影片」資料夾。只要連結一次;系統只能存取它自己上傳的檔案。</p>
-  <div class="msg" id="gdMsg"></div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" id="gdBtn" style="width:auto;flex:1">連結 Google 雲端硬碟</button><button class="sec" id="gdOff" hidden>中斷連結</button></div>
-  <details style="margin-top:10px"><summary class="st" style="cursor:pointer">設定資訊(建立 Google 授權時會用到)</summary><div class="st" style="margin-top:6px">已授權的重新導向 URI:<br><code id="gdUri" style="word-break:break-all"></code></div></details>
-</div>
-<div class="grid" style="margin-top:20px">
+<p class="sub">請選擇要設定的項目</p>
+<div class="grid">
+  <a class="tile" href="settings/">
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v2"/></svg></span>
+    <span class="t"><b>系統設定</b><span>各部門密碼、Google 雲端硬碟</span></span>
+  </a>
   <a class="tile" href="../admin/">
     <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="8" cy="18" r="2" fill="currentColor"/></svg></span>
     <span class="t"><b>出貨管理</b><span>員工與工作權限、出貨設定</span></span>
@@ -36,7 +31,7 @@
   </a>
 </div>
 </div>
-<p class="ver">版本更新:2026/12/25 14:07</p>
+<p class="ver">版本更新:2026/12/25 14:09</p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
@@ -44,7 +39,6 @@ const URL_='https://aysqixafbevuslimnbkc.supabase.co';
 const KEY='sb_publishable__vC0NiiQFsXdvX0E_ykeYQ_MUMgmlLU';
 const sb=supabase.createClient(URL_,KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=id=>document.getElementById(id);
-const NAMES={ship:'出貨',wh:'倉儲',cs:'客服'};
 function show(v){['vLogin','vDenied','vApp'].forEach(x=>$(x).hidden=x!==v);}
 
 async function boot(){
@@ -52,59 +46,8 @@ async function boot(){
   if(!data.session){show('vLogin');$('pw').focus();return;}
   const {data:ok,error}=await sb.rpc('is_admin');
   if(error||!ok){show('vDenied');return;}
-  show('vApp');loadDepts();loadGd();
+  show('vApp');
 }
-async function loadDepts(){
-  const box=$('depts');box.textContent='載入中…';
-  const {data,error}=await sb.rpc('dept_status');
-  if(error){box.textContent='載入失敗:'+error.message;return;}
-  box.textContent='';
-  for(const r of data){
-    const c=document.createElement('div');c.className='card dept';
-    c.innerHTML=`<div class="row"><h2>${NAMES[r.dept]}</h2><span class="st${r.is_set?' set':''}">${r.is_set?'已設定密碼':'尚未設定'}</span></div>
-      <label class="l" style="margin-top:12px">${r.is_set?'新密碼':'設定密碼'}(至少 4 個字)</label>
-      <input type="password" autocomplete="new-password" class="np">
-      <label class="l" style="margin-top:8px">再輸入一次</label>
-      <input type="password" autocomplete="new-password" class="np2">
-      ${r.dept==='ship'?'<div class="st" style="margin-top:8px">⚠ 出貨密碼是掃碼、印單、排行榜等頁面共用的,更換後員工手機和包貨區螢幕都要重新輸入。</div>':''}
-      <div class="msg"></div><button class="pri">${r.is_set?'更換密碼':'設定密碼'}</button>`;
-    const [a,b]=c.querySelectorAll('input'),m=c.querySelector('.msg'),btn=c.querySelector('button');
-    btn.onclick=async()=>{
-      m.className='msg bad';
-      if(a.value.length<4){m.textContent='密碼至少 4 個字';return;}
-      if(a.value!==b.value){m.textContent='兩次輸入的密碼不一樣';return;}
-      if(r.is_set&&!confirm(`確定要更換「${NAMES[r.dept]}」的密碼嗎?`))return;
-      btn.disabled=true;
-      const {error}=await sb.rpc('set_dept_password',{p_dept:r.dept,p_new:a.value});
-      btn.disabled=false;
-      if(error){m.textContent='失敗:'+(error.message==='too_short'?'密碼太短':error.message);return;}
-      a.value=b.value='';m.className='msg ok';m.textContent='已儲存';
-      setTimeout(loadDepts,1200);
-    };
-    box.append(c);
-  }
-}
-async function gdCall(action){
-  const {data}=await sb.auth.getSession();
-  const r=await fetch(URL_+'/functions/v1/gdrive',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+(data.session?.access_token||''),'Content-Type':'application/json'},body:JSON.stringify({action})});
-  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||('HTTP '+r.status));return d;
-}
-async function loadGd(){
-  const st=$('gdSt'),m=$('gdMsg');m.textContent='';m.className='msg';
-  const q=new URLSearchParams(location.search);
-  if(q.get('gdrive')){const ok=q.get('gdrive')==='ok';setTimeout(()=>{m.className='msg '+(ok?'ok':'bad');m.textContent=q.get('msg')||(ok?'已連結':'連結失敗');},0);try{history.replaceState(null,'',location.pathname);}catch(e){}
-    setTimeout(()=>$('gdCard').scrollIntoView({behavior:'smooth',block:'center'}),300);}
-  try{
-    const d=await gdCall('status');
-    $('gdUri').textContent=d.redirect_uri||'';
-    if(!d.configured){st.className='st';st.textContent='尚未完成 Google 設定';$('gdBtn').disabled=true;$('gdOff').hidden=true;m.className='msg bad';m.textContent='Supabase 還沒有 GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET,請先完成 Google 授權設定。';return;}
-    $('gdBtn').disabled=false;
-    if(d.connected){st.className='st set';st.textContent='已連結:'+(d.email||'');$('gdBtn').textContent='改用其他帳號 / 重新連結';$('gdOff').hidden=false;}
-    else{st.className='st';st.textContent='尚未連結';$('gdBtn').textContent='連結 Google 雲端硬碟';$('gdOff').hidden=true;}
-  }catch(e){st.textContent='讀取失敗';m.className='msg bad';m.textContent=e.message;}
-}
-$('gdBtn').onclick=async()=>{try{const d=await gdCall('auth_start');location.href=d.url;}catch(e){$('gdMsg').className='msg bad';$('gdMsg').textContent='無法開始連結:'+e.message;}};
-$('gdOff').onclick=async()=>{if(!confirm('確定要中斷 Google 雲端硬碟的連結嗎?已上傳的影片會留在雲端硬碟,但之後無法再上傳或從系統刪除,直到重新連結。'))return;try{await gdCall('disconnect');loadGd();}catch(e){alert(e.message);}};
 $('lbtn').onclick=async()=>{
   $('lmsg').textContent='';$('lbtn').disabled=true;
   const {error}=await sb.auth.signInWithPassword({email:'admin1234@jv3c.com',password:$('pw').value});
@@ -114,5 +57,7 @@ $('lbtn').onclick=async()=>{
 };
 $('pw').addEventListener('keydown',e=>{if(e.key==='Enter')$('lbtn').click();});
 $('out').onclick=$('out2').onclick=async()=>{await sb.auth.signOut();boot();};
-boot();
+// Google 雲端硬碟授權完成會回到這一頁,轉到「系統設定」顯示結果
+if(new URLSearchParams(location.search).has('gdrive'))location.replace('settings/'+location.search);
+else boot();
 </script></body></html>
