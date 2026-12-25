@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>寄錯貨</title>
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--tx:#0f172a;--mut:#64748b;--line:#dde3ec;--acc:#0b7fb3;--accbg:#e3f2fa;--accfg:#fff;--ok:#15803d;--bad:#b91c1c;--warn:#b45309;--hl:#fde68a;--field:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f172a;--card:#1e293b;--tx:#f1f5f9;--mut:#94a3b8;--line:#334155;--acc:#38bdf8;--accbg:#0c2a3a;--accfg:#04202e;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24;--hl:#854d0e;--field:#0b1220;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f172a;--card:#1e293b;--tx:#f1f5f9;--mut:#94a3b8;--line:#334155;--acc:#38bdf8;--accbg:#0c2a3a;--accfg:#04202e;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24;--hl:#854d0e;--field:#0b1220;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:980px;margin:0 auto}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+header h1{font-size:20px;margin:0;flex:1;min-width:0}
+a.back{color:var(--mut);text-decoration:none;font-size:14px}
+button,.btn{font:inherit;cursor:pointer;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--tx);padding:8px 14px}
+button.pri{background:var(--acc);border-color:var(--acc);color:var(--accfg);font-weight:600}
+button.danger{color:#dc2626;border-color:#dc2626}
+button:disabled{opacity:.5;cursor:default}
+input[type=date],input[type=month],select{font:inherit;padding:9px 10px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--tx)}
+input[type=text],input[type=email],input[type=password],input[type=number]{font:inherit;width:100%;padding:10px 12px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--tx)}
+input:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px;min-width:0}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.tabs button.on{background:var(--acc);color:var(--accfg);border-color:var(--acc);font-weight:600}
+label.l{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.row>*{min-width:0}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer;user-select:none;background:var(--field)}
+.chip input{accent-color:var(--acc)}
+.chip.on{border-color:var(--acc);background:var(--accbg)}
+.msg{min-height:20px;font-size:14px;margin-top:8px}.msg.bad{color:var(--bad)}.msg.ok{color:var(--ok)}.muted{color:var(--mut)}
+.order{border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px}
+.oh{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.key{font:600 17px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.5px}
+mark{background:var(--hl);color:inherit;border-radius:3px}
+.tag{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:1px 10px;color:var(--mut)}
+.jobs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.job{border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0}
+.job h4{margin:0 0 6px;font-size:14px;color:var(--mut)}
+.s{padding:4px 0;border-top:1px dashed var(--line)}.s:first-of-type{border-top:0}
+.s b{font-weight:600}.s.old{opacity:.5;text-decoration:line-through}
+.s small{display:block;color:var(--mut)}
+.none{color:var(--mut)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.c,th.c{text-align:center}
+td input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
+tr.off td{opacity:.5}
+.lines{margin-top:10px;font-size:13px}
+.lines td,.lines th{padding:4px 8px}
+.note{font-size:13px;color:var(--mut);margin-top:6px}
+[hidden]{display:none!important}
+</style>
+</head><body><main>
+<header><a class="back" href="../">← 回客服</a><h1>寄錯貨</h1></header>
+<section id="vGate" class="card" hidden style="max-width:420px">
+  <h2 style="margin-top:0;font-size:18px">請輸入客服的密碼</h2>
+  <label class="l" for="gpw">進入密碼</label><input id="gpw" type="password" autocomplete="off">
+  <div id="gmsg" class="msg bad"></div>
+  <button id="gbtn" class="pri" style="width:100%">進入</button>
+</section>
+<section id="vApp" hidden>
+  <div class="tabs" id="tabs"><button data-t="new">寄錯貨登記</button><button data-t="list">寄錯貨清單</button></div>
+  <div id="tWrong" hidden>
+    <div class="card">
+      <label class="l" for="wcode">訂單編號(14 碼條碼,或平台訂單編號)</label>
+      <div class="row"><div style="flex:1;min-width:200px"><input id="wcode" type="text" inputmode="numeric" autocomplete="off"></div><button id="wbtn" class="pri">查詢</button></div>
+      <div id="wmsg" class="msg"></div>
+      <div id="wres"></div>
+      <div class="note">顯示這張單的商品明細和目前有效的檢貨人、包貨人。先勾選是哪一個商品有問題,再勾選責任人(誰要負責);勾選誰,就代表寄錯貨的責任在誰,可以只勾一位,也可以兩位都勾;備註自己填原因。同一張單再儲存一次就是修改先前的登記。</div>
+    </div>
+  </div>
+
+  <div id="tWrongList" hidden>
+    <div class="card">
+      <div class="row">
+        <div><label class="l" for="wlfrom">輸入日期從(年月)</label><input id="wlfrom" type="month"></div>
+        <div><label class="l" for="wlto">到(年月)</label><input id="wlto" type="month"></div>
+        <button id="wlbtn" class="pri">查詢</button>
+      </div>
+      <div id="wlmsg" class="msg"></div>
+      <div id="wlres"></div>
+      <div class="note">只顯示被勾選有問題的那個商品(品名、樣式、數量);只有被勾選為責任人的那一欄會顯示名字,沒有責任的欄位留空。輸入日期是登記的日期。</div>
+    </div>
+  </div>
+
+</section>
+<p style="text-align:center;font-size:12px;color:var(--mut);margin:28px 0 0">版本更新:2026/12/25 16:14</p>
+</main>
+<script>
+const URL_='https://aysqixafbevuslimnbkc.supabase.co';
+const KEY='sb_publishable__vC0NiiQFsXdvX0E_ykeYQ_MUMgmlLU';
+const $=id=>document.getElementById(id);
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let PW=ls.get('pw_cs','');
+function el(tag,props,...kids){const e=document.createElement(tag);if(props)for(const k in props){if(k==='class')e.className=props[k];else if(k==='text')e.textContent=props[k];else e[k]=props[k];}for(const c of kids)if(c!=null)e.append(c);return e;}
+function msg(id,t,cls){const m=$(id);m.textContent=t||'';m.className='msg'+(cls?' '+cls:'');}
+function fmt(at){try{return new Date(at).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});}catch(e){return at;}}
+function todayTpe(){return new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'});}
+function errText(e){return (e&&e.message)||'失敗';}
+async function rpc(fn,body){
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),25000);
+  try{
+    const r=await fetch(URL_+'/rest/v1/rpc/'+fn,{method:'POST',signal:ac.signal,headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(Object.assign({},body,{p_key:PW}))});
+    if(r.status===401||r.status===403){showGate('密碼錯誤或已更換');return {data:null,error:{message:'需要重新輸入密碼'}};}
+    const t=await r.text(),j=t?JSON.parse(t):null;
+    if(!r.ok)return {data:null,error:{message:(j&&j.message)||('http '+r.status)}};
+    return {data:j,error:null};
+  }catch(e){return {data:null,error:{message:e&&e.name==='AbortError'?'連線逾時,請再試一次':'連線失敗,請再試一次'}};}
+  finally{clearTimeout(tm);}
+}
+function showGate(t){$('vGate').hidden=false;$('vApp').hidden=true;$('gmsg').textContent=t||'';setTimeout(()=>$('gpw').focus(),50);}
+function showApp(){$('vGate').hidden=true;$('vApp').hidden=false;tab(location.hash.slice(1));}
+async function deptOk(v){const r=await fetch(URL_+'/rest/v1/rpc/dept_check',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({p_dept:'cs',p_key:v})});if(!r.ok)throw new Error('http '+r.status);return await r.json();}
+async function tryPw(){const v=$('gpw').value;if(!v)return;$('gbtn').disabled=true;$('gmsg').textContent='';
+  try{const r=await deptOk(v);if(r==='ok'){PW=v;ls.set('pw_cs',v);$('gpw').value='';showApp();}else $('gmsg').textContent=r==='not_set'?'客服還沒設定密碼,請到「系統管理」設定':'密碼不對';}
+  catch(e){$('gmsg').textContent='連線失敗,請確認網路';}
+  $('gbtn').disabled=false;}
+$('gbtn').onclick=tryPw;$('gpw').addEventListener('keydown',e=>{if(e.key==='Enter')tryPw();});
+
+/* ---------- 寄錯貨 ---------- */
+function wrongCard(o){
+  const card=el('div',{class:'order',style:'border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px'});
+  card.append(el('div',{class:'oh'},el('span',{class:'key',text:o.platform_order_no||o.order_key.replace(/^0+/,'')}),o.platform_order_no?el('span',{class:'tag',text:'交易序號 '+o.order_key.replace(/^0+/,'')}):null));
+  const sv=o.saved||{};const savedBc=new Set((sv.items||[]).map(i=>i.barcode));
+  // 商品明細(勾選哪一個有問題)
+  const icbs=[];
+  if(o.lines&&o.lines.length){
+    const list=el('div',{style:'display:grid;gap:8px;margin-bottom:10px'});
+    for(const l of o.lines){
+      const cb=el('input',{type:'checkbox',checked:savedBc.has(l.barcode),style:'width:22px;height:22px;flex:none'});cb.dataset.bc=l.barcode;icbs.push(cb);
+      list.append(el('label',{style:'display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer;min-width:0'},cb,
+        el('div',{style:'flex:1;min-width:0'},
+          el('div',{style:'font-weight:600;overflow-wrap:anywhere',text:l.name||l.product_no||l.barcode}),
+          el('div',{style:'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:3px'},l.spec?el('span',{class:'tag',text:'樣式 '+l.spec}):null,el('small',{class:'muted',text:l.barcode}))),
+        el('b',{style:'flex:none',text:'× '+l.qty})));
+    }
+    card.append(el('div',{class:'muted',style:'font-size:13px;margin-bottom:6px',text:'訂單商品(勾選是哪一個有問題)'}),list);
+  }else card.append(el('div',{class:'muted',style:'margin-bottom:8px',text:'這張單沒有 ERP 商品明細(尚未匯入)'}));
+  const mk=(label,p,on)=>{
+    const cb=el('input',{type:'checkbox',disabled:!p,checked:!!(p&&on),style:'width:20px;height:20px'});
+    const tx=p?(p.name||'?')+'  '+fmt(p.at):'沒有紀錄';
+    return {cb,node:el('label',{style:'display:flex;gap:10px;align-items:center;padding:6px 0;cursor:'+(p?'pointer':'default')},cb,el('b',{text:label+'責任'}),el('span',{class:p?'':'muted',text:tx}))};
+  };
+  const c=mk('檢貨人',o.check,sv.check_resp),k=mk('包貨人',o.pack,sv.pack_resp);
+  const note=el('input',{type:'text',maxLength:500,value:sv.note||'',placeholder:'備註原因(自己輸入)'});
+  const b=el('button',{class:'pri',text:sv.id?'更新登記':'儲存登記'});const m=el('div',{class:'msg'});
+  b.onclick=async()=>{
+    b.disabled=true;
+    const {data,error}=await rpc('cs_wrong_save',{p_order_key:o.order_key,p_check_resp:c.cb.checked,p_pack_resp:k.cb.checked,p_note:note.value,p_items:icbs.filter(x=>x.checked).map(x=>x.dataset.bc)});
+    b.disabled=false;
+    if(error){m.textContent=errText(error);m.className='msg bad';return;}
+    if(!data.ok){m.textContent=data.msg;m.className='msg bad';return;}
+    m.textContent='已儲存';m.className='msg ok';b.textContent='更新登記';
+  };
+  card.append(el('div',{style:'display:flex;gap:18px;flex-wrap:wrap;align-items:center'},el('div',{style:'min-width:0'},c.node,k.node),el('div',{style:'flex:1;min-width:220px'},note)),el('div',{class:'row',style:'margin-top:10px'},b),m);
+  if(sv.id)card.append(el('div',{class:'note',text:'這張單已登記過,可直接修改後更新。'}));
+  return card;
+}
+async function wrongSearch(){
+  const code=$('wcode').value.trim();
+  if(!code){msg('wmsg','請輸入訂單編號','bad');return;}
+  msg('wmsg','查詢中…');$('wres').replaceChildren();
+  const {data,error}=await rpc('cs_wrong_lookup',{p_code:code});
+  if(error){msg('wmsg',errText(error),'bad');return;}
+  if(!data.length){msg('wmsg','查無這張單的掃描紀錄','bad');return;}
+  msg('wmsg','共 '+data.length+' 張','ok');
+  for(const o of data)$('wres').append(wrongCard(o));
+}
+$('wbtn').onclick=wrongSearch;$('wcode').addEventListener('keydown',e=>{if(e.key==='Enter')wrongSearch();});
+$('wlfrom').value=$('wlto').value=todayTpe().slice(0,7);
+async function wrongList(){
+  const f=$('wlfrom').value,t=$('wlto').value;
+  if(!f||!t){msg('wlmsg','請選好起訖年月','bad');return;}
+  if(t<f){msg('wlmsg','結束不能早於開始','bad');return;}
+  const [ty,tm]=t.split('-').map(Number);const last=new Date(Date.UTC(ty,tm,0)).getUTCDate();
+  msg('wlmsg','查詢中…');
+  const {data,error}=await rpc('cs_wrong_list',{p_from:f+'-01',p_to:t+'-'+String(last).padStart(2,'0')});
+  const box=$('wlres');box.replaceChildren();
+  if(error){msg('wlmsg',errText(error),'bad');return;}
+  if(!data.length){msg('wlmsg','這段期間沒有寄錯貨登記');return;}
+  msg('wlmsg','共 '+data.length+' 筆','ok');
+  for(const r of data){
+    const b=el('button',{text:'刪除',class:'danger'});
+    b.onclick=async()=>{
+      if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='再按一次確認';setTimeout(()=>{b.dataset.arm='';b.textContent='刪除';},4000);return;}
+      b.disabled=true;const x=await rpc('cs_wrong_delete',{p_id:r.id});
+      if(x.error){msg('wlmsg',errText(x.error),'bad');b.disabled=false;return;}wrongList();
+    };
+    const card=el('div',{class:'order'});
+    card.append(el('div',{class:'oh'},el('span',{class:'key',text:r.platform_order_no||r.order_key.replace(/^0+/,'')}),
+      r.platform_order_no?el('span',{class:'tag',text:'交易序號 '+r.order_key.replace(/^0+/,'')}):null,
+      el('span',{class:'tag',text:'登記 '+fmt(r.created_at).slice(0,16)}),el('span',{style:'flex:1'}),b));
+    const items=el('div',{style:'display:grid;gap:8px;margin-bottom:10px'});
+    for(const i of (r.items||[]))items.append(el('div',{style:'display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0'},
+      el('div',{style:'flex:1;min-width:0'},el('div',{style:'font-weight:600;overflow-wrap:anywhere',text:i.name||i.barcode}),
+        el('div',{style:'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:3px'},i.spec?el('span',{class:'tag',text:'樣式 '+i.spec}):null,el('small',{class:'muted',text:i.barcode}))),
+      el('b',{style:'flex:none',text:'× '+i.qty})));
+    if(!(r.items||[]).length)items.append(el('div',{class:'muted',text:'(登記時沒有勾選商品)'}));
+    const who=(label,n)=>el('div',{class:'job'},el('h4',{text:label}),n?el('b',{text:n}):el('span',{class:'none',text:'—'}));
+    card.append(items,el('div',{class:'jobs',style:'grid-template-columns:repeat(auto-fit,minmax(140px,1fr))'},who('檢貨人',r.check_name),who('包貨人',r.pack_name)));
+    card.append(el('div',{class:'job',style:'margin-top:10px'},el('h4',{text:'備註原因'}),r.note?el('div',{style:'font-size:16px;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere',text:r.note}):el('span',{class:'none',text:'(沒有填寫)'})));
+    box.append(card);
+  }
+}
+$('wlbtn').onclick=wrongList;
+
+function tab(t){if(t!=='list')t='new';document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('tWrong').hidden=t!=='new';$('tWrongList').hidden=t!=='list';try{history.replaceState(null,'','#'+t);}catch(e){}if(t==='list')wrongList();else $('wcode').focus();}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
+
+(async()=>{
+  if(!PW){showGate('');return;}
+  try{if(await deptOk(PW)==='ok')showApp();else{PW='';ls.set('pw_cs','');showGate('密碼已更換,請重新輸入');}}
+  catch(e){showApp();}
+})();
+</script></body></html>
