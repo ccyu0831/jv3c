@@ -24,6 +24,9 @@ button.sec{min-height:44px}button.del{color:var(--bad)}
 .kw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:10px}
 .kwb{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}.kwb .sw{margin-right:auto}
 .bar{height:10px;border-radius:999px;background:var(--line);overflow:hidden;margin:12px 0 6px}.bar i{display:block;height:100%;background:var(--acc)}
+h3{font-size:16px;margin:18px 0 0}h3.sep{border-top:1px solid var(--line);margin-top:20px;padding-top:18px}
+.tabs{display:flex;gap:6px;margin-top:16px}.tabs button{font:inherit;flex:1;min-height:44px;padding:8px 6px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--tx);cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
 .big{font-size:26px;font-weight:700}
 .warn{border:1px solid #d97706;border-radius:10px;padding:10px 12px;font-size:14px;margin-top:10px}
 .lg{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:baseline}
@@ -44,20 +47,20 @@ button.sec{min-height:44px}button.del{color:var(--bad)}
 <h1>LINE 機器人設定</h1><p class="sub" style="margin-bottom:0">機器人名稱:JOURVAL 助手</p>
 <div class="msg bad" id="emsg" role="alert"></div>
 
-<section class="card"><div class="row"><h2>本月用量</h2><button class="sec" id="rf">重新查詢</button></div>
-  <div id="use"></div></section>
+<div class="tabs" role="tablist" aria-label="設定分類">
+  <button role="tab" data-t="fn" id="t-fn" aria-controls="p-fn">功能</button>
+  <button role="tab" data-t="gp" id="t-gp" aria-controls="p-gp">群組</button>
+  <button role="tab" data-t="lg" id="t-lg" aria-controls="p-lg">用量與紀錄</button>
+</div>
 
-<section class="card"><h2>群組</h2>
-  <p class="hint">打開後,群組裡每個人都能打關鍵字看到訂單內容,只開給公司內部的群組。關鍵字回覆不扣則數。</p>
-  <div class="list" id="groups"></div>
-  <p class="hint" style="margin-top:12px">要加新群組:把「JOURVAL 助手」邀請進群組,在裡面打一句話,再重新整理這一頁。</p></section>
-
-<section class="card"><h2>關鍵字</h2>
-  <p class="hint">群組裡整句剛好打這幾個字才會回覆,前後不能有別的字。</p>
+<div role="tabpanel" id="p-fn" aria-labelledby="t-fn">
+<section class="card"><h2>取消訂單</h2>
+  <p class="hint">查還沒處理的取消單,依包貨人員分圖。只列已出貨的單。</p>
+  <h3>關鍵字</h3>
+  <p class="hint">群組裡整句剛好打這幾個字才會回覆,前後不能有別的字。不扣則數。</p>
   <div class="list" id="kws"></div>
-  <div class="item"><b>新增關鍵字</b><div id="knew" style="margin-top:8px"></div></div></section>
-
-<section class="card"><h2>自動通知</h2>
+  <div class="item"><b>新增關鍵字</b><div id="knew" style="margin-top:8px"></div></div>
+  <h3 class="sep">自動通知</h3>
   <p class="hint">系統抓完當天的蝦皮取消單、標記好後,自動發一句話到群組,一天最多一次。當天沒有新標記,或抓取失敗,就不會發。</p>
   <div class="warn" id="today" hidden>今天(12/25)的測試通知是另外設定好的,會照原本的內容發到「聊聊天地」。這裡的設定從明天開始生效。</div>
   <label class="sw" style="margin-top:8px"><input type="checkbox" id="non" role="switch"><span>每天抓完自動通知</span></label>
@@ -65,10 +68,23 @@ button.sec{min-height:44px}button.del{color:var(--bad)}
   <label class="l" for="nb" style="margin-top:12px">通知內容</label><textarea id="nb" maxlength="500"></textarea>
   <div class="hint" id="cost"></div>
   <div class="msg" id="nmsg" role="status"></div><button class="pri" id="nsave">儲存通知設定</button></section>
+<p class="hint" style="text-align:center;margin-top:16px">之後有新功能,會在這裡多一個分類。</p>
+</div>
 
+<div role="tabpanel" id="p-gp" aria-labelledby="t-gp" hidden>
+<section class="card"><h2>群組可以用的功能</h2>
+  <p class="hint">打開後,群組裡每個人都能用那個功能的關鍵字看到訂單內容,只開給公司內部的群組。</p>
+  <div class="list" id="groups"></div>
+  <p class="hint" style="margin-top:12px">要加新群組:把「JOURVAL 助手」邀請進群組,在裡面打一句話,再重新整理這一頁。</p></section>
+</div>
+
+<div role="tabpanel" id="p-lg" aria-labelledby="t-lg" hidden>
+<section class="card"><div class="row"><h2>本月用量</h2><button class="sec" id="rf">重新查詢</button></div>
+  <div id="use"></div></section>
 <section class="card"><h2>最近紀錄</h2><p class="hint">只記錄機器人的回覆和通知,不會記錄大家的對話。</p><div class="list" id="logs"></div></section>
 </div>
-<p class="ver">版本更新:2026/12/25 13:59</p>
+</div>
+<p class="ver">版本更新:2026/12/25 14:07</p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
@@ -76,8 +92,8 @@ const URL_='https://aysqixafbevuslimnbkc.supabase.co';
 const KEY='sb_publishable__vC0NiiQFsXdvX0E_ykeYQ_MUMgmlLU';
 const sb=supabase.createClient(URL_,KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=id=>document.getElementById(id);
-// 功能選單:之後有新功能就加在這裡
-const FEATURES=[['新竹','查取消單:新竹'],['蝦皮','查取消單:蝦皮(店到店、隔日到貨、店到家)'],['四大','查取消單:四大超商'],['','查取消單:全部物流']];
+// 「取消訂單」關鍵字可以查的範圍
+const FEATURES=[['新竹','查新竹物流'],['蝦皮','查蝦皮店到店、隔日到貨、店到家'],['四大','查四大超商(7-11、全家等)'],['','查全部物流']];
 let D=null;
 function el(tag,props,...kids){const e=document.createElement(tag);for(const k in props||{}){if(k==='class')e.className=props[k];else if(k==='text')e.textContent=props[k];else if(k==='aria')e.setAttribute('aria-label',props[k]);else e[k]=props[k];}e.append(...kids.filter(x=>x!=null));return e;}
 function show(v){['vLogin','vDenied','vApp'].forEach(x=>$(x).hidden=x!==v);}
@@ -127,20 +143,20 @@ function drawGroups(){
   for(const g of D.groups){
     const m=el('div',{class:'msg'}),nm=el('span',{class:'nm',text:g.name}),ppl=el('span',{class:'sm',text:people(g)});ppl.dataset.m=g.id;
     const save=async(reply,label,okText)=>{try{await rpc('admin_line_group_save',{p_id:g.id,p_reply:reply,p_label:label});g.reply=reply;say(m,true,okText);return true;}catch(e){say(m,false,errText(e));return false;}};
-    const s=sw(g.reply,'可以打關鍵字',g.name+':可以打關鍵字',async i=>{
+    const s=sw(g.reply,'取消訂單',g.name+':可以用取消訂單功能',async i=>{
       const on=i.checked;
-      if(on&&!confirm('確定開放「'+g.name+'」('+people(g)+')嗎?\n群組裡每個人都會看得到訂單編號、商品和包貨人員名稱。')){i.checked=false;return;}
+      if(on&&!confirm('確定讓「'+g.name+'」('+people(g)+')使用取消訂單功能嗎?\n群組裡每個人都會看得到訂單編號、商品和包貨人員名稱。')){i.checked=false;return;}
       i.disabled=true;if(!await save(on,g.name,on?'已開放':'已關閉'))i.checked=!on;i.disabled=false;});
     const ren=el('button',{class:'sec',text:'改顯示名稱',aria:g.name+':改顯示名稱',onclick:async()=>{
       const v=prompt('這裡顯示的群組名稱(不會改到 LINE 裡的名稱)',g.name);if(v===null||!v.trim()||v.trim()===g.name)return;
       if(await save(g.reply,v.trim(),'已儲存')){g.name=v.trim();nm.textContent=g.name;updMembers();}}});
     if(!g.active)s.i.disabled=true;
-    box.append(el('div',{class:'item'},el('div',{class:'line'},el('div',{class:'grow'},nm,' ',ppl,g.active?null:el('span',{class:'badge no',text:'機器人已離開'})),s.node,ren),m));
+    box.append(el('div',{class:'item'},el('div',{class:'line'},el('div',{class:'grow'},nm,' ',ppl,g.active?null:el('span',{class:'badge no',text:'機器人已離開'}),D.notice.enabled&&D.notice.group_id===g.id?el('span',{class:'badge on',text:'會收到自動通知'}):null),s.node,ren),m));
   }
 }
 function kwForm(k){
   const inp=el('input',{type:'text',maxLength:20,value:k?k.keyword:'',autocomplete:'off',placeholder:'例如:四大',aria:'關鍵字'});
-  const sel=el('select',{aria:'功能'});for(const [v,t] of FEATURES)sel.append(el('option',{value:v,text:t}));sel.value=k?(k.ship||''):'新竹';
+  const sel=el('select',{aria:'查哪一種物流'});for(const [v,t] of FEATURES)sel.append(el('option',{value:v,text:t}));sel.value=k?(k.ship||''):'新竹';
   return {inp,sel,node:el('div',{class:'kw'},inp,sel)};
 }
 async function reloadKws(){if(await load(false))drawKws();}
@@ -183,7 +199,7 @@ $('nsave').onclick=async()=>{
   const m=$('nmsg'),on=$('non').checked,g=target();m.textContent='';
   if(on&&g&&!confirm('確定每天抓完自動通知「'+g.name+'」嗎?\n每次扣 '+(g.members==null?'跟群組人數一樣多的':g.members)+' 則,發出後不能收回。'))return;
   $('nsave').disabled=true;
-  try{await rpc('admin_line_notice_save',{p_enabled:on,p_group_id:$('ng').value,p_body:$('nb').value});say(m,true,on?'已儲存,明天起抓完就會通知':'已儲存,目前不會自動通知');if(on&&twDay()!=='2026-12-25')m.textContent='已儲存,下次抓完就會通知';}
+  try{await rpc('admin_line_notice_save',{p_enabled:on,p_group_id:$('ng').value,p_body:$('nb').value});D.notice={enabled:on,group_id:$('ng').value||null,body:$('nb').value.trim()};drawGroups();say(m,true,on?'已儲存,明天起抓完就會通知':'已儲存,目前不會自動通知');if(on&&twDay()!=='2026-12-25')m.textContent='已儲存,下次抓完就會通知';}
   catch(e){say(m,false,errText(e));}
   $('nsave').disabled=false;
 };
@@ -196,6 +212,10 @@ function drawLogs(){
     box.append(el('div',{class:'item lg'},el('span',{class:'sm',text:fmt(l.at)}),el('span',{},el('b',{text:what}),el('div',{class:'sm',style:'overflow-wrap:anywhere',text:(l.result||'').slice(0,200)})),el('span',{class:'badge '+st[0],text:st[1]})));
   }
 }
+function tab(t){if(!['fn','gp','lg'].includes(t))t='fn';for(const b of document.querySelectorAll('.tabs button')){const on=b.dataset.t===t;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;$('p-'+b.dataset.t).hidden=!on;}try{history.replaceState(null,'','#'+t);}catch(e){}}
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(b)tab(b.dataset.t);};
+document.querySelector('.tabs').onkeydown=e=>{const k={ArrowRight:1,ArrowLeft:-1}[e.key];if(!k)return;const bs=[...e.currentTarget.children],n=bs[(bs.indexOf(document.activeElement)+k+3)%3];tab(n.dataset.t);n.focus();};
+tab(location.hash.slice(1));
 $('rf').onclick=refreshUse;
 $('lbtn').onclick=async()=>{
   $('lmsg').textContent='';$('lbtn').disabled=true;
