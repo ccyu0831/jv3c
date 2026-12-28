@@ -24,6 +24,8 @@ td.num{text-align:right}
 .pill{display:inline-block;font-size:12px;padding:1px 9px;border-radius:999px;border:1px solid currentColor;font-weight:600}
 .wait{color:#2563eb}.done{color:#16a34a}.skip{color:#d97706}.chk{color:#dc2626}
 .ok{display:inline-flex;align-items:center;gap:4px;margin-left:8px;font-size:13px;cursor:pointer;color:var(--tx)}
+.man{margin-left:0;font-weight:600}
+.okmsg{font-size:14px;color:#16a34a;margin:0 0 8px}
 .ok input{width:16px;height:16px;cursor:pointer}
 .sub2{display:block;font-size:12px;color:var(--mut);margin-top:2px;white-space:nowrap}
 .warn{color:var(--bad);font-weight:700}
@@ -38,7 +40,7 @@ td.num{text-align:right}
 
 <div id="app" hidden>
 <div class="row"><h1>蝦皮未滿49取消清單</h1><button class="sec" id="lock">登出</button></div>
-<p class="sub">商品小計未滿 49 元的蝦皮「新訂單」。印單人員看到請先不要印；系統會在平台取消，狀態轉為「已處理」。含「補寄專區」的單不會進來。</p>
+<p class="sub">商品小計未滿 49 元的蝦皮「新訂單」。印單人員看到請先不要印；自動取消目前暫停，請客服在蝦皮取消後，勾選「已處理」。含「補寄專區」的單不會進來。</p>
 <div class="top">
   <div class="tabs" id="ftabs"></div>
   <span style="flex:1"></span>
@@ -47,18 +49,19 @@ td.num{text-align:right}
   <button class="sec" id="reload">重新整理</button>
 </div>
 <div class="msg bad" id="lmsg"></div>
+<div class="okmsg" id="omsg"></div>
 <div class="tot" id="tot"></div>
 <div class="tw"><table>
-  <thead><tr><th>加入時間</th><th>賣場</th><th>蝦皮訂單編號</th><th>商品</th><th style="text-align:right">商品小計</th><th>狀態</th><th>原因／備註</th><th>ERP 狀態</th></tr></thead>
-  <tbody id="tb"><tr><td colspan="8" class="empty">讀取中…</td></tr></tbody>
+  <thead><tr><th>加入時間</th><th>賣場</th><th>蝦皮訂單編號</th><th>商品</th><th style="text-align:right">商品小計</th><th>狀態</th><th>人工處理</th><th>原因／備註</th><th>ERP 狀態</th></tr></thead>
+  <tbody id="tb"><tr><td colspan="9" class="empty">讀取中…</td></tr></tbody>
 </table></div>
 <p class="note">
-  <b>尚未處理</b>：還沒在平台取消，等系統下一次執行（早上、下午各一次）。<br>
+  <b>尚未處理</b>：還沒在平台取消。在蝦皮取消完成後，勾「已處理」，就會移到「已處理」。勾錯可以到「已處理」把勾取消，會移回來。<b>這裡打勾不會幫你在蝦皮取消訂單。</b><br>
   <b>已處理</b>：已在平台取消。新訂單在平台取消後，莫比克會自動偵測、跟著取消。若「已處理」超過半天 ERP 還不是「取消」，ERP 狀態會變紅，請人工確認。<br>
   <b>待確認</b>：已在平台取消，但客人 24 小時內有在聊聊傳過訊息，請客服看一下對話。確認完勾「已確認」，就會自動轉成「已處理」。
 </p>
 </div>
-<p class="ver">版本更新:2026/12/21 15:50</p>
+<p class="ver">版本更新:2026/12/28 13:00</p>
 </main>
 <script src="../../assets/dept.js"></script>
 <script>
@@ -89,24 +92,34 @@ function draw(){
   const rows=all.filter(o=>filt==='all'||o.status===filt);
   const by=s=>rows.filter(o=>o.shop===s).length;
   $('tot').textContent=rows.length?`共 ${rows.length} 筆（蝦皮賣場 ${by('蝦皮賣場')}、蝦皮商城 ${by('蝦皮商城')}）`:'';
-  if(!rows.length){$('tb').innerHTML='<tr><td colspan="8" class="empty">沒有資料</td></tr>';return;}
+  if(!rows.length){$('tb').innerHTML='<tr><td colspan="9" class="empty">沒有資料</td></tr>';return;}
   $('tb').innerHTML=rows.map(o=>{
     let st;
     if(o.status==='已處理')st='<span class="pill done">已處理</span>'+(o.done_at?`<span class="sub2">${fmt(o.done_at)}</span>`:'');
     else if(o.status==='待確認')st='<span class="pill chk">待確認</span><label class="ok"><input type="checkbox" data-ok="'+o.id+'">已確認</label>'+(o.done_at?`<span class="sub2">${fmt(o.done_at)}</span>`:'');
     else st='<span class="pill wait">尚未處理</span>';
+    const man=o.status==='尚未處理'||(o.status==='已處理'&&o.manual_at)?`<label class="ok man"><input type="checkbox" data-man="${o.id}"${o.manual_at?' checked':''}>已處理</label>`:'—';
     const erp=o.erp||'—';
     const old=o.done_at&&(Date.now()-new Date(o.done_at))>12*3600e3;
     const erpCls=((o.status==='已處理'||o.status==='待確認')&&old&&!/取消/.test(erp))?'warn':'';
     const rn=[o.reason,o.note].filter(Boolean).map(esc).join('<br>');
     return `<tr><td>${fmt(o.at)}</td><td>${esc(o.shop)}</td><td class="mono">${esc(o.order_no)}</td><td class="items">${esc(o.items)}</td>`+
-      `<td class="num">${o.subtotal==null?'—':'$'+Math.round(o.subtotal)}</td><td>${st}</td><td>${rn||'—'}</td><td class="${erpCls}">${esc(erp)}</td></tr>`;
+      `<td class="num">${o.subtotal==null?'—':'$'+Math.round(o.subtotal)}</td><td>${st}</td><td>${man}</td><td>${rn||'—'}</td><td class="${erpCls}">${esc(erp)}</td></tr>`;
   }).join('');
   $('tb').querySelectorAll('input[data-ok]').forEach(c=>c.onchange=async()=>{
     if(!c.checked)return;c.disabled=true;
     try{const r=await rpc('cs_auto_cancel_confirm',{p_id:+c.dataset.ok});if(!r||!r.ok)throw new Error('這筆已不是待確認，已重新整理');}
     catch(e){$('lmsg').textContent=e.message;}
     load();
+  });
+  $('tb').querySelectorAll('input[data-man]').forEach(c=>c.onchange=async()=>{
+    const o=all.find(x=>x.id===+c.dataset.man),done=c.checked;$('omsg').textContent='';
+    if(!done&&!confirm('把 '+o.order_no+' 改回「尚未處理」？')){c.checked=true;return;}
+    c.disabled=true;let er='';
+    try{const r=await rpc('cs_auto_cancel_manual',{p_id:o.id,p_done:done});if(!r||!r.ok)throw new Error('這筆狀態已經改變，已重新整理');}
+    catch(e){er=e.message;}
+    await load();
+    if(er)$('lmsg').textContent=er;else $('omsg').textContent=o.order_no+(done?' 已移到「已處理」':' 已改回「尚未處理」');
   });
 }
 $('days').onchange=load;$('reload').onclick=load;

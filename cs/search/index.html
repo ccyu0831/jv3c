@@ -17,6 +17,7 @@ button,.btn{font:inherit;cursor:pointer;border-radius:9px;border:1px solid var(-
 button.pri{background:var(--acc);border-color:var(--acc);color:var(--accfg);font-weight:600}
 button:disabled{opacity:.5;cursor:default}
 input[type=text],input[type=email],input[type=password],input[type=number]{font:inherit;width:100%;padding:10px 12px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--tx)}
+textarea{font:15px/1.6 ui-monospace,Menlo,Consolas,monospace;width:100%;min-height:170px;padding:10px 12px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--tx);resize:vertical}
 input[type=date],input[type=month],select{font:inherit;padding:9px 10px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--tx)}
 input:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px;min-width:0}
@@ -64,6 +65,7 @@ tr.off td{opacity:.5}
   <div class="tabs" id="tabs">
     <button data-t="search" class="on">搜尋訂單</button>
     <button data-t="item">品項反查</button>
+    <button data-t="batch">批次申請取消</button>
     <button data-t="cancel">取消訂單記錄</button>
   </div>
   <div id="tSearch">
@@ -103,6 +105,27 @@ tr.off td{opacity:.5}
     </div>
     <div id="isum"></div>
     <div class="card" id="iresCard" hidden><div class="scroll"><table id="ires"><thead><tr><th>交易序號</th><th>平台訂單編號</th><th>訂單日期</th><th>平台</th><th>品項條碼</th><th class="c">數量</th><th>包貨人</th><th>包貨時間</th><th></th></tr></thead><tbody></tbody></table></div></div>
+  </div>
+  <div id="tBatch" hidden>
+    <div class="card">
+      <label class="l" for="bnos">訂單編號(可一次貼上很多個,一行一個;從 Excel 或蝦皮複製都可以,最多 500 個)</label>
+      <textarea id="bnos" spellcheck="false" autocomplete="off" placeholder="貼上平台訂單編號或交易序號"></textarea>
+      <div class="row" style="margin-top:10px;align-items:center">
+        <button id="bchk" type="button" class="pri">核對訂單</button>
+        <button id="bclr" type="button">清空</button>
+        <span id="bcnt" class="muted">0 個編號</span>
+      </div>
+      <div id="bmsg" class="msg"></div>
+      <div class="note">核對只會查詢,還不會標記。已經有標記的單不會被改掉;還沒匯入的單可以先標記,匯入時會自動加上。</div>
+    </div>
+    <div class="card" id="bgo" hidden>
+      <div style="font-weight:600;margin-bottom:8px">標記原因</div>
+      <div id="breasons" style="display:grid;gap:6px"></div>
+      <input id="bnote" type="text" maxlength="300" placeholder="備註(部分原因一定要填,其他可不填)" style="margin-top:8px">
+      <div class="row" style="margin-top:10px"><button id="bsave" type="button" class="pri">批次標記</button></div>
+      <div id="bsmsg" class="msg"></div>
+    </div>
+    <div class="card" id="bresCard" hidden><div class="scroll"><table id="bres"><thead><tr><th>訂單編號</th><th>核對結果</th><th>現場進度</th><th>ERP 狀態</th><th>物流</th><th>訂單日期</th><th>目前標記</th></tr></thead><tbody></tbody></table></div></div>
   </div>
   <div id="tCancel" hidden>
     <div class="card">
@@ -175,7 +198,7 @@ async function tryPw(){const v=$('gpw').value;if(!v)return;$('gbtn').disabled=tr
 $('gbtn').onclick=tryPw;$('gpw').addEventListener('keydown',e=>{if(e.key==='Enter')tryPw();});
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
-  $('tSearch').hidden=b.dataset.t!=='search';$('tItem').hidden=b.dataset.t!=='item';$('tCancel').hidden=b.dataset.t!=='cancel';if(b.dataset.t==='cancel')cancelList();
+  $('tSearch').hidden=b.dataset.t!=='search';$('tItem').hidden=b.dataset.t!=='item';$('tBatch').hidden=b.dataset.t!=='batch';$('tCancel').hidden=b.dataset.t!=='cancel';if(b.dataset.t==='cancel')cancelList();
 });
 /* ---------- 搜尋 ---------- */
 PLATS.forEach(p=>{
@@ -520,6 +543,76 @@ $('cbDel').onclick=async()=>{
   cRender();
   msg('cbMsg','完成:移除 '+ok+' 張'+(fail?',失敗 '+fail+' 張('+lastErr+'),失敗的仍保持勾選':''),fail?'bad':'ok');
 };
+/* ---------- 批次申請取消 ---------- */
+let bNos=[],bSel='';
+const BCODE={new:['可標記','var(--ok)'],marked:['已標記','var(--ok)'],exists:['已有標記,不變更','var(--mut)'],pend_new:['還沒匯入,可先標記','var(--warn)'],pend_marked:['已先標記,等匯入','var(--ok)'],pend_exists:['已先標記過,不變更','var(--mut)'],invalid:['單號格式不對','var(--bad)']};
+const BJOB={pack:'已包貨',check:'已檢貨',pick:'已拿貨'};
+function bParse(){return [...new Set($('bnos').value.normalize('NFKC').split(/[\s,;、。|]+/).map(x=>x.replace(/[^A-Za-z0-9_-]/g,'').toUpperCase()).filter(Boolean))];}
+function bReset(){bNos=[];$('bgo').hidden=true;$('bresCard').hidden=true;msg('bmsg','');msg('bsmsg','');}
+$('bnos').addEventListener('input',()=>{bReset();$('bcnt').textContent=bParse().length+' 個編號(重複的只算一次)';});
+$('bclr').onclick=()=>{$('bnos').value='';bReset();$('bcnt').textContent='0 個編號';$('bnos').focus();};
+/* 每 50 個分一次送,避免資料庫逾時 */
+async function bRun(nos,reason,note,commit,mid,label){
+  const rows=[];
+  for(let i=0;i<nos.length;i+=50){
+    msg(mid,label+(nos.length>50?' '+i+' / '+nos.length:'')+'…');
+    const {data,error}=await rpc('cancel_mark_batch',{p_nos:nos.slice(i,i+50),p_reason:reason,p_note:note,p_commit:commit});
+    if(error||!data||!data.ok)return {rows,err:error?errText(error):(data&&data.msg)||'失敗'};
+    rows.push(...(data.rows||[]));
+  }
+  return {rows,err:''};
+}
+function bCount(rows,...c){return rows.filter(r=>c.includes(r.code)).length;}
+function bDraw(rows){
+  const bad={invalid:0,new:1,pend_new:2,marked:1,pend_marked:2};
+  const tb=$('bres').tBodies[0];tb.replaceChildren();
+  [...rows].sort((a,b)=>(a.job==='pack'?0:1)-(b.job==='pack'?0:1)||(bad[a.code]??3)-(bad[b.code]??3)).forEach(r=>{
+    const c=BCODE[r.code]||[r.code,'var(--mut)'];
+    tb.append(el('tr',null,el('td',null,el('span',{class:'key',style:'font-size:14px',text:r.no}),r.key&&r.key!==r.no?el('div',{class:'muted',style:'font-size:12px',text:r.key}):null),
+      el('td',{style:'font-weight:700;color:'+c[1],text:c[0]}),
+      el('td',{style:r.job==='pack'?'font-weight:700;color:var(--bad)':'',text:r.key?(BJOB[r.job]||'還沒拿貨'):'—'}),
+      el('td',{style:r.status?'color:'+stColor(r.status):'',text:r.status||'—'}),el('td',{text:r.ship||'—'}),el('td',{text:r.date||'—'}),
+      el('td',{style:'white-space:normal;min-width:150px',text:r.mark||'—'})));
+  });
+  $('bresCard').hidden=!rows.length;
+}
+function bReasons(){
+  if(!CREASONS.some(x=>x.label===bSel))bSel=(CREASONS[0]||{}).label||'';
+  $('breasons').replaceChildren(...CREASONS.map((x,i)=>{
+    const rb=el('input',{type:'radio',name:'breason',value:x.label,checked:x.label===bSel,style:'width:20px;height:20px;flex:none'});
+    rb.onchange=()=>{bSel=x.label;if(x.need_note)$('bnote').focus();};
+    return el('label',{style:'display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;cursor:pointer'},rb,el('span',{text:(i+1)+'. '+x.label}));
+  }));
+}
+$('bchk').onclick=async()=>{
+  const nos=bParse();bReset();
+  if(!nos.length)return msg('bmsg','請先貼上訂單編號','bad');
+  if(nos.length>500)return msg('bmsg','一次最多 500 個,目前有 '+nos.length+' 個,請分次貼上','bad');
+  const src=$('bnos').value;
+  $('bchk').disabled=true;
+  const {rows,err}=await bRun(nos,null,null,false,'bmsg','核對中');
+  $('bchk').disabled=false;
+  if($('bnos').value!==src)return msg('bmsg','內容有更改,請重新核對','bad');
+  if(err)return msg('bmsg','核對失敗:'+err,'bad');
+  const a=bCount(rows,'new'),p=bCount(rows,'pend_new'),x=bCount(rows,'exists','pend_exists'),v=bCount(rows,'invalid'),k=rows.filter(r=>r.code==='new'&&r.job==='pack').length;
+  msg('bmsg','可標記 '+a+' 張、還沒匯入可先標記 '+p+' 張、已有標記 '+x+' 張、單號格式不對 '+v+' 個'+(k?'。其中 '+k+' 張已經包好,標記後請到現場抽出來':''),v||k?'bad':'ok');
+  bDraw(rows);
+  if(a+p){bNos=nos;bReasons();$('bsave').textContent='批次標記 '+(a+p)+' 張';$('bsave').dataset.n=a+p;$('bsave').disabled=false;$('bgo').hidden=false;}
+};
+$('bsave').onclick=async()=>{
+  if(!bNos.length)return;
+  if(!bSel)return msg('bsmsg','請先選一個原因','bad');
+  if(needNote(bSel)&&!$('bnote').value.trim()){msg('bsmsg','這個原因請輸入備註','bad');$('bnote').focus();return;}
+  if(!confirm('確定標記 '+$('bsave').dataset.n+' 張?\n原因:'+bSel))return;
+  $('bsave').disabled=$('bnos').disabled=$('bchk').disabled=$('bclr').disabled=true;
+  const {rows,err}=await bRun(bNos,bSel,$('bnote').value,true,'bsmsg','標記中');
+  $('bsave').disabled=$('bnos').disabled=$('bchk').disabled=$('bclr').disabled=false;
+  if(err)return msg('bsmsg','中途失敗:'+err+'。已標記 '+bCount(rows,'marked','pend_marked')+' 張,請重新按「核對訂單」,把剩下的標完','bad');
+  const a=bCount(rows,'marked'),p=bCount(rows,'pend_marked'),k=rows.filter(r=>r.code==='marked'&&r.job==='pack').length;
+  bNos=[];$('bgo').hidden=true;$('bnote').value='';
+  msg('bmsg','完成:已標記 '+a+' 張'+(p?'、先標記等匯入 '+p+' 張':'')+(k?'。其中 '+k+' 張已經包好(表格最上面紅字),請到現場抽出來':''),k?'bad':'ok');
+  bDraw(rows);
+};
 /* ---------- 品項反查 ---------- */
 function todayTpe(){return new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'});}
 $('ifrom').value=$('ito').value=todayTpe();set7();
@@ -558,4 +651,4 @@ $('icode').addEventListener('keydown',e=>{if(e.key==='Enter')doItem();});
 
 
 if(PW)showApp();else showGate();
-</script><p style="text-align:center;font-size:11px;color:var(--mut);margin:14px 0 20px">版本更新:2026/12/25 16:19</p></body></html>
+</script><p style="text-align:center;font-size:11px;color:var(--mut);margin:14px 0 20px">版本更新:2026/12/28 13:00</p></body></html>
