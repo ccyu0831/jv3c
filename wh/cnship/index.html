@@ -97,7 +97,7 @@ td .x{border:0;background:none;color:var(--mut);font-size:18px;cursor:pointer;pa
   <div class="card"><label class="l" for="q">輸入原單號2 或原單號(至少 4 個字)</label>
   <div class="srow"><input type="text" id="q" autocomplete="off"><button class="pri" id="qbtn">查詢</button></div>
   <div class="msg" id="qmsg"></div></div>
-  <div class="tw" id="qres" hidden style="margin-top:12px"><table><thead><tr><th>點貨單</th><th>原單號2</th><th>原單號</th><th>物流貨況</th><th>狀態</th></tr></thead><tbody id="qtb"></tbody></table></div>
+  <div class="tw" id="qres" hidden style="margin-top:12px"><table><thead><tr><th>點貨單</th><th>原單號2</th><th>原單號</th><th>狀態</th></tr></thead><tbody id="qtb"></tbody></table></div>
 </section>
 <section id="v-help" class="help" hidden><div class="card">
 <h2 style="margin:0 0 8px;font-size:19px">使用說明</h2>
@@ -142,7 +142,7 @@ td .x{border:0;background:none;color:var(--mut);font-size:18px;cursor:pointer;pa
   <div class="msg" id="umsg"></div>
   <div class="card" id="review" hidden>
     <div class="sum" id="sum" style="margin-top:0"></div><div id="warn"></div>
-    <div class="tw" style="max-height:420px;overflow:auto"><table><thead><tr><th>#</th><th>原單號2</th><th>原單號</th><th>件數</th><th>重量</th><th>物流貨況</th><th>狀態</th></tr></thead><tbody id="tb"></tbody></table></div>
+    <div class="tw" style="max-height:420px;overflow:auto"><table><thead><tr><th>#</th><th>原單號2</th><th>原單號</th><th>件數</th><th>重量</th><th>狀態</th></tr></thead><tbody id="tb"></tbody></table></div>
     <div class="bar"><button class="sec" id="clear">清除</button><button class="pri" id="save">確認無誤,匯入這張點貨單</button></div>
   </div>
 </section>
@@ -150,12 +150,12 @@ td .x{border:0;background:none;color:var(--mut);font-size:18px;cursor:pointer;pa
 <section id="s-items" hidden>
   <div id="dGap"></div>
   <div class="row" style="flex-wrap:wrap;margin-bottom:10px"><div class="tabs" id="dtabs" style="margin:0"><button data-d="all" class="on">全部</button><button data-d="no">未到</button><button data-d="yes">已到</button><button data-d="ex">檔案沒有</button></div><button class="sec" id="dCopy">複製未到單號</button></div>
-  <div class="tw"><table><thead><tr><th>#</th><th>原單號2</th><th>原單號</th><th>重量</th><th>物流貨況</th><th>狀態</th></tr></thead><tbody id="dTb"></tbody></table></div>
+  <div class="tw"><table><thead><tr><th>#</th><th>原單號2</th><th>原單號</th><th>重量</th><th>狀態</th></tr></thead><tbody id="dTb"></tbody></table></div>
 </section>
 </div>
 
 </div>
-<p class="ver">版本更新:2026/12/29 13:13</p>
+<p class="ver">版本更新:2026/12/29 13:24</p>
 </main>
 <script src="../../assets/dept.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -230,7 +230,7 @@ function draw(){
   $('dGap').innerHTML=g.map(x=>`<div class="${has?'gap':'info'}">${has?`<b>${esc(x.m)}</b>:物流檔案裡沒有第 <b>${gtxt(x.g)}</b> 箱,不算在總數裡。`:`<b>${esc(x.m)}</b>:照箱號看,還沒刷到第 <b>${gtxt(x.g)}</b> 箱。`}</div>`).join('');
   $('dtabs').hidden=$('dCopy').hidden=!has;
   const show=[...it].sort(bySeq).filter(r=>!has||dMode==='all'||(dMode==='ex'?!r.in_file:r.in_file&&(dMode==='yes')===!!r.received_at));
-  $('dTb').innerHTML=show.map(r=>`<tr><td>${seq(key(r))??''}</td><td class="mono">${esc(r.code1)}</td><td class="mono">${esc(r.code2)}</td><td>${esc(r.weight)}</td><td>${esc(r.ship_status)}</td><td>${stat(r,has)}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">沒有資料</td></tr>';
+  $('dTb').innerHTML=show.map(r=>`<tr><td>${seq(key(r))??''}</td><td class="mono">${esc(r.code1)}</td><td class="mono">${esc(r.code2)}</td><td>${esc(r.weight)}</td><td>${stat(r,has)}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">沒有資料</td></tr>';
   bindStat($('dTb'),()=>reload().catch(e=>alert(e.message)));
 }
 const stat=(r,hf)=>!r.received_at?`<span class="stat n">未到</span><button class="lk" data-id="${r.id}" data-to="1">標為已到</button>`
@@ -279,12 +279,12 @@ $('file').onchange=async e=>{
 function render(){
   $('review').hidden=!rows.length;if(!rows.length)return;
   const O=r=>old[r.code1]||old[r.code2],K=f=>rows.filter(r=>O(r)&&f(O(r))).length,ex=K(o=>o.here&&o.in_file),pre=K(o=>o.here&&!o.in_file),oth=rows.filter(r=>O(r)&&!O(r).here);
-  $('sum').innerHTML=`<span>檔案共 <b>${rows.length}</b> 箱</span><span>新增 <b class="ok">${rows.length-ex-pre}</b></span>`+(pre?`<span>已經先刷到 <b class="ok">${pre}</b></span>`:'')+(ex?`<span>以前匯入過 <b class="warn">${ex}</b>(只更新貨況)</span>`:'')+(dups?`<span>檔案內重複 <b class="warn">${dups}</b>(已略過)</span>`:'');
+  $('sum').innerHTML=`<span>檔案共 <b>${rows.length}</b> 箱</span><span>新增 <b class="ok">${rows.length-ex-pre}</b></span>`+(pre?`<span>已經先刷到 <b class="ok">${pre}</b></span>`:'')+(ex?`<span>以前匯入過 <b class="warn">${ex}</b>(不會重複計算)</span>`:'')+(dups?`<span>檔案內重複 <b class="warn">${dups}</b>(已略過)</span>`:'');
   let w=gaps(rows).map(x=>`<div class="gap"><b>${esc(x.m)}</b>:檔案有 ${x.n} 箱,最大箱號是 ${x.mx},沒有第 <b>${gtxt(x.g)}</b> 箱。請向物流確認。</div>`).join('');
   if(oth.length)w+=`<div class="gap">有 <b>${oth.length}</b> 箱已經在另一張點貨單「${esc(O(oth[0]).sheet)}」裡,請確認是不是選錯檔案或點錯單。</div>`;
   const q=rows.filter(r=>r.qty>1);if(q.length)w+=`<div class="gap">有 ${q.length} 列的件數大於 1(例如 ${esc(key(q[0]))} 是 ${q[0].qty} 件)。刷一次就算整筆已到,請人工確認件數。</div>`;
   $('warn').innerHTML=w;
-  $('tb').innerHTML=[...rows].sort(bySeq).map(r=>{const o=O(r);return `<tr><td>${seq(key(r))??''}</td><td class="mono">${esc(r.code1)}</td><td class="mono">${esc(r.code2)}</td><td>${r.qty}</td><td>${esc(r.weight)}</td><td>${esc(r.status)}</td><td>${!o?'新增':!o.here?'在別張單':!o.in_file?'已先刷到':o.received?'匯入過・已到':'匯入過'}</td></tr>`;}).join('');
+  $('tb').innerHTML=[...rows].sort(bySeq).map(r=>{const o=O(r);return `<tr><td>${seq(key(r))??''}</td><td class="mono">${esc(r.code1)}</td><td class="mono">${esc(r.code2)}</td><td>${r.qty}</td><td>${esc(r.weight)}</td><td>${!o?'新增':!o.here?'在別張單':!o.in_file?'已先刷到':o.received?'匯入過・已到':'匯入過'}</td></tr>`;}).join('');
 }
 function resetUp(){rows=[];files=[];old={};dups=0;render();}
 $('clear').onclick=()=>{resetUp();$('umsg').textContent='';};
@@ -299,7 +299,7 @@ $('save').onclick=async()=>{
 
 /* ---------- 查詢 ---------- */
 async function find(){$('qmsg').className='msg';$('qmsg').textContent='';try{const d=await rpc('wh_cn_search',{p_q:$('q').value});$('qres').hidden=!d.length;$('qmsg').textContent=d.length?`找到 ${d.length} 箱`:'找不到這個單號';
-  $('qtb').innerHTML=d.map(r=>`<tr><td><button class="lk" style="font-size:14px;padding:0" data-open="${r.sheet_id}">${esc(r.sheet_name)}</button></td><td class="mono">${esc(r.code1)}</td><td class="mono">${esc(r.code2)}</td><td>${esc(r.ship_status)}</td><td>${stat(r,r.has_file)}</td></tr>`).join('');
+  $('qtb').innerHTML=d.map(r=>`<tr><td><button class="lk" style="font-size:14px;padding:0" data-open="${r.sheet_id}">${esc(r.sheet_name)}</button></td><td class="mono">${esc(r.code1)}</td><td class="mono">${esc(r.code2)}</td><td>${stat(r,r.has_file)}</td></tr>`).join('');
   bindStat($('qtb'),find);$('qtb').querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openSheet(+b.dataset.open,'items'));
 }catch(e){$('qres').hidden=true;$('qmsg').className='msg bad';$('qmsg').textContent=e.message;}}
 $('qbtn').onclick=find;$('q').addEventListener('keydown',e=>{if(e.key==='Enter')find();});
