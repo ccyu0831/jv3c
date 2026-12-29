@@ -130,6 +130,19 @@ td .x{border:0;background:none;color:var(--mut);font-size:18px;cursor:pointer;pa
 
 <!-- 紀錄 -->
 <section id="v-rec" hidden>
+  <div id="nvBox" style="margin-bottom:12px">
+    <button class="sec" id="nvOpen">+ 新增影片紀錄</button>
+    <div class="card" id="nvForm" hidden>
+      <b>新增影片紀錄</b>
+      <p class="muted" style="font-size:13px;margin:4px 0 10px">沒有廠退單、只想上傳影片時用。建立後就可以上傳影片。</p>
+      <div class="hdr">
+        <div><label class="l" for="nvName">名稱</label><input id="nvName" maxlength="60" autocomplete="off" placeholder="例如:訂單編號、短少說明"></div>
+        <div><label class="l" for="nvDate">日期</label><input id="nvDate" type="date"></div>
+      </div>
+      <div class="bar"><button class="sec" id="nvCancel">取消</button><button class="pri" id="nvSave">建立</button></div>
+      <div class="msg" id="nvMsg"></div>
+    </div>
+  </div>
   <div class="card" id="recFilter" style="margin-bottom:12px"><div class="hdr" style="margin:0;align-items:end">
     <div><label class="l">廠退日期從</label><input id="f_from" type="date"></div>
     <div><label class="l">到</label><input id="f_to" type="date"></div>
@@ -153,9 +166,11 @@ td .x{border:0;background:none;color:var(--mut);font-size:18px;cursor:pointer;pa
         <div class="muted" id="vnote" style="font-size:12px;margin-top:6px">處理中請不要關閉或重新整理這個頁面。網路中斷會自動重試,從斷掉的地方接著傳。</div>
       </div>
     </div>
+    <div id="dItems">
     <div class="tabs" id="dtabs" style="margin:0 0 10px"><button data-d="all" class="on">全部</button><button data-d="yes">已收到</button><button data-d="no">未收到</button></div>
     <div class="sum" id="cSum" style="margin:0 0 10px"></div>
     <div class="tw"><table><thead><tr><th>#</th><th>頁</th><th>蝦皮訂單編號</th><th>店到店寄件編號</th><th>賣家編號</th><th>廠退原因</th><th>狀態</th></tr></thead><tbody id="dTb"></tbody></table></div>
+    </div>
   </div>
 </section>
 
@@ -257,6 +272,7 @@ td .x{border:0;background:none;color:var(--mut);font-size:18px;cursor:pointer;pa
 </ol>
 <ul>
 <li>一張廠退單可以上傳多支影片。</li>
+<li><b>沒有廠退單、只想上傳影片時</b>:在「廠退紀錄」按「<b>+ 新增影片紀錄</b>」,輸入名稱和日期後按「建立」,再按「🎬 上傳影片」。清單上會標示「只有影片」。</li>
 <li>跟蝦皮申訴結案後,按「<b>刪除這次廠退</b>」,廠退資料和雲端硬碟上的影片會一起刪除(影片會先放進雲端硬碟垃圾桶,30 天後自動清除)。也可以只刪除單支影片。</li>
 <li>錄影時盡量避開買家姓名、電話、地址,因為連結轉傳出去任何人都看得到。</li>
 <li>建議原始影片在電腦裡先保留到結案為止。</li>
@@ -282,7 +298,7 @@ td .x{border:0;background:none;color:var(--mut);font-size:18px;cursor:pointer;pa
 </section>
 
 </div>
-<p class="ver">版本更新:2026/12/20 14:37</p>
+<p class="ver">版本更新:2026/12/29 15:20</p>
 </main>
 <script src="../../assets/dept.js"></script>
 <script>
@@ -433,6 +449,24 @@ function bindStat(root,again){
 }
 /* ---------- 紀錄 ---------- */
 let curBatch=null;
+/* 影片紀錄:沒有廠退單、只放影片。頁數存 0,一般廠退單至少 1 頁 */
+const vidOnly=b=>!!b&&+b.pages===0&&+b.item_count===0;
+function nvShow(on){$('nvForm').hidden=!on;$('nvOpen').hidden=on;$('nvMsg').textContent='';
+  if(on){const d=new Date(),p=n=>String(n).padStart(2,'0');$('nvName').value='';$('nvDate').value=`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;$('nvName').focus();}}
+$('nvOpen').onclick=()=>nvShow(true);
+$('nvCancel').onclick=()=>nvShow(false);
+$('nvName').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229)$('nvSave').click();});
+$('nvSave').onclick=async()=>{
+  const m=$('nvMsg'),name=$('nvName').value.trim(),date=$('nvDate').value;m.className='msg bad';
+  if(!name){m.textContent='請輸入名稱';$('nvName').focus();return;}
+  if(!date){m.textContent='請選擇日期';return;}
+  $('nvSave').disabled=true;m.className='msg';m.textContent='建立中…';
+  try{
+    const id=await rpc('wh_return_video_new',{p_name:name,p_date:date});
+    nvShow(false);openBatch({id,return_date:date,batch_code:name,seller_name:null,pages:0,item_count:0,received_count:0,video_count:0});
+  }catch(e){m.className='msg bad';m.textContent='建立失敗:'+e.message;}
+  $('nvSave').disabled=false;
+};
 let recMode='all',dMode='all',dRows=[];
 document.querySelectorAll('#rtabs button').forEach(b=>b.onclick=()=>{recMode=b.dataset.r;document.querySelectorAll('#rtabs button').forEach(x=>x.classList.toggle('on',x===b));loadList();});
 document.querySelectorAll('#dtabs button').forEach(b=>b.onclick=()=>{dMode=b.dataset.d;document.querySelectorAll('#dtabs button').forEach(x=>x.classList.toggle('on',x===b));drawDetail();});
@@ -448,7 +482,7 @@ async function loadItems(){
   }catch(e){tb.innerHTML=`<tr><td colspan="8" style="color:var(--bad)">${esc(e.message)}</td></tr>`;}
 }
 async function loadList(){
-  $('recDetail').hidden=true;$('recFilter').hidden=false;$('rtabs').hidden=false;
+  $('recDetail').hidden=true;$('nvBox').hidden=false;$('recFilter').hidden=false;$('rtabs').hidden=false;
   if(recMode!=='all')return loadItems();
   $('recItems').hidden=true;$('recList').hidden=false;
   const box=$('recList');box.innerHTML='<div class="item muted">載入中…</div>';
@@ -457,16 +491,22 @@ async function loadList(){
     if(!d.length){box.innerHTML='<div class="item muted">'+($('f_from').value||$('f_to').value?'這段日期沒有廠退紀錄':'還沒有任何廠退紀錄')+'</div>';return;}
     box.textContent='';
     for(const b of d){const it=document.createElement('div');it.className='item';
+      if(vidOnly(b)){
+        it.innerHTML=`<div><b>${esc(b.return_date||'(無日期)')} ${esc(b.batch_code||'')}</b><div class="m">只有影片 · 建立於 ${new Date(b.created_at).toLocaleString('zh-TW',{hour12:false})}</div></div><div class="m" style="margin-left:auto;text-align:right">🎬 影片 ${b.video_count}</div>`;
+        it.onclick=()=>openBatch(b);box.append(it);continue;}
       it.innerHTML=`<div><b>${esc(b.return_date||'(無日期)')} ${esc(b.batch_code||'')}</b><div class="m">${esc(b.seller_name||'')} · ${b.pages} 頁${cntTxt(b)} · 上傳於 ${new Date(b.created_at).toLocaleString('zh-TW',{hour12:false})}</div></div><div style="margin-left:auto;text-align:right"><b>${b.item_count}</b> 列<div class="prog ${b.received_count==b.item_count?'done':'m'}">已收到 ${b.received_count} / ${b.item_count}</div>${b.video_count?`<div class="m">🎬 影片 ${b.video_count}</div>`:''}</div>`;
       it.onclick=()=>openBatch(b);box.append(it);}
   }catch(e){box.innerHTML=`<div class="item" style="color:var(--bad)">${esc(e.message)}</div>`;}
 }
 async function openBatch(b){
-  curBatch=b;dMode='all';document.querySelectorAll('#dtabs button').forEach(x=>x.classList.toggle('on',x.dataset.d==='all'));$('recList').hidden=true;$('recItems').hidden=true;$('rtabs').hidden=true;$('recFilter').hidden=true;$('recDetail').hidden=false;
+  curBatch=b;dMode='all';document.querySelectorAll('#dtabs button').forEach(x=>x.classList.toggle('on',x.dataset.d==='all'));$('recList').hidden=true;$('recItems').hidden=true;$('rtabs').hidden=true;$('recFilter').hidden=true;$('nvBox').hidden=true;$('recDetail').hidden=false;
+  const vo=vidOnly(b);$('dItems').hidden=vo;$('dDel').textContent=vo?'刪除這筆紀錄':'刪除這次廠退';
+  vids=[];drawVideos();
   $('dTitle').textContent=`${b.return_date||''} ${b.batch_code||''} ${b.seller_name||''}`;
   $('cSum').textContent='';
   const tb=$('dTb');tb.innerHTML='<tr><td colspan="7" class="muted">載入中…</td></tr>';
   loadVideos();
+  if(vo)return;
   try{const d=await rpc('wh_return_items_of',{p_batch:b.id});
     dRows=d;drawDetail();
   }catch(e){tb.innerHTML=`<tr><td colspan="7" style="color:var(--bad)">${esc(e.message)}</td></tr>`;}
@@ -492,7 +532,7 @@ $('f_from').onchange=()=>{if(!$('f_to').value)$('f_to').value=$('f_from').value;
 $('dDel').onclick=async()=>{
   if(vBusy){alert('影片還在上傳中,請等上傳完成或取消後再刪除。');return;}
   const nv=vids.length;
-  if(!curBatch||!confirm(`確定要刪除「${curBatch.return_date||''} ${curBatch.batch_code||''}」這次廠退的 ${curBatch.item_count} 列資料${nv?`,以及雲端硬碟上的 ${nv} 支影片`:''}嗎?刪除後無法復原。`))return;
+  if(!curBatch||!confirm(vidOnly(curBatch)?`確定要刪除「${curBatch.return_date||''} ${curBatch.batch_code||''}」這筆影片紀錄${nv?`,以及雲端硬碟上的 ${nv} 支影片`:''}嗎?刪除後無法復原。`:`確定要刪除「${curBatch.return_date||''} ${curBatch.batch_code||''}」這次廠退的 ${curBatch.item_count} 列資料${nv?`,以及雲端硬碟上的 ${nv} 支影片`:''}嗎?刪除後無法復原。`))return;
   $('dDel').disabled=true;
   try{await gd({action:'delete_batch',batch_id:curBatch.id});loadList();}
   catch(e){alert('刪除失敗:'+e.message+(nv?'\n(影片沒刪成功時,廠退資料也不會刪除)':''));}
@@ -516,7 +556,7 @@ async function loadVideos(){
   if(curBatch!==b)return;drawVideos();
 }
 function drawVideos(){
-  $('vbox').hidden=!vids.length&&!vBusy;
+  $('vbox').hidden=!vids.length&&!vBusy&&!vidOnly(curBatch);
   $('vlist').innerHTML=vids.length?vids.map((v,i)=>`<div class="vid"><div>🎬 <b>影片 ${i+1}</b> <span class="muted">${esc(fmtMB(v.size_bytes))}${v.original_bytes&&v.size_bytes&&v.original_bytes>v.size_bytes?`(原始 ${esc(fmtMB(v.original_bytes))})`:''} · ${fmtT(v.created_at)}</span>
       <div class="u"><a href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.url)}</a></div></div>
       <div class="act"><button class="sec" data-copy="${esc(v.url)}">複製連結</button><button class="sec" data-vdel="${v.id}" style="color:var(--bad)">刪除</button></div></div>`).join(''):(vBusy?'':'<div class="muted">還沒有影片</div>');
