@@ -2,7 +2,7 @@
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow,noarchive">
-<title>蝦皮未滿49取消清單</title>
+<title>未滿49取消清單</title>
 <link rel="stylesheet" href="../../assets/base.css">
 <style>
 main{max-width:1150px}
@@ -34,13 +34,13 @@ td.num{text-align:right}
 </style>
 </head><body><main data-dept="cs" data-ls="pw_cs">
 <a class="back" href="../">← 回客服</a>
-<div id="gate" hidden><h1>蝦皮未滿49取消清單</h1><p class="sub">請輸入客服的密碼</p>
+<div id="gate" hidden><h1>未滿49取消清單</h1><p class="sub">請輸入客服的密碼</p>
 <div class="card"><label class="l" for="gpw">進入密碼</label><input id="gpw" type="password" autocomplete="off">
 <div class="msg bad" id="gmsg"></div><button class="pri" id="gbtn">進入</button></div></div>
 
 <div id="app" hidden>
-<div class="row"><h1>蝦皮未滿49取消清單</h1><button class="sec" id="lock">登出</button></div>
-<p class="sub">商品小計未滿 49 元的蝦皮「新訂單」。印單人員看到請先不要印；自動取消目前暫停，請客服在蝦皮取消後，勾選「已處理」；等 ERP 變成取消中，才會移到「已處理」。含「補寄專區」的單不會進來。</p>
+<div class="row"><h1>未滿49取消清單</h1><button class="sec" id="lock">登出</button></div>
+<p class="sub">商品小計未滿 49 元的蝦皮、momo（MO+）「新訂單」。印單人員看到請先不要印；自動取消目前暫停，請客服到該平台後台取消後，勾選「已處理」；等 ERP 變成取消中，才會移到「已處理」。含「補寄專區」的單不會進來。</p>
 <div class="top">
   <div class="tabs" id="ftabs"></div>
   <span style="flex:1"></span>
@@ -52,16 +52,16 @@ td.num{text-align:right}
 <div class="okmsg" id="omsg"></div>
 <div class="tot" id="tot"></div>
 <div class="tw"><table>
-  <thead><tr><th>加入時間</th><th>賣場</th><th>蝦皮訂單編號</th><th>商品</th><th style="text-align:right">商品小計</th><th>狀態</th><th>人工處理</th><th>原因／備註</th><th>ERP 狀態</th></tr></thead>
+  <thead><tr><th>加入時間</th><th>賣場</th><th>平台訂單編號</th><th>商品</th><th style="text-align:right">商品小計</th><th>狀態</th><th>人工處理</th><th>原因／備註</th><th>ERP 狀態</th></tr></thead>
   <tbody id="tb"><tr><td colspan="9" class="empty">讀取中…</td></tr></tbody>
 </table></div>
 <p class="note">
-  <b>尚未處理</b>：在蝦皮取消完成後勾「已處理」，會先顯示「等 ERP 取消」；ERP 變成取消中後，才會移到「已處理」（ERP 約每 30 分鐘更新一次）。勾錯可以直接取消勾選。沒勾、但 ERP 已經取消的單，會自動從清單移除。<b>這裡打勾不會幫你在蝦皮取消訂單。</b><br>
+  <b>尚未處理</b>：到該平台（看「賣場」欄：蝦皮或 MO+）取消完成後勾「已處理」，會先顯示「等 ERP 取消」；ERP 變成取消中後，才會移到「已處理」（ERP 約每 30 分鐘更新一次）。勾錯可以直接取消勾選。沒勾、但 ERP 已經取消的單，會自動從清單移除。<b>這裡打勾不會幫你在平台取消訂單。</b><br>
   <b>已處理</b>：已在平台取消。新訂單在平台取消後，莫比克會自動偵測、跟著取消。若勾選或處理後超過半天 ERP 還不是「取消」，ERP 狀態會變紅，請人工確認。<br>
-  <b>待確認</b>：已在平台取消，但客人 24 小時內有在聊聊傳過訊息，請客服看一下對話。確認完勾「已確認」，就會自動轉成「已處理」。
+  <b>待確認</b>：蝦皮已取消、但客人 24 小時內有在聊聊傳過訊息，請客服看一下對話；或是 0 元訂單，尚未取消，請人工確認。確認完勾「已確認」，就會自動轉成「已處理」。
 </p>
 </div>
-<p class="ver">版本更新:2026/12/28 13:09</p>
+<p class="ver">版本更新:2026/12/29 17:39</p>
 </main>
 <script src="../../assets/dept.js"></script>
 <script>
@@ -91,7 +91,7 @@ function draw(){
   $('ftabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{filt=b.dataset.f;draw();});
   const rows=all.filter(o=>filt==='all'||o.status===filt);
   const by=s=>rows.filter(o=>o.shop===s).length;
-  $('tot').textContent=rows.length?`共 ${rows.length} 筆（蝦皮賣場 ${by('蝦皮賣場')}、蝦皮商城 ${by('蝦皮商城')}）`:'';
+  $('tot').textContent=rows.length?`共 ${rows.length} 筆（蝦皮賣場 ${by('蝦皮賣場')}、蝦皮商城 ${by('蝦皮商城')}、MO+ ${by('MO+')}）`:'';
   if(!rows.length){$('tb').innerHTML='<tr><td colspan="9" class="empty">沒有資料</td></tr>';return;}
   $('tb').innerHTML=rows.map(o=>{
     let st;
