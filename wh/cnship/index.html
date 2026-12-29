@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>大陸點貨單</title>
+<link rel="stylesheet" href="../../assets/base.css">
+<style>
+main{max-width:980px}
+.tabs{display:flex;gap:6px;margin:4px 0 16px;flex-wrap:wrap}
+.tabs button{font:inherit;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--tx);cursor:pointer}
+.tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.big{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:18px;border:2px dashed var(--acc);border-radius:14px;background:var(--accbg);color:var(--acc);font:inherit;font-size:18px;font-weight:700;cursor:pointer}
+.hdr{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.hdr input{font:inherit;width:100%;padding:9px 10px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--tx)}
+.sum{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px;margin:8px 0 12px}
+.sum b.ok{color:#16a34a}.sum b.bad{color:var(--bad)}.sum b.warn{color:#d97706}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{position:sticky;top:0;background:var(--card);color:var(--mut);font-weight:600}
+td input{font:14px/1.3 ui-monospace,Menlo,Consolas,monospace;width:100%;min-width:90px;padding:6px 7px;border-radius:7px;border:1px solid var(--line);background:var(--field);color:var(--tx)}
+td input.reason{font-family:inherit;min-width:110px}
+td input.err{border-color:var(--bad);background:rgba(220,38,38,.10)}
+td input.uns{border-color:#d97706;background:rgba(217,119,6,.12)}
+tr.dup td{background:rgba(217,119,6,.08)}
+td .x{border:0;background:none;color:var(--mut);font-size:18px;cursor:pointer;padding:0 4px}
+.note{font-size:12px;color:#d97706}
+.legend{font-size:12px;color:var(--mut);margin:8px 0}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 4px 0 10px;vertical-align:-1px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.bar button.pri{width:auto;flex:1;min-width:160px;margin:0}
+.list .item{display:flex;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.list .item:last-child{border-bottom:0}.list .item:hover{background:var(--accbg)}
+.list .m{color:var(--mut);font-size:13px}
+.srow{display:flex;gap:8px}.srow input{flex:1}.srow button{width:auto;margin:0;padding:0 18px}
+.muted{color:var(--mut)}
+.stat{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px}
+.stat.y{background:rgba(22,163,74,.14);color:#16a34a}.stat.n{background:rgba(100,116,139,.14);color:var(--mut)}
+.stat small{font-weight:400;color:var(--mut)}
+.lk,td .lk{border:0;background:none;color:var(--acc);font-size:12px;cursor:pointer;padding:0 0 0 6px}
+.prog{font-size:13px}.prog.done{color:#16a34a}
+
+#code{font:22px/1.3 ui-monospace,Menlo,Consolas,monospace;padding:14px 16px;border:2px solid var(--acc);border-radius:12px;width:100%;background:var(--field);color:var(--tx);text-transform:uppercase}
+.res{margin-top:14px;border-radius:14px;padding:20px;border:2px solid var(--line);background:var(--card);min-height:120px}
+.res.ok{border-color:#16a34a;background:rgba(22,163,74,.10)}
+.res.already{border-color:#d97706;background:rgba(217,119,6,.10)}
+.res.bad{border-color:var(--bad);background:rgba(220,38,38,.10)}
+.res .bigt{font-size:28px;font-weight:800;margin:0 0 6px}
+.res.ok .bigt{color:#16a34a}.res.already .bigt{color:#d97706}.res.bad .bigt{color:var(--bad)}
+.res .kv{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;font-size:15px}
+.res .kv span{color:var(--mut)}.res .kv b{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:600;word-break:break-all}
+.cnt{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--mut);margin:14px 0 6px}
+.cnt b{color:var(--tx)}
+.log{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.log div{display:flex;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:14px}
+.log div:last-child{border-bottom:0}
+.log .t{color:var(--mut);flex:none}.log .c{font-family:ui-monospace,Menlo,Consolas,monospace}
+.log .r{margin-left:auto;flex:none;font-weight:600}.r.ok{color:#16a34a}.r.already{color:#d97706}.r.not_found{color:var(--bad)}.r.undo,.r.manual{color:var(--mut)}
+.vol{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut)}
+.gap{border-left:4px solid #d97706;background:rgba(217,119,6,.10);padding:10px 14px;border-radius:8px;margin:0 0 12px;font-size:14px}
+.r.pre{color:var(--acc)}.r.extra{color:var(--bad)}.r.removed{color:var(--mut)}
+.res.pre{border-color:var(--acc);background:var(--accbg)}.res.pre .bigt{color:var(--acc)}
+.info{border-left:4px solid var(--acc);background:var(--accbg);padding:10px 14px;border-radius:8px;margin:0 0 12px;font-size:14px}
+.stat.miss{background:rgba(220,38,38,.12);color:var(--bad)}.stat.p{background:var(--accbg);color:var(--acc)}
+.res .box{font-size:44px;font-weight:800;line-height:1.1;margin:0 0 8px}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.help li{line-height:1.8}
+.newf{display:grid;grid-template-columns:2fr 1fr auto;gap:10px;align-items:end}
+.newf input,.hdr input{font:inherit;width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--tx)}
+.newf button{width:auto;margin:0;padding:12px 22px;white-space:nowrap}
+.hdr button.sec{white-space:nowrap}
+@media(max-width:560px){.newf{grid-template-columns:1fr}.newf button{width:100%}}
+.stats{display:flex;gap:8px 18px;flex-wrap:wrap;margin:4px 0 14px;font-size:15px;color:var(--mut)}.stats b{color:var(--tx);font-size:18px}.stats b.ok{color:#16a34a}.stats b.bad{color:var(--bad)}
+</style>
+</head><body><main data-dept="wh" data-ls="pw_wh">
+<a class="back" href="../">← 回倉儲</a>
+<div id="gate" hidden><h1>大陸點貨單</h1><p class="sub">請輸入倉儲的密碼</p>
+<div class="card"><label class="l" for="gpw">進入密碼</label><input id="gpw" type="password" autocomplete="off">
+<div class="msg bad" id="gmsg"></div><button class="pri" id="gbtn">進入</button></div></div>
+
+<div id="app" hidden>
+<div class="row"><h1>大陸點貨單</h1><button class="sec" id="lock">登出</button></div>
+
+<!-- 外層:點貨單清單 -->
+<div id="home">
+<div class="tabs" id="tabs"><button data-v="list" class="on">點貨單</button><button data-v="find">查詢單號</button><button data-v="help">使用說明</button></div>
+<section id="v-list">
+  <div class="card" style="margin-bottom:14px"><b>新增點貨單</b>
+    <div class="newf" style="margin-top:10px"><div><label class="l" for="n_name">名稱(可以不填)</label><input id="n_name" type="text" maxlength="80" placeholder="例如:12/28 大陸貨"></div>
+    <div><label class="l" for="n_date">到貨日期</label><input id="n_date" type="date"></div><button class="pri" id="n_go">＋ 新增</button></div>
+    <div class="msg bad" id="n_msg" hidden></div></div>
+  <div class="hdr" style="align-items:end"><div><label class="l" for="f_from">日期從</label><input id="f_from" type="date"></div><div><label class="l" for="f_to">到</label><input id="f_to" type="date"></div><div><button class="sec" id="f_all" style="padding:11px 16px">顯示全部</button></div></div>
+  <div class="msg bad" id="l_msg" hidden></div>
+  <div class="card list" id="list" style="padding:0"></div>
+</section>
+<section id="v-find" hidden>
+  <div class="card"><label class="l" for="q">輸入原單號2 或原單號(至少 4 個字)</label>
+  <div class="srow"><input type="text" id="q" autocomplete="off"><button class="pri" id="qbtn">查詢</button></div>
+  <div class="msg" id="qmsg"></div></div>
+  <div class="tw" id="qres" hidden style="margin-top:12px"><table><thead><tr><th>點貨單</th><th>原單號2</th><th>原單號</th><th>物流貨況</th><th>狀態</th></tr></thead><tbody id="qtb"></tbody></table></div>
+</section>
+<section id="v-help" class="help" hidden><div class="card">
+<h2 style="margin:0 0 8px;font-size:19px">使用說明</h2>
+<ol style="padding-left:22px;margin:0">
+<li><b>新增點貨單</b>:填名稱和日期,按「新增」。同一張點貨單就是同一批貨,裡面有幾種貨號都可以。</li>
+<li><b>點進去之後,先刷條碼或先匯入 Excel 都可以</b>,順序不影響結果。</li>
+<li><b>刷條碼</b>:刷外箱條碼。原單號2 和原單號是同一箱,刷其中一個就好。
+<ul style="padding-left:20px"><li><b style="color:#16a34a">✓ 已到</b>:對到檔案裡的箱子。</li>
+<li><b style="color:var(--acc)">✓ 先點到</b>:還沒匯入檔案,先記到貨,匯入後會自動對起來。</li>
+<li><b style="color:#d97706">! 已經刷過了</b>:不會重複計算。</li>
+<li><b style="color:var(--bad)">✕ 不在清單</b>:檔案裡沒有這一箱。會記下來,物流補了新檔案再匯入就會對上。</li>
+<li><b style="color:var(--bad)">✕ 認不出這個號碼</b>:可能刷到商品條碼。確定是大陸貨,可以按按鈕新增。</li></ul></li>
+<li><b>匯入 Excel</b>:同一張點貨單可以匯入好幾個檔案,也可以重複匯入新的,已經刷過的不會被清掉。收件人姓名、地址、電話不會存進系統。</li>
+<li><b>明細</b>:看未到、已到、檔案沒有的箱子。未到的可以按「複製未到單號」拿去問物流。刷錯時按「取消」或「移除」;條碼刷不到時按「標為已到」。</li>
+</ol>
+<div class="info" style="margin:12px 0 0">還沒匯入檔案時,請固定刷同一種單號(都刷原單號2,或都刷原單號)。兩種都刷到的,匯入檔案後會自動合併成一箱。</div>
+</div></section>
+</div>
+
+<!-- 內層:一張點貨單 -->
+<div id="sheet" hidden>
+<div class="row" style="flex-wrap:wrap;margin:6px 0"><div><button class="sec" id="s_back">← 所有點貨單</button> <b id="s_title" style="font-size:19px;margin-left:6px"></b></div><span><button class="sec" id="s_ren">改名稱／日期</button> <button class="sec" id="s_del" style="color:var(--bad)">刪除</button></span></div>
+<div class="card newf" id="renbox" hidden style="margin-bottom:12px"><div><label class="l" for="r_name">名稱</label><input id="r_name" type="text" maxlength="80"></div><div><label class="l" for="r_date">到貨日期</label><input id="r_date" type="date"></div><button class="pri" id="r_go">儲存</button></div>
+<div class="stats" id="stats"></div>
+<div class="tabs" id="stabs"><button data-s="scan" class="on">刷條碼</button><button data-s="up">匯入 Excel</button><button data-s="items">明細</button></div>
+
+<section id="s-scan">
+<input id="code" type="tel" readonly lang="en" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="off" placeholder="請直接用條碼槍掃描">
+<div class="muted" id="lastraw" style="font-size:13px;min-height:20px;margin-top:4px"></div>
+<div class="srow" style="margin-top:8px"><input type="text" id="manual" autocomplete="off" spellcheck="false" placeholder="條碼掃不到時,手動輸入單號"><button class="pri" id="mbtn" style="width:auto;margin:0;padding:0 18px">送出</button></div>
+<div class="res" id="res"></div>
+<div class="row" style="margin-top:6px"><div class="cnt" id="cnt"></div><label class="vol">音效 <input type="checkbox" id="snd" checked></label></div>
+<h2 style="font-size:16px;margin:16px 0 8px">最近掃描</h2>
+<div class="log" id="log"></div>
+</section>
+
+<section id="s-up" hidden>
+  <input type="file" id="file" accept=".xls,.xlsx" multiple hidden>
+  <button class="big" id="pick">＋ 選擇物流給的 Excel</button>
+  <p class="legend">.xls 和 .xlsx 都可以,也可以一次選好幾個檔案。已經刷過的箱子不會被清掉。</p>
+  <p class="legend" id="s_files"></p>
+  <div class="msg" id="umsg"></div>
+  <div class="card" id="review" hidden>
+    <div class="sum" id="sum" style="margin-top:0"></div><div id="warn"></div>
+    <div class="tw" style="max-height:420px;overflow:auto"><table><thead><tr><th>#</th><th>原單號2</th><th>原單號</th><th>件數</th><th>重量</th><th>物流貨況</th><th>狀態</th></tr></thead><tbody id="tb"></tbody></table></div>
+    <div class="bar"><button class="sec" id="clear">清除</button><button class="pri" id="save">確認無誤,匯入這張點貨單</button></div>
+  </div>
+</section>
+
+<section id="s-items" hidden>
+  <div id="dGap"></div>
+  <div class="row" style="flex-wrap:wrap;margin-bottom:10px"><div class="tabs" id="dtabs" style="margin:0"><button data-d="all" class="on">全部</button><button data-d="no">未到</button><button data-d="yes">已到</button><button data-d="ex">檔案沒有</button></div><button class="sec" id="dCopy">複製未到單號</button></div>
+  <div class="tw"><table><thead><tr><th>#</th><th>原單號2</th><th>原單號</th><th>重量</th><th>物流貨況</th><th>狀態</th></tr></thead><tbody id="dTb"></tbody></table></div>
+</section>
+</div>
+
+</div>
+<p class="ver">版本更新:2026/12/29 13:13</p>
+</main>
+<script src="../../assets/dept.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+const URL_='https://aysqixafbevuslimnbkc.supabase.co';
+const KEY='sb_publishable__vC0NiiQFsXdvX0E_ykeYQ_MUMgmlLU';
+const $=id=>document.getElementById(id);
+const pw=()=>{try{return JSON.parse(localStorage.getItem('pw_wh')||'""')}catch(e){return ''}};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function rpc(fn,body){
+  const r=await fetch(URL_+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(Object.assign({},body,{p_key:pw()}))});
+  const t=await r.text();
+  if(!r.ok)throw new Error(/access_denied/.test(t)?'密碼錯誤或已更換,請重新登入':(t.match(/"message":\s*"([^"]+)"/)||[])[1]||('HTTP '+r.status));
+  return t?JSON.parse(t):null;
+}
+const fmtT=t=>new Date(t).toLocaleString('zh-TW',{hour12:false,month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+const fmtS=t=>new Date(t).toLocaleString('zh-TW',{hour12:false,month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+const setHash=h=>{try{history.replaceState(null,'',h?'#'+h:location.pathname);}catch(e){}};
+const pick=(box,attr,v)=>document.querySelectorAll(`${box} button`).forEach(x=>x.classList.toggle('on',x.dataset[attr]===v));
+const today=()=>new Date(Date.now()+288e5).toISOString().slice(0,10);
+const main=c=>c.replace(/-\d{1,6}$/,''),seq=c=>{const m=String(c||'').match(/-(\d{1,6})$/);return m?+m[1]:null;};
+const key=r=>r.code2||r.code1;
+const bySeq=(a,b)=>main(key(a)).localeCompare(main(key(b)))||(seq(key(a))??1e9)-(seq(key(b))??1e9);
+/* 依貨號找缺少的箱號 */
+function gaps(list){const by={};for(const r of list){const s=seq(key(r));if(s!=null)(by[main(key(r))]=by[main(key(r))]||new Set()).add(s);}
+  const out=[];for(const [m,s] of Object.entries(by)){const mx=Math.max(...s),g=[];if(mx>3000)continue;for(let i=1;i<=mx;i++)if(!s.has(i))g.push(i);if(g.length)out.push({m,g,n:s.size,mx});}return out;}
+const gtxt=g=>g.slice(0,40).join('、')+(g.length>40?'…':'');
+
+/* ---------- 外層 ---------- */
+let cur=null,has=false;
+function openTab(v){pick('#tabs','v',v);['list','find','help'].forEach(x=>$('v-'+x).hidden=x!==v);if(v==='list')loadList();}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>openTab(b.dataset.v));
+$('n_date').value=today();
+async function loadList(){
+  $('l_msg').hidden=true;
+  try{const d=await rpc('wh_cn_sheet_list',{p_from:$('f_from').value||null,p_to:$('f_to').value||null}),L=$('list');L.textContent='';
+    if(!d.length)L.innerHTML='<div class="item muted" style="cursor:default">還沒有點貨單,請先在上面新增一張</div>';
+    for(const b of d){const it=document.createElement('div');it.className='item';
+      it.innerHTML=`<div><b>${esc(b.name)}</b><div class="m">${esc(b.sheet_date)}</div></div><div style="margin-left:auto;text-align:right">${b.total?`<div class="prog ${b.got===b.total?'done':''}"><b>已到 ${b.got} / ${b.total}</b> 箱</div>${b.extra?`<div class="note">檔案沒有 ${b.extra} 箱</div>`:''}`:b.extra?`<b>先點到 ${b.extra} 箱</b><div class="prog" style="color:var(--acc)">等物流檔案</div>`:'<span class="muted">還沒有資料</span>'}</div>`;
+      it.onclick=()=>openSheet(b.id);L.append(it);}
+  }catch(e){$('l_msg').hidden=false;$('l_msg').textContent=e.message;}
+}
+$('f_from').onchange=$('f_to').onchange=loadList;$('f_all').onclick=()=>{$('f_from').value=$('f_to').value='';loadList();};
+$('n_go').onclick=async()=>{$('n_go').disabled=true;$('n_msg').hidden=true;
+  try{const id=await rpc('wh_cn_sheet_save',{p_sheet:null,p_name:$('n_name').value,p_date:$('n_date').value||null});$('n_name').value='';await openSheet(id);}
+  catch(e){$('n_msg').hidden=false;$('n_msg').textContent=e.message;}$('n_go').disabled=false;};
+$('n_name').addEventListener('keydown',e=>{if(e.key==='Enter')$('n_go').click();});
+
+/* ---------- 內層 ---------- */
+const idle='<p class="muted" style="margin:0">等待掃描…</p>';
+async function reload(){const d=await rpc('wh_cn_sheet_get',{p_sheet:cur.id});if(!d)throw new Error('這張點貨單已經被刪除');cur=d;draw();}
+async function openSheet(id,tab){
+  try{const d=await rpc('wh_cn_sheet_get',{p_sheet:id});if(!d){setHash('');openTab('list');return;}
+    cur=d;n={};counts();$('res').className='res';$('res').innerHTML=idle;$('lastraw').textContent='';resetUp();$('umsg').textContent='';dMode='all';pick('#dtabs','d','all');
+    $('renbox').hidden=true;$('home').hidden=true;$('sheet').hidden=false;setHash('s'+id);draw();sTab(tab||'scan');
+  }catch(e){$('l_msg').hidden=false;$('l_msg').textContent=e.message;}
+}
+$('s_back').onclick=()=>{cur=null;$('sheet').hidden=true;$('home').hidden=false;setHash('');openTab('list');};
+function sTab(v){pick('#stabs','s',v);['scan','up','items'].forEach(x=>$('s-'+x).hidden=x!==v);if(v==='scan'){loadLog();$('code').focus();}if(v==='items')reload().catch(e=>alert(e.message));}
+document.querySelectorAll('#stabs button').forEach(b=>b.onclick=()=>sTab(b.dataset.s));
+$('s_ren').onclick=()=>{$('r_name').value=cur.name;$('r_date').value=cur.sheet_date;$('renbox').hidden=!$('renbox').hidden;};
+$('r_go').onclick=async()=>{try{await rpc('wh_cn_sheet_save',{p_sheet:cur.id,p_name:$('r_name').value,p_date:$('r_date').value||null});$('renbox').hidden=true;await reload();}catch(e){alert(e.message);}};
+$('s_del').onclick=async()=>{try{await reload();}catch(e){alert(e.message);return;}const k=cur.items.filter(r=>r.received_at).length;
+  if(!confirm(`確定要刪除「${cur.name}」嗎?裡面有 ${cur.items.length} 箱,其中 ${k} 箱已經刷過,會一起刪除,無法復原。`))return;
+  try{await rpc('wh_cn_sheet_delete',{p_sheet:cur.id});$('s_back').onclick();}catch(e){alert(e.message);}};
+let dMode='all';
+function stats(total,got,extra){$('stats').innerHTML=has?`<span>已到 <b class="${got===total?'ok':''}">${got}</b> / ${total} 箱</span><span>未到 <b>${total-got}</b></span>${extra?`<span>檔案沒有 <b class="bad">${extra}</b></span>`:''}${total&&got===total?'<span>🎉 全部到齊</span>':''}`:`<span>先點到 <b>${extra}</b> 箱</span><span>還沒匯入物流檔案</span>`;}
+function draw(){
+  const it=cur.items,F=it.filter(r=>r.in_file),X=it.filter(r=>!r.in_file),got=F.filter(r=>r.received_at).length;has=F.length>0;
+  $('s_title').textContent=cur.name;stats(F.length,got,X.length);$('s_files').textContent=cur.files?'已匯入:'+cur.files:'';
+  const g=gaps(has?F:it);
+  $('dGap').innerHTML=g.map(x=>`<div class="${has?'gap':'info'}">${has?`<b>${esc(x.m)}</b>:物流檔案裡沒有第 <b>${gtxt(x.g)}</b> 箱,不算在總數裡。`:`<b>${esc(x.m)}</b>:照箱號看,還沒刷到第 <b>${gtxt(x.g)}</b> 箱。`}</div>`).join('');
+  $('dtabs').hidden=$('dCopy').hidden=!has;
+  const show=[...it].sort(bySeq).filter(r=>!has||dMode==='all'||(dMode==='ex'?!r.in_file:r.in_file&&(dMode==='yes')===!!r.received_at));
+  $('dTb').innerHTML=show.map(r=>`<tr><td>${seq(key(r))??''}</td><td class="mono">${esc(r.code1)}</td><td class="mono">${esc(r.code2)}</td><td>${esc(r.weight)}</td><td>${esc(r.ship_status)}</td><td>${stat(r,has)}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">沒有資料</td></tr>';
+  bindStat($('dTb'),()=>reload().catch(e=>alert(e.message)));
+}
+const stat=(r,hf)=>!r.received_at?`<span class="stat n">未到</span><button class="lk" data-id="${r.id}" data-to="1">標為已到</button>`
+  :r.in_file?`<span class="stat y">已到 <small>${fmtT(r.received_at)}</small></span><button class="lk" data-id="${r.id}" data-to="0">取消</button>`
+  :`<span class="stat ${hf?'miss':'p'}">${hf?'檔案沒有':'先點到'} <small>${fmtT(r.received_at)}</small></span><button class="lk" data-id="${r.id}" data-to="0" data-rm="1">移除</button>`;
+function bindStat(root,again){root.querySelectorAll('[data-id]').forEach(b=>b.onclick=async()=>{const to=b.dataset.to==='1';if(!to&&!confirm(b.dataset.rm?'確定要移除這一箱的刷條碼紀錄嗎?':'確定要把這一箱改回「未到」嗎?'))return;try{await rpc('wh_cn_mark',{p_item:+b.dataset.id,p_received:to});again();}catch(e){alert(e.message);}});}
+document.querySelectorAll('#dtabs button').forEach(b=>b.onclick=()=>{dMode=b.dataset.d;pick('#dtabs','d',dMode);draw();});
+$('dCopy').onclick=async()=>{const l=cur.items.filter(r=>r.in_file&&!r.received_at).sort(bySeq).map(r=>[r.code1,r.code2].filter(Boolean).join('\t'));if(!l.length){alert('全部都到了');return;}
+  try{await navigator.clipboard.writeText(l.join('\n'));$('dCopy').textContent=`已複製 ${l.length} 筆`;setTimeout(()=>$('dCopy').textContent='複製未到單號',2000);}catch(e){alert('無法複製,請改用選取複製');}};
+
+/* ---------- 匯入 ---------- */
+const nk=s=>String(s??'').normalize('NFKC').replace(/\s/g,'');
+const COL={'原單號2':'code1','原單號':'code2','運單最近貨況':'status','件數':'qty','重量':'weight','貨況輸入時間':'time'};
+const p2=x=>String(x).padStart(2,'0');
+function toTime(v){
+  if(typeof v==='number'&&v>20000){const d=XLSX.SSF.parse_date_code(v);return `${d.y}-${p2(d.m)}-${p2(d.d)}T${p2(d.H)}:${p2(d.M)}:${p2(Math.floor(d.S))}+08:00`;}
+  const m=String(v??'').match(/^\s*(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  return m?`${m[1]}-${p2(m[2])}-${p2(m[3])}T${p2(m[4]||0)}:${m[5]||'00'}:${m[6]||'00'}+08:00`:'';
+}
+function parseBook(buf){
+  const wb=XLSX.read(buf,{type:'array'}),out=[];let hit=false;
+  for(const sn of wb.SheetNames){
+    const g=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:''});
+    const h=g.slice(0,20).findIndex(r=>r.some(c=>nk(c)==='原單號'||nk(c)==='原單號2'));if(h<0)continue;
+    hit=true;const map={};g[h].forEach((c,i)=>{const k=COL[nk(c)];if(k&&!(k in map))map[k]=i;});
+    for(const r of g.slice(h+1)){const v=k=>k in map?r[map[k]]:'';
+      const c1=nk(v('code1')).toUpperCase(),c2=nk(v('code2')).toUpperCase();if(!c1&&!c2)continue;
+      const num=x=>{const f=parseFloat(nk(x));return isFinite(f)?f:'';};
+      out.push({code1:c1,code2:c2,status:String(v('status')).trim(),qty:Math.max(1,Math.round(num(v('qty'))||1)),weight:num(v('weight')),time:toTime(v('time'))});}
+  }
+  if(!hit)throw new Error('找不到「原單號」或「原單號2」欄位,請確認是不是物流的點貨檔案');
+  return out;
+}
+let rows=[],files=[],old={},dups=0;
+$('pick').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+  const fs=[...e.target.files];e.target.value='';if(!fs.length)return;
+  $('umsg').className='msg';$('umsg').textContent='讀取中…';const errs=[];
+  for(const f of fs){try{const got=parseBook(await f.arrayBuffer());if(!got.length)throw new Error('檔案裡沒有單號');rows.push(...got);files.push(f.name);}catch(err){errs.push(f.name+':'+err.message);}}
+  const seen=new Set();rows=rows.filter(r=>{const k=[r.code1,r.code2].filter(Boolean);if(k.some(c=>seen.has(c))){dups++;return false;}k.forEach(c=>seen.add(c));return true;});
+  old={};
+  if(rows.length)try{const d=await rpc('wh_cn_existing',{p_sheet:cur.id,p_codes:[...seen]});for(const x of d.sort((a,b)=>a.here-b.here)){if(x.code1)old[x.code1]=x;if(x.code2)old[x.code2]=x;}}
+  catch(err){errs.push('無法比對以前的資料:'+err.message);}
+  $('umsg').className='msg'+(errs.length?' bad':'');$('umsg').textContent=errs.join(' / ');render();
+};
+function render(){
+  $('review').hidden=!rows.length;if(!rows.length)return;
+  const O=r=>old[r.code1]||old[r.code2],K=f=>rows.filter(r=>O(r)&&f(O(r))).length,ex=K(o=>o.here&&o.in_file),pre=K(o=>o.here&&!o.in_file),oth=rows.filter(r=>O(r)&&!O(r).here);
+  $('sum').innerHTML=`<span>檔案共 <b>${rows.length}</b> 箱</span><span>新增 <b class="ok">${rows.length-ex-pre}</b></span>`+(pre?`<span>已經先刷到 <b class="ok">${pre}</b></span>`:'')+(ex?`<span>以前匯入過 <b class="warn">${ex}</b>(只更新貨況)</span>`:'')+(dups?`<span>檔案內重複 <b class="warn">${dups}</b>(已略過)</span>`:'');
+  let w=gaps(rows).map(x=>`<div class="gap"><b>${esc(x.m)}</b>:檔案有 ${x.n} 箱,最大箱號是 ${x.mx},沒有第 <b>${gtxt(x.g)}</b> 箱。請向物流確認。</div>`).join('');
+  if(oth.length)w+=`<div class="gap">有 <b>${oth.length}</b> 箱已經在另一張點貨單「${esc(O(oth[0]).sheet)}」裡,請確認是不是選錯檔案或點錯單。</div>`;
+  const q=rows.filter(r=>r.qty>1);if(q.length)w+=`<div class="gap">有 ${q.length} 列的件數大於 1(例如 ${esc(key(q[0]))} 是 ${q[0].qty} 件)。刷一次就算整筆已到,請人工確認件數。</div>`;
+  $('warn').innerHTML=w;
+  $('tb').innerHTML=[...rows].sort(bySeq).map(r=>{const o=O(r);return `<tr><td>${seq(key(r))??''}</td><td class="mono">${esc(r.code1)}</td><td class="mono">${esc(r.code2)}</td><td>${r.qty}</td><td>${esc(r.weight)}</td><td>${esc(r.status)}</td><td>${!o?'新增':!o.here?'在別張單':!o.in_file?'已先刷到':o.received?'匯入過・已到':'匯入過'}</td></tr>`;}).join('');
+}
+function resetUp(){rows=[];files=[];old={};dups=0;render();}
+$('clear').onclick=()=>{resetUp();$('umsg').textContent='';};
+$('save').onclick=async()=>{
+  $('save').disabled=true;
+  try{const d=await rpc('wh_cn_import',{p_sheet:cur.id,p_file:files.join('、').slice(0,200),p_items:rows});
+    resetUp();$('umsg').className='msg ok';$('umsg').textContent=`已匯入:新增 ${d.added} 箱`+(d.late?`、對上先刷的 ${d.late} 箱`:'')+(d.updated?`、更新 ${d.updated} 箱`:'')+`。還沒刷到 ${d.missing} 箱`+(d.extra?`,刷到但檔案沒有 ${d.extra} 箱(請看「明細」)`:'')+'。';
+    await reload();
+  }catch(e){$('umsg').className='msg bad';$('umsg').textContent='匯入失敗:'+e.message;}
+  $('save').disabled=false;
+};
+
+/* ---------- 查詢 ---------- */
+async function find(){$('qmsg').className='msg';$('qmsg').textContent='';try{const d=await rpc('wh_cn_search',{p_q:$('q').value});$('qres').hidden=!d.length;$('qmsg').textContent=d.length?`找到 ${d.length} 箱`:'找不到這個單號';
+  $('qtb').innerHTML=d.map(r=>`<tr><td><button class="lk" style="font-size:14px;padding:0" data-open="${r.sheet_id}">${esc(r.sheet_name)}</button></td><td class="mono">${esc(r.code1)}</td><td class="mono">${esc(r.code2)}</td><td>${esc(r.ship_status)}</td><td>${stat(r,r.has_file)}</td></tr>`).join('');
+  bindStat($('qtb'),find);$('qtb').querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openSheet(+b.dataset.open,'items'));
+}catch(e){$('qres').hidden=true;$('qmsg').className='msg bad';$('qmsg').textContent=e.message;}}
+$('qbtn').onclick=find;$('q').addEventListener('keydown',e=>{if(e.key==='Enter')find();});
+
+/* ---------- 刷條碼 ---------- */
+let ac;try{$('snd').checked=localStorage.getItem('wh_snd')!=='0';}catch(e){}
+$('snd').onchange=()=>{try{localStorage.setItem('wh_snd',$('snd').checked?'1':'0')}catch(e){}};
+function beep(kind){if(!$('snd').checked)return;try{ac=ac||new AudioContext();
+  const seq=kind==='ok'?[[880,.09],[1320,.12]]:kind==='already'?[[660,.08],[0,.05],[660,.08]]:[[220,.35]];
+  let t=ac.currentTime;for(const [f,d] of seq){if(f){const o=ac.createOscillator(),g=ac.createGain();o.type=kind==='bad'?'square':'sine';o.frequency.value=f;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d);}t+=d;}}catch(e){}}
+
+const LBL={ok:'已到',pre:'先點到',already:'重複刷',extra:'不在清單',not_found:'認不出來',removed:'已移除',undo:'已取消',manual:'手動標記'};
+let n={};
+function counts(){$('cnt').innerHTML=`本次:刷到 <b>${(n.ok||0)+(n.pre||0)}</b> · 重複 <b>${n.already||0}</b> · 不在清單 <b>${(n.extra||0)+(n.not_found||0)}</b>`;}
+async function loadLog(){if(!cur)return;const id=cur.id;try{const d=await rpc('wh_cn_recent',{p_sheet:id,p_limit:30});if(!cur||cur.id!==id)return;$('log').innerHTML=d.length?d.map(x=>`<div><span class="t">${fmtS(x.scanned_at)}</span><span class="c">${esc(x.code)}</span><span class="r ${x.result}">${LBL[x.result]||esc(x.result)}</span></div>`).join(''):'<div class="muted">還沒有掃描紀錄</div>';}catch(e){}}
+/* 條碼槍輸入:跟出貨掃碼頁同樣做法——欄位唯讀(輸入法不介入),在整頁攔截實體按鍵 */
+const ZY={'ㄅ':'1','ㄉ':'2','ˇ':'3','ˋ':'4','ㄓ':'5','ˊ':'6','˙':'7','ㄚ':'8','ㄞ':'9','ㄢ':'0'};
+const fixZy=v=>String(v).replace(/[ㄅㄉˇˋㄓˊ˙ㄚㄞㄢ]/g,c=>ZY[c]);
+function keyChar(ev){
+  const code=ev.code||'';
+  if(/^[0-9]$/.test(ev.key))return ev.key;
+  if(/^Digit\d$/.test(code))return code.slice(5);
+  if(/^Numpad\d$/.test(code))return code.slice(6);
+  if(/^Key[A-Z]$/.test(code))return code.slice(3);       // 英文字母看實體按鍵位置,注音輸入法開著也不受影響
+  if(/^[a-zA-Z]$/.test(ev.key))return ev.key.toUpperCase();
+  if(ev.keyCode>=48&&ev.keyCode<=57)return String.fromCharCode(ev.keyCode);
+  if(ev.keyCode>=96&&ev.keyCode<=105)return String(ev.keyCode-96);
+  if(ev.keyCode>=65&&ev.keyCode<=90)return String.fromCharCode(ev.keyCode);
+  if(ev.key==='-'||code==='Minus')return '-';
+  return null;
+}
+let lastIn=0;
+const scanOn=()=>!$('app').hidden&&!$('sheet').hidden&&!$('s-scan').hidden&&$('gate').hidden;
+document.addEventListener('keydown',ev=>{
+  if(!scanOn())return;
+  const sc=$('code'),a=document.activeElement;
+  if(a&&a!==sc&&a!==document.body&&/^(SELECT|INPUT|TEXTAREA)$/.test(a.tagName))return;
+  if(ev.ctrlKey||ev.metaKey||ev.altKey)return;
+  if(ev.key==='Enter'||ev.keyCode===13||ev.code==='Enter'||ev.code==='NumpadEnter'||ev.key==='Tab'){ev.preventDefault();const v=sc.value;sc.value='';showRaw(v);if(v.trim())enqueue(v);return;}
+  if(ev.key==='Escape'||ev.key==='Backspace'||ev.key==='Delete'){ev.preventDefault();sc.value='';return;}
+  const ch=keyChar(ev);
+  if(ch===null){if(ev.key&&(ev.key.length===1||ev.key==='Unidentified'||ev.key==='Process'))$('lastraw').textContent='未辨識按鍵:key='+ev.key+' code='+ev.code+' keyCode='+ev.keyCode;return;}
+  ev.preventDefault();const t=Date.now();if(t-lastIn>1500)sc.value='';lastIn=t;sc.value+=ch;
+},true);
+function showRaw(v){$('lastraw').textContent=v?('上一筆收到 '+String(v).length+' 碼:'+v):'';}
+
+/* 依序處理,掃很快也不會漏掉;每一筆都記住是在哪張點貨單刷的。單號裡的「-」要保留:9197066-10 和 9197066-1 是不同箱 */
+const queue=[];let busy=false;
+function enqueue(v,force){const c=fixZy(v).normalize('NFKC').toUpperCase().replace(/[^A-Z0-9-]/g,'');if(c&&cur){queue.push({c,force:!!force,id:cur.id});run();}}
+async function run(){if(busy)return;busy=true;while(queue.length)await scanOne(queue.shift());busy=false;loadLog();if(cur)reload().catch(()=>{});}
+async function scanOne({c,force,id}){
+  const box=$('res'),set=(cls,h,snd)=>{if(snd)beep(snd);if(!cur||cur.id!==id)return;box.className='res '+cls;box.innerHTML=h;};
+  set('',`<p class="muted" style="margin:0">查詢中… ${esc(c)}${queue.length?`(後面還有 ${queue.length} 筆)`:''}</p>`);
+  try{
+    const r=await rpc('wh_cn_receive',{p_sheet:id,p_code:c,p_force:force});if(cur&&cur.id===id){n[r.result]=(n[r.result]||0)+1;counts();}
+    const s=seq(r.code2||r.code1),bx=s!=null?`<p class="box">第 ${s} 箱</p>`:'',oth=r.other?`<p style="margin:8px 0 0"><b>注意:</b>這一箱也在另一張點貨單「${esc(r.other)}」,請確認有沒有點錯單。</p>`:'';
+    if(r.result==='not_found'){set('bad',`<p class="bigt">✕ 認不出這個號碼</p><div class="kv"><span>刷到</span><b>${esc(c)}</b></div><p class="muted" style="margin:8px 0 10px">不像大陸貨的箱號,可能刷到別的條碼。如果確定是這批貨,按下面的按鈕新增。</p><button class="sec" id="force">確定是這批貨,新增</button>`,'bad');if($('force'))$('force').onclick=()=>{$('code').focus();enqueue(c,true);};return;}
+    if(r.result==='extra'){set('bad',`<p class="bigt">✕ 不在清單</p>${bx}<div class="kv"><span>刷到</span><b>${esc(c)}</b></div><p class="muted" style="margin:8px 0 0">物流的檔案沒有列這一箱。已經記下來,請先放一邊。</p>${oth}`,'bad');return;}
+    const kv=`${bx}<div class="kv">${r.code1?`<span>原單號2</span><b>${esc(r.code1)}</b>`:''}${r.code2?`<span>原單號</span><b>${esc(r.code2)}</b>`:''}<span>這張單</span><b style="font-family:inherit">${r.has_file?`已到 ${r.got} / ${r.total}${r.got===r.total?' · 全部到齊 🎉':''}`:`先點到 ${r.got} 箱`}</b></div>`;
+    if(r.result==='pre')set('pre',`<p class="bigt">✓ 先點到</p>${kv}<p class="muted" style="margin:8px 0 0">還沒匯入物流檔案,先記到貨。</p>${oth}`,'ok');
+    else if(r.result==='ok')set('ok',`<p class="bigt">✓ 已到</p>${kv}${r.qty>1?`<p style="margin:8px 0 0"><b>注意:</b>這個單號有 ${r.qty} 件,請確認件數。</p>`:''}`,'ok');
+    else set('already',`<p class="bigt">! 已經刷過了</p>${kv}<p class="muted" style="margin:8px 0 0">第一次刷的時間:${fmtS(r.received_at)}</p>`,'already');
+  }catch(e){set('bad',`<p class="bigt">沒有成功</p><p class="muted" style="margin:0">${esc(e.message)},請再刷一次。(${esc(c)})</p>`,'bad');}
+}
+function sendManual(){const v=$('manual').value;$('manual').value='';showRaw(v);if(v.trim())enqueue(v);$('manual').blur();$('code').focus();}
+$('mbtn').onclick=sendManual;
+$('manual').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();sendManual();}});
+document.addEventListener('click',e=>{if(scanOn()&&!e.target.closest('input,button,a,label,select'))$('code').focus();});
+counts();
+/* 登入後才載入;網址帶 #s編號 會直接打開那張點貨單 */
+let started=false;
+function start(){if(started||$('app').hidden)return;started=true;const m=location.hash.match(/^#s(\d+)$/);if(m)openSheet(+m[1]);else openTab('list');}
+new MutationObserver(()=>{if($('app').hidden)started=false;else start();}).observe($('app'),{attributes:true,attributeFilter:['hidden']});start();
+</script></body></html>
