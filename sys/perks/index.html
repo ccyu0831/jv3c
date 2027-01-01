@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>員工購物金管理</title>
+<link rel="stylesheet" href="../../assets/base.css"><link rel="stylesheet" href="../../assets/perks.css">
+<style>#amt input{width:96px;text-align:right;padding:8px}#amt th button{margin-left:2px}.pw{display:grid;grid-template-columns:130px 1fr 1fr auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.pw:last-of-type{border:0}@media(max-width:640px){.pw{grid-template-columns:1fr}}</style>
+</head><body><main>
+<a class="back" href="../">← 回系統管理</a>
+<div id="vLogin" hidden><h1>員工購物金管理</h1><p class="sub">請輸入管理密碼</p>
+<div class="card"><label class="l" for="pw">管理密碼</label><input id="pw" type="password" autocomplete="current-password">
+<div class="msg bad" id="lmsg"></div><button class="pri" id="lbtn">登入</button></div></div>
+<div id="vDenied" hidden><h1>員工購物金管理</h1><div class="card">這個帳號沒有管理權限。<button class="sec" id="out2" style="margin-left:8px">登出</button></div></div>
+
+<div id="vApp" hidden>
+<div class="row"><h1>員工購物金管理</h1><button class="sec" id="out">登出</button></div>
+<div class="tabs" id="tabs" style="margin-top:14px"><button data-v="emp" class="on">員工名單</button><button data-v="amt">購物金金額</button><button data-v="buy">購買紀錄</button><button data-v="set">密碼與商品</button></div>
+
+<section id="v-emp">
+<div class="stats" id="stats"></div><div id="ewarn"></div>
+<div class="acts" style="margin:0 0 14px"><button class="btn" id="imp">匯入員工資料 Excel</button><button class="sec" id="add" style="padding:9px 16px">＋ 新增一位</button><input type="file" id="ifile" accept=".xlsx,.xls" hidden></div>
+<div class="msg" id="emsg" role="status"></div>
+<div class="card" id="prev" hidden></div>
+<form class="card" id="form" hidden><h2 id="f_t"></h2><div class="fg">
+<div><label class="l" for="f_no">員工編號</label><input class="f" id="f_no" maxlength="20" required></div><div><label class="l" for="f_name">姓名</label><input class="f" id="f_name" maxlength="40" required></div>
+<div><label class="l" for="f_dept">部門</label><input class="f" id="f_dept" list="dl_d" required></div><div><label class="l" for="f_title">職務</label><input class="f" id="f_title" list="dl_t" required></div>
+<div><label class="l" for="f_hire">到職日</label><input class="f" id="f_hire" type="date" required></div><div><label class="l" for="f_leave">離職日（在職不用填）</label><input class="f" id="f_leave" type="date"></div></div>
+<datalist id="dl_d"></datalist><datalist id="dl_t"></datalist>
+<div class="acts"><button class="btn">儲存</button><button type="button" class="sec" id="f_x">取消</button><button type="button" class="lk" id="f_del" style="color:var(--bad);margin-left:auto">刪除</button></div></form>
+<div class="fg" style="margin-bottom:12px"><div><label class="l" for="e_q">搜尋</label><input class="f" id="e_q" placeholder="編號或姓名"></div><div><label class="l" for="e_d">部門</label><select class="f" id="e_d"></select></div><div><label class="l" for="e_s">狀態</label><select class="f" id="e_s"><option value="in">在職</option><option value="left">離職</option><option value="all">全部</option></select></div></div>
+<div class="tw"><table><thead><tr><th>編號</th><th>姓名</th><th>部門</th><th>職務</th><th>到職日</th><th>年資</th><th class="n">購物金</th><th class="n">已用</th><th class="n">剩餘</th><th>用到</th><th></th></tr></thead><tbody id="etb"></tbody></table></div>
+</section>
+
+<section id="v-amt" hidden>
+<div class="info">每個職務照年資填金額。空白的格子會沿用左邊的金額；整列都空白，代表這個職務還沒設定，不能登記購買。不給購物金請填 0。</div>
+<div class="tw"><table id="amt"></table></div>
+<div class="acts"><button class="btn" id="a_save">儲存金額</button><button class="sec" id="a_add" style="padding:9px 16px">＋ 新增年資級距</button><span class="msg" id="amsg" role="status" style="margin:0"></span></div>
+<p class="muted small">金額改了之後，本期還沒用的額度會立刻照新金額算；已登記的購買紀錄不會變。</p>
+</section>
+
+<section id="v-buy" hidden>
+<div class="fg" style="margin-bottom:12px"><div><label class="l" for="b_f">日期從</label><input class="f" id="b_f" type="date"></div><div><label class="l" for="b_t">到</label><input class="f" id="b_t" type="date"></div><div><label class="l" for="b_q">搜尋</label><input class="f" id="b_q" placeholder="員工、商品、地點"></div><div><button class="sec" id="b_x" style="padding:10px 16px">下載 Excel</button></div></div>
+<div class="stats" id="bstats"></div><div class="msg" id="bmsg"></div>
+<div class="tw"><table><thead><tr><th>日期</th><th>員工</th><th>商品</th><th class="n">總額</th><th class="n">購物金</th><th class="n">自付</th><th>地點</th><th>登記人</th><th></th></tr></thead><tbody id="btb"></tbody></table></div>
+</section>
+
+<section id="v-set" hidden>
+<div class="card"><h2>登記頁密碼</h2><p class="muted small" style="margin:0">人資可以看全部員工，店長只看自己店。每一組都要不一樣，至少 6 個字。</p><div id="pws"></div><div class="msg" id="pmsg" role="status"></div></div>
+<div class="card"><h2>商品清單</h2><p style="margin:0 0 4px" id="pcnt"></p><p class="muted small" style="margin:0">選莫比克匯出的「商品列表」，只會留下 JV3C、JOURVAL 的商品，並取代原本的清單。登記時會帶出莫比克的售價，可以再改成員工價。</p>
+<div class="acts"><button class="btn" id="pimp">匯入商品列表 Excel</button><input type="file" id="pfile" accept=".xlsx,.xls" hidden></div><div class="msg" id="gmsg" role="status"></div></div>
+</section>
+</div>
+<p class="ver">版本更新:2027/01/01 18:40</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+const sb=supabase.createClient('https://aysqixafbevuslimnbkc.supabase.co','sb_publishable__vC0NiiQFsXdvX0E_ykeYQ_MUMgmlLU',{auth:{persistSession:true,autoRefreshToken:true}});
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const nt=n=>'$'+Number(n).toLocaleString('en-US'),dt=s=>s?s.slice(0,10).replace(/-/g,'/'):'',yr=m=>m===6?'滿半年':`滿 ${m/12} 年`;
+const before=s=>{const d=new Date(s+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-1);return dt(d.toISOString());};
+const uniq=a=>[...new Set(a.filter(Boolean))].sort((x,y)=>x.localeCompare(y,'zh-Hant'));
+const say=(id,t,ok)=>{$(id).className='msg '+(ok?'ok':'bad');$(id).textContent=t;};
+async function rpc(f,b){const {data,error}=await sb.rpc(f,b);if(error)throw new Error(error.message==='forbidden'?'登入已過期，請重新登入':error.message);return data;}
+function show(v){['vLogin','vDenied','vApp'].forEach(x=>$(x).hidden=x!==v);}
+let D=null,tiers=[],amt={},buys=[],editing=null,pend=null;
+async function boot(){const {data}=await sb.auth.getSession();if(!data.session){show('vLogin');$('pw').focus();return;}
+  const {data:ok,error}=await sb.rpc('is_admin');if(error||!ok){show('vDenied');return;}show('vApp');try{await load();}catch(e){say('emsg',e.message);}}
+async function load(){D=await rpc('perk_admin_load');tiers=[...D.tiers];amt={};for(const a of D.amounts)(amt[a.title]=amt[a.title]||{})[a.months]=a.amount;drawE();drawA();drawS();}
+const inJob=e=>e.state!=='left';
+function age(h){const t=D.today;let m=(+t.slice(0,4)-+h.slice(0,4))*12+(+t.slice(5,7)-+h.slice(5,7));if(t.slice(8)<h.slice(8))m--;if(m<0)return '未到職';return (m>=12?Math.floor(m/12)+' 年 ':'')+(m%12)+' 個月';}
+
+/* 員工 */
+function drawE(){
+  const a=D.employees,on=a.filter(inJob),by={};on.forEach(e=>by[e.dept]=(by[e.dept]||0)+1);
+  $('stats').innerHTML=`<span>在職 <b>${on.length}</b> 人</span>`+Object.entries(by).sort((x,y)=>y[1]-x[1]).map(([k,v])=>`<span>${esc(k||'沒有部門')} <b style="font-size:16px">${v}</b></span>`).join('');
+  const un=uniq(on.filter(e=>e.state==='unset').map(e=>e.title||'（沒有職務）')),ns=D.access.filter(x=>x.dept&&!on.some(e=>e.dept===x.dept));
+  $('ewarn').innerHTML=!a.length?'<div class="info">還沒有員工。請匯入每月算薪資用的「員工資料.xlsx」，只會存編號、姓名、部門、職務、到職日、離職日。</div>'
+    :(un.length?`<div class="warn">這些職務還沒設定金額：${un.map(esc).join('、')}</div>`:'')+(ns.length?`<div class="warn">找不到部門名稱「${ns.map(x=>esc(x.dept)).join('、')}」的員工，${ns.map(x=>esc(x.label)).join('、')}的店長會看不到人。</div>`:'');
+  const d=$('e_d').value;$('e_d').innerHTML='<option value="">全部</option>'+uniq(a.map(e=>e.dept)).map(x=>`<option${x===d?' selected':''}>${esc(x)}</option>`).join('');
+  $('dl_d').innerHTML=uniq(a.map(e=>e.dept)).map(x=>`<option value="${esc(x)}">`).join('');$('dl_t').innerHTML=titles().map(x=>`<option value="${esc(x)}">`).join('');rowsE();
+}
+function rowsE(){const q=$('e_q').value.trim(),d=$('e_d').value,s=$('e_s').value;
+  const l=D.employees.filter(e=>(!q||e.emp_no.includes(q)||e.name.includes(q))&&(!d||e.dept===d)&&(s==='all'||(s==='in')===inJob(e)));
+  $('etb').innerHTML=l.map(e=>`<tr><td>${esc(e.emp_no)}</td><td>${esc(e.name)}</td><td>${esc(e.dept)}</td><td>${esc(e.title)}</td><td>${dt(e.hire_date)}</td><td>${e.state==='left'?dt(e.leave_date)+' 離職':age(e.hire_date)}</td>`+
+   (e.state==='ok'?`<td class="n">${nt(e.quota)}</td><td class="n">${nt(e.used)}</td><td class="n"><b>${nt(e.left)}</b></td><td>${before(e.c_end)}</td>`:`<td colspan="4" class="muted">${e.state==='early'?dt(e.first_day)+' 開始有':e.state==='unset'?'職務還沒設定金額':'—'}</td>`)+
+   `<td><button class="lk" data-e="${esc(e.emp_no)}">編輯</button></td></tr>`).join('')||'<tr><td colspan="11" class="muted">沒有資料</td></tr>';}
+['e_q','e_d','e_s'].forEach(i=>$(i).oninput=rowsE);
+function form(e){editing=e;$('form').hidden=false;$('f_t').textContent=e?'編輯員工':'新增員工';$('f_no').value=e?e.emp_no:'';$('f_no').readOnly=!!e;$('f_name').value=e?e.name:'';$('f_dept').value=e?e.dept:'';$('f_title').value=e?e.title:'';$('f_hire').value=e?e.hire_date:'';$('f_leave').value=e&&e.leave_date||'';$('f_del').hidden=!e;$('form').scrollIntoView({block:'center'});$(e?'f_name':'f_no').focus({preventScroll:true});}
+$('etb').onclick=e=>{const b=e.target.closest('[data-e]');if(b)form(D.employees.find(x=>x.emp_no===b.dataset.e));};$('add').onclick=()=>form(null);$('f_x').onclick=()=>$('form').hidden=true;
+$('form').onsubmit=async ev=>{ev.preventDefault();const r={emp_no:$('f_no').value.trim(),name:$('f_name').value.trim(),dept:$('f_dept').value.trim(),title:$('f_title').value.trim(),hire_date:$('f_hire').value,leave_date:$('f_leave').value||null};
+  if(!editing&&D.employees.some(x=>x.emp_no===r.emp_no)){say('emsg','這個員工編號已經有了');return;}
+  if(!/^[\w-]{1,20}$/.test(r.emp_no)){say('emsg','員工編號只能是英文、數字');return;}
+  if(r.leave_date&&r.leave_date<r.hire_date){say('emsg','離職日不能早於到職日');return;}
+  try{await rpc('perk_admin_emp_save',{p_rows:[r]});$('form').hidden=true;await load();say('emsg','已儲存',1);}catch(e){say('emsg',e.message);}};
+$('f_del').onclick=async()=>{if(!confirm(`確定要刪除「${editing.name}」嗎？離職的人請改填離職日，不用刪除。`))return;try{await rpc('perk_admin_emp_delete',{p_emp:editing.emp_no});$('form').hidden=true;await load();say('emsg','已刪除',1);}catch(e){say('emsg',e.message);}};
+
+/* 匯入員工：只讀 6 個欄位，其他欄位不離開這台電腦 */
+const hk=s=>String(s??'').replace(/\s/g,'');
+function toDate(v){if(v==null||v==='')return null;if(typeof v==='number'){const d=XLSX.SSF.parse_date_code(v);return d?`${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`:undefined;}
+  const m=String(v).trim().match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/);if(!m)return undefined;const s=`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`,d=new Date(s+'T00:00:00Z');return !isNaN(d)&&d.toISOString().slice(0,10)===s?s:undefined;}
+async function sheets(f){const wb=XLSX.read(await f.arrayBuffer());return wb.SheetNames.map(n=>XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:null,raw:true}));}
+$('imp').onclick=()=>$('ifile').click();
+$('ifile').onchange=async()=>{const f=$('ifile').files[0];$('ifile').value='';if(!f)return;$('prev').hidden=true;
+  try{let got=null;for(const rows of await sheets(f)){for(let i=0;i<Math.min(5,rows.length);i++){const h=rows[i].map(hk),c={no:h.findIndex(x=>x.startsWith('員工編號')),name:h.indexOf('中文姓名'),dept:h.indexOf('部門'),title:h.indexOf('職稱'),hire:h.indexOf('到職日期'),leave:h.indexOf('離職日期')};
+      if([c.no,c.name,c.dept,c.title,c.hire].every(x=>x>=0)){got={c,rows:rows.slice(i+1)};break;}}if(got)break;}
+    if(!got)throw new Error('找不到欄位，檔案需要有：員工編號、中文姓名、部門、職稱、到職日期');
+    const {c}=got,out=[],bad=[],seen=new Set();
+    got.rows.forEach((r,i)=>{const no=String(r[c.no]??'').trim();if(!no)return;const e={emp_no:no,name:String(r[c.name]??'').trim(),dept:String(r[c.dept]??'').trim(),title:String(r[c.title]??'').trim(),hire_date:toDate(r[c.hire]),leave_date:c.leave>=0?toDate(r[c.leave]):null};
+      if(!e.name||!e.hire_date||e.leave_date===undefined||!/^[\w-]{1,20}$/.test(no)||(e.leave_date&&e.leave_date<e.hire_date))bad.push(no+' '+e.name);else if(seen.has(no))bad.push(no+' 編號重複');else{seen.add(no);out.push(e);}});
+    if(!out.length)throw new Error('檔案裡沒有可以匯入的員工');
+    const old=Object.fromEntries(D.employees.map(e=>[e.emp_no,e])),L={name:'姓名',dept:'部門',title:'職務',hire_date:'到職日',leave_date:'離職日'};
+    const nw=out.filter(e=>!old[e.emp_no]),ch=out.filter(e=>old[e.emp_no]).map(e=>({e,d:Object.keys(L).filter(k=>(e[k]||'')!==(old[e.emp_no][k]||''))})).filter(x=>x.d.length),miss=D.employees.filter(e=>inJob(e)&&!e.leave_date&&!seen.has(e.emp_no));
+    pend=[...nw,...ch.map(x=>x.e)];
+    const sh=v=>/^\d{4}-/.test(v||'')?dt(v):v||'空白';
+    $('prev').innerHTML=`<h2>匯入前確認</h2><div class="stats"><span>檔案裡 <b>${out.length}</b> 人</span><span>新增 <b>${nw.length}</b></span><span>有變更 <b>${ch.length}</b></span><span>沒變 <b>${out.length-nw.length-ch.length}</b></span></div>
+     ${bad.length?`<div class="warn">這些資料不完整，不會匯入：${bad.map(esc).join('、')}</div>`:''}
+     ${nw.length?`<p><b>新增：</b>${nw.map(e=>esc(e.name)).join('、')}</p>`:''}${ch.length?`<p><b>變更：</b><br>${ch.map(x=>esc(x.e.name)+'：'+x.d.map(k=>`${L[k]} ${esc(sh(old[x.e.emp_no][k]))} → ${esc(sh(x.e[k]))}`).join('、')).join('<br>')}</p>`:''}
+     ${miss.length?`<div class="warn">系統裡有、這個檔案沒有：${miss.map(e=>esc(e.name)).join('、')}。如果已離職，匯入後請按「編輯」填離職日。</div>`:''}
+     <div class="acts"><button class="btn" id="p_ok"${pend.length?'':' disabled'}>${pend.length?`確認匯入 ${pend.length} 人`:'沒有需要更新的資料'}</button><button class="sec" id="p_x">取消</button></div>`;
+    $('prev').hidden=false;$('emsg').textContent='';$('p_x').onclick=()=>$('prev').hidden=true;
+    $('p_ok').onclick=async()=>{$('p_ok').disabled=true;try{const n=await rpc('perk_admin_emp_save',{p_rows:pend});$('prev').hidden=true;await load();say('emsg',`已匯入 ${n} 人`,1);}catch(e){say('emsg',e.message);$('p_ok').disabled=false;}};
+  }catch(e){say('emsg',e.message);}};
+
+/* 金額 */
+const titles=()=>uniq([...D.employees.filter(inJob).map(e=>e.title),...Object.keys(amt)]);
+function drawA(){const t=titles();
+  $('amt').innerHTML=`<thead><tr><th>職務</th><th class="n">在職人數</th>${tiers.map(m=>`<th>${yr(m)}<button class="lk" data-rm="${m}" aria-label="移除${yr(m)}">×</button></th>`).join('')}</tr></thead><tbody>`+
+  (t.map(x=>`<tr data-t="${esc(x)}"><td>${esc(x)}</td><td class="n">${D.employees.filter(e=>inJob(e)&&e.title===x).length}</td>${tiers.map(m=>`<td><input class="f" inputmode="numeric" data-m="${m}" aria-label="${esc(x)} ${yr(m)}" value="${amt[x]?.[m]??''}"></td>`).join('')}</tr>`).join('')||`<tr><td class="muted" colspan="${tiers.length+2}">請先匯入員工名單，這裡會列出所有職務</td></tr>`)+'</tbody>';ph();}
+function ph(){document.querySelectorAll('#amt tbody tr[data-t]').forEach(r=>{let p='';r.querySelectorAll('input').forEach(i=>{i.placeholder=p;if(i.value.trim())p=i.value.trim();});});}
+$('amt').oninput=e=>{const i=e.target,t=i.closest('tr').dataset.t,v=i.value.normalize('NFKC').replace(/,/g,'').trim();(amt[t]=amt[t]||{})[i.dataset.m]=v;ph();say('amsg','有修改，還沒儲存');};
+$('amt').onclick=e=>{const b=e.target.closest('[data-rm]');if(!b)return;const m=+b.dataset.rm;if(tiers.length<2){say('amsg','至少要留一個級距');return;}if(Object.values(amt).some(x=>x[m]!=null&&x[m]!=='')&&!confirm(`「${yr(m)}」已經有金額，確定要移除嗎？`))return;tiers=tiers.filter(x=>x!==m);Object.values(amt).forEach(x=>delete x[m]);drawA();say('amsg','有修改，還沒儲存');};
+$('a_add').onclick=()=>{const v=(prompt('要新增滿幾年？（半年請輸入 0.5）')||'').normalize('NFKC').trim();if(!v)return;const m=+v*12;if(m!==6&&!(m>=12&&m%12===0&&m<=600)){say('amsg','請輸入 0.5 或整數年');return;}if(!tiers.includes(m)){tiers.push(m);tiers.sort((a,b)=>a-b);drawA();say('amsg','有修改，還沒儲存');}};
+$('a_save').onclick=async()=>{const rows=[];for(const [t,x] of Object.entries(amt))for(const m of tiers){const v=String(x[m]??'').trim();if(v==='')continue;if(!/^\d+$/.test(v)||+v>1000000){say('amsg',`「${t}」${yr(m)}的金額要填數字`);return;}rows.push({title:t,months:m,amount:+v});}
+  $('a_save').disabled=true;try{await rpc('perk_admin_amounts_save',{p_tiers:tiers,p_rows:rows});await load();say('amsg','已儲存',1);}catch(e){say('amsg',e.message);}$('a_save').disabled=false;};
+
+/* 購買紀錄 */
+async function loadB(){try{buys=await rpc('perk_admin_purchases',{p_from:$('b_f').value||null,p_to:$('b_t').value||null});$('bmsg').textContent='';rowsB();}catch(e){say('bmsg',e.message);}}
+const pick=()=>{const q=$('b_q').value.trim().toLowerCase();return buys.filter(p=>!q||[p.emp_no,p.name,p.place,p.by_name,...p.items.map(i=>i.code+i.name)].join(' ').toLowerCase().includes(q));};
+function rowsB(){const l=pick(),v=l.filter(p=>!p.voided_at),s=k=>v.reduce((a,p)=>a+p[k],0);
+  $('bstats').innerHTML=`<span><b>${v.length}</b> 筆</span><span>總額 <b>${nt(s('total'))}</b></span><span>購物金 <b>${nt(s('credit'))}</b></span><span>自付 <b>${nt(s('self_pay'))}</b></span>`;
+  $('btb').innerHTML=l.map(p=>`<tr class="${p.voided_at?'void':''}"><td>${dt(p.bought_on)}</td><td>${esc(p.name)}<br><span class="muted small">${esc(p.emp_no)}</span></td><td class="wrap x">${p.items.map(i=>`${esc(i.name)} <span class="muted small">${esc(i.spec)}</span> × ${i.qty}`).join('<br>')}</td><td class="n x">${nt(p.total)}</td><td class="n x">${nt(p.credit)}</td><td class="n x">${nt(p.self_pay)}</td><td>${esc(p.place)}</td><td>${esc(p.by_name)}</td><td>${p.voided_at?`已作廢<br><span class="small">${esc(p.void_reason)}</span>`:`<button class="lk" data-v="${p.id}">作廢</button>`}</td></tr>`).join('')||'<tr><td colspan="9" class="muted">沒有紀錄</td></tr>';}
+$('b_f').onchange=$('b_t').onchange=loadB;$('b_q').oninput=rowsB;
+$('btb').onclick=async e=>{const b=e.target.closest('[data-v]');if(!b)return;const why=prompt('作廢原因？（購物金會退回）');if(!why||!why.trim())return;try{await rpc('perk_admin_void',{p_id:+b.dataset.v,p_by:'管理',p_reason:why});await load();await loadB();}catch(x){say('bmsg',x.message);}};
+$('b_x').onclick=()=>{const safe=v=>/^[=+\-@]/.test(String(v))?"'"+v:v;const o=[['購買日期','員工編號','姓名','部門','購買時職務','商品編號','商品名稱','規格','數量','單價','小計','整筆總額','整筆購物金','整筆自付','地點','登記人','備註','狀態']];
+  for(const p of pick())p.items.forEach((i,n)=>o.push([dt(p.bought_on),p.emp_no,p.name,p.dept,p.title,i.code,i.name,i.spec,i.qty,i.price,i.qty*i.price,n?'':p.total,n?'':p.credit,n?'':p.self_pay,p.place,p.by_name,p.note,p.voided_at?'已作廢：'+p.void_reason:''].map(safe)));
+  const ws=XLSX.utils.aoa_to_sheet(o);ws['!cols']=[12,10,10,10,12,16,34,16,6,8,8,10,10,10,12,10,20,16].map(wch=>({wch}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'員工購物紀錄');XLSX.writeFile(wb,`員工購物紀錄_${D.today.replace(/-/g,'')}.xlsx`);};
+
+/* 密碼與商品 */
+function drawS(){$('pcnt').innerHTML=D.products?`目前有 <b>${D.products.toLocaleString()}</b> 個品項。`:'還沒有商品。沒匯入也可以登記，只是要自己打商品名稱。';
+  $('pws').innerHTML=D.access.map(a=>`<div class="pw" data-s="${a.scope}"><div><b>${esc(a.label)}</b><br><span class="small ${a.is_set?'':'muted'}"${a.is_set?' style="color:#16a34a"':''}>${a.is_set?'已設定':'尚未設定'}</span></div><input type="password" autocomplete="new-password" placeholder="新密碼" aria-label="${esc(a.label)}新密碼"><input type="password" autocomplete="new-password" placeholder="再輸入一次" aria-label="${esc(a.label)}再輸入一次"><button class="sec" style="padding:10px 16px">${a.is_set?'更換':'設定'}</button></div>`).join('');}
+$('pws').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const r=b.closest('.pw'),[x,y]=r.querySelectorAll('input');if(x.value.length<6){say('pmsg','密碼至少 6 個字');return;}if(x.value!==y.value){say('pmsg','兩次輸入的密碼不一樣');return;}
+  b.disabled=true;try{await rpc('perk_admin_set_password',{p_scope:r.dataset.s,p_new:x.value});await load();say('pmsg','已儲存',1);}catch(z){say('pmsg',z.message);b.disabled=false;}};
+$('pimp').onclick=()=>$('pfile').click();
+$('pfile').onchange=async()=>{const f=$('pfile').files[0];$('pfile').value='';if(!f)return;say('gmsg','讀取中…',1);
+  try{const rows=(await sheets(f))[0]||[],h=(rows[0]||[]).map(hk),c={code:h.indexOf('商品編號'),name:h.indexOf('商品名稱'),a:h.indexOf('樣式'),b:h.indexOf('尺寸'),price:h.indexOf('售價'),st:h.findIndex(x=>x.startsWith('銷售模式')),bar:h.indexOf('品項條碼')};
+    if(c.code<0||c.name<0||c.bar<0)throw new Error('這不是莫比克的商品列表（需要有商品編號、商品名稱、品項條碼）');
+    const out=rows.slice(1).filter(r=>r[c.bar]&&(/^JV/i.test(r[c.code])||/JV3C|JOURVAL/i.test(r[c.name]))).map(r=>{const p=c.price<0||r[c.price]==null||r[c.price]===''?NaN:+r[c.price];return {barcode:String(r[c.bar]).trim(),code:String(r[c.code]).trim(),name:String(r[c.name]).trim(),spec:[r[c.a],r[c.b]].filter(x=>x!=null&&x!==''&&x!=='F').join('／'),price:isNaN(p)?null:Math.round(p),status:String(r[c.st]??'')};});
+    const n=await rpc('perk_admin_products_import',{p_rows:out});await load();say('gmsg',`已匯入 ${n.toLocaleString()} 個品項`,1);}catch(e){say('gmsg',e.message);}};
+
+$('tabs').onclick=e=>{const v=e.target.dataset.v;if(!v)return;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b===e.target));['emp','amt','buy','set'].forEach(x=>$('v-'+x).hidden=x!==v);if(v==='buy')loadB();};
+$('lbtn').onclick=async()=>{$('lmsg').textContent='';$('lbtn').disabled=true;const {error}=await sb.auth.signInWithPassword({email:'admin1234@jv3c.com',password:$('pw').value});$('lbtn').disabled=false;if(error){$('lmsg').textContent='密碼不對';return;}$('pw').value='';boot();};
+$('pw').onkeydown=e=>{if(e.key==='Enter')$('lbtn').click();};
+$('out').onclick=$('out2').onclick=async()=>{await sb.auth.signOut();boot();};
+boot();
+</script></body></html>

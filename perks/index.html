@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>員工購物</title>
+<link rel="stylesheet" href="../assets/base.css"><link rel="stylesheet" href="../assets/perks.css">
+<style>
+main{max-width:760px}
+.sg{border:1px solid var(--line);border-radius:12px;background:var(--card);margin-top:8px;max-height:320px;overflow:auto}
+.sg button{display:flex;gap:10px;width:100%;text-align:left;font:inherit;padding:11px 14px;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;cursor:pointer;align-items:baseline}
+.sg button:last-child{border-bottom:0}.sg button:hover,.sg button:focus-visible{background:var(--accbg);outline:none}
+.sg .r{margin-left:auto;color:var(--mut);font-size:13px;flex:none}
+.bal{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 10px}
+.bal div{border:1px solid var(--line);border-radius:12px;padding:10px 14px}.bal span{display:block;color:var(--mut);font-size:13px}
+.bal b{font-size:22px;font-variant-numeric:tabular-nums}.bal .k{border-color:var(--acc);background:var(--accbg)}.bal .k b{color:var(--acc);font-size:30px;line-height:1.15}
+.it{display:grid;grid-template-columns:1fr 76px 100px 84px 36px;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.it .nm{min-width:0}.it .nm small{display:block;color:var(--mut)}.it input.f{padding:8px;text-align:right}
+.it .x{border:0;background:none;color:var(--mut);font-size:22px;cursor:pointer}
+.it label{font-size:12px;color:var(--mut);display:block}
+.tot{display:grid;grid-template-columns:1fr auto;gap:4px 16px;margin:12px 0;font-size:16px}.tot b{text-align:right;font-variant-numeric:tabular-nums}
+.h{padding:12px 0;border-bottom:1px solid var(--line)}.h:last-child{border-bottom:0;padding-bottom:0}.h .top{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap}
+@media(max-width:560px){.it{grid-template-columns:1fr 1fr 1fr 32px}.it .nm{grid-column:1/-1}.bal b{font-size:18px}.bal .k b{font-size:22px}.bal div{padding:10px}}
+</style></head><body><main>
+<a class="back" href="../">← 回首頁</a>
+<div id="gate" hidden><h1>員工購物</h1><p class="sub">請輸入人資或店長的密碼</p>
+<div class="card"><label class="l" for="gpw">進入密碼</label><input id="gpw" type="password" autocomplete="off">
+<div class="msg bad" id="gmsg" role="alert"></div><button class="pri" id="gbtn">進入</button></div></div>
+
+<div id="app" hidden>
+<div class="row"><h1>員工購物</h1><button class="sec" id="lock">登出</button></div>
+<p class="sub" id="who"></p>
+<div class="card"><label class="l" for="q">員工編號或姓名</label><input class="f" id="q" type="text" autocomplete="off" placeholder="輸入編號或名字">
+<div class="sg" id="sg" hidden></div><div class="msg" id="qmsg" role="status"></div></div>
+
+<div id="person" hidden>
+<div class="card"><div class="row"><div><h2 id="p_name" style="margin:0"></h2><span class="muted small" id="p_sub"></span></div></div>
+<div class="bal" id="bal"></div><div id="p_note"></div></div>
+
+<div class="card" id="buy"><h2>登記購買</h2>
+<div class="fg" style="margin-bottom:12px"><div><label class="l" for="b_date">購買日期</label><input class="f" id="b_date" type="date"></div>
+<div id="placeBox"><label class="l" for="b_place">購買地點</label><select class="f" id="b_place"><option>總公司</option><option>中原店</option><option>八德店</option><option>桃園站前店</option></select></div>
+<div><label class="l" for="b_by">登記人</label><input class="f" id="b_by" type="text" maxlength="20" placeholder="你的名字"></div></div>
+<label class="l" for="pq">加入商品（輸入商品編號、名稱，或刷條碼）</label>
+<input class="f" id="pq" type="text" autocomplete="off" placeholder="例如 JV020013">
+<div class="sg" id="psg" hidden></div>
+<button class="lk" id="manual" style="margin-top:6px">找不到商品？手動加入</button>
+<div id="items"></div>
+<div class="tot" id="tot" hidden></div>
+<label class="l" for="b_note" style="margin-top:10px">備註（可以不填）</label><input class="f" id="b_note" type="text" maxlength="200">
+<div class="msg" id="bmsg" role="alert"></div><button class="pri" id="save" style="margin-top:0">儲存</button></div>
+
+<div class="card"><h2>購買紀錄</h2><div id="hist"></div></div>
+</div></div>
+<p class="ver">版本更新:2027/01/01 18:40</p>
+</main><script>
+const URL_='https://aysqixafbevuslimnbkc.supabase.co',KEY='sb_publishable__vC0NiiQFsXdvX0E_ykeYQ_MUMgmlLU';
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const SK='pw_perks',store={get(){try{return sessionStorage.getItem(SK)||''}catch(e){return pwMem}},set(v){pwMem=v;try{v?sessionStorage.setItem(SK,v):sessionStorage.removeItem(SK)}catch(e){}}};let pwMem='';
+const nt=n=>'$'+Number(n).toLocaleString('en-US'),dt=s=>s?s.slice(0,10).replace(/-/g,'/'):'';
+const today=()=>new Date(Date.now()+288e5).toISOString().slice(0,10);
+const before=s=>{const d=new Date(s+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-1);return dt(d.toISOString());};
+const nk=s=>String(s??'').normalize('NFKC').replace(/\s/g,'').toLowerCase();
+const uuid=()=>crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(+c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>+c/4).toString(16));
+async function rpc(fn,b){
+  let r;try{r=await fetch(URL_+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({...b,p_key:store.get()})});}
+  catch(e){throw new Error('連線失敗，請確認網路');}
+  const t=await r.text();
+  if(!r.ok){if(/access_denied/.test(t)){const e=new Error('密碼不對');e.denied=1;throw e;}let m='';try{m=JSON.parse(t).message}catch(e){}throw new Error(m||'HTTP '+r.status);}
+  return t?JSON.parse(t):null;
+}
+let me=null,people=[],prods=[],cur=null,quote=null,items=[],client=uuid(),seq=0;
+function gate(t){$('app').hidden=true;$('gate').hidden=false;$('gmsg').textContent=t||'';$('gpw').focus();}
+function fail(e,el){if(e.denied){store.set('');gate('密碼已更換，請重新輸入');return;}el.className='msg bad';el.textContent=e.message;}
+async function enter(){
+  me=await rpc('perk_login');people=await rpc('perk_people');
+  $('gate').hidden=true;$('app').hidden=false;
+  $('who').textContent=me.dept?`${me.label}，只會顯示自己店的員工（${people.length} 人）`:`${me.label}，可以查全部員工（${people.length} 人）`;
+  $('placeBox').hidden=!!me.dept;closeP();$('q').value='';$('q').focus();sug();
+  rpc('perk_product_list').then(l=>{prods=l.map(a=>({barcode:a[0],code:a[1],name:a[2],spec:a[3],price:a[4],status:a[5],k:nk(a[1]+a[2]+a[3]),b:nk(a[0])}));}).catch(()=>{});
+}
+$('gbtn').onclick=async()=>{const v=$('gpw').value;if(!v)return;$('gbtn').disabled=true;$('gmsg').textContent='';store.set(v);
+  try{await enter();$('gpw').value='';}catch(e){store.set('');$('gmsg').textContent=e.message;}$('gbtn').disabled=false;};
+$('gpw').onkeydown=e=>{if(e.key==='Enter')$('gbtn').click();};
+$('lock').onclick=()=>{store.set('');closeP();people=[];gate('');};
+function closeP(){cur=null;quote=null;items=[];seq++;$('person').hidden=true;}
+
+/* 找員工 */
+function sug(){
+  const v=nk($('q').value),box=$('sg');$('qmsg').textContent='';
+  const l=people.filter(p=>!v||nk(p.emp_no).includes(v)||nk(p.name).includes(v));
+  box.hidden=!l.length||(!!cur&&!v);
+  box.innerHTML=l.slice(0,60).map(p=>`<button data-e="${esc(p.emp_no)}"><b>${esc(p.name)}</b><span class="muted">${esc(p.emp_no)}</span><span class="r">${esc(p.dept)}・${esc(p.title)}</span></button>`).join('');
+  if(!l.length){$('qmsg').className='msg bad';$('qmsg').textContent=people.length?'找不到這位員工':'還沒有員工名單，請先到系統管理匯入';}
+  return l;
+}
+$('q').oninput=sug;$('q').onfocus=()=>{$('q').select();};
+$('q').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){const v=nk($('q').value),l=sug();const x=l.find(p=>nk(p.emp_no)===v)||(l.length===1?l[0]:null);if(x)openP(x.emp_no);}};
+$('sg').onclick=e=>{const b=e.target.closest('button');if(b)openP(b.dataset.e);};
+async function openP(id){
+  if(items.length&&!confirm('這筆購買還沒儲存，確定要換人嗎？'))return;
+  const s=++seq;$('sg').hidden=true;$('qmsg').className='msg';$('qmsg').textContent='讀取中…';
+  try{const r=await rpc('perk_person',{p_emp:id});if(s!==seq)return;
+    $('qmsg').textContent='';cur=r.status;quote=r.status;items=[];client=uuid();$('q').value=cur.name;
+    $('b_date').value=today();$('b_date').max=today();$('b_note').value='';$('bmsg').textContent='';$('pq').value='';$('psg').hidden=true;
+    $('person').hidden=false;drawP();drawItems();drawH(r.history);
+  }catch(e){if(s===seq)fail(e,$('qmsg'));}
+}
+const yr=m=>m===6?'滿半年':`滿 ${m/12} 年`;
+function drawP(){
+  const c=cur;$('p_name').textContent=c.name;$('p_sub').textContent=`${c.emp_no}・${c.dept}・${c.title||'沒有職務'}・${dt(c.hire_date)} 到職`;
+  $('bal').hidden=c.state!=='ok';$('buy').hidden=c.state==='left';
+  $('bal').innerHTML=`<div class="k"><span>還可以用</span><b>${nt(c.left||0)}</b></div><div><span>本期購物金</span><b>${nt(c.quota||0)}</b></div><div><span>已使用</span><b>${nt(c.used||0)}</b></div>`;
+  $('p_note').innerHTML=c.state==='ok'?`<span class="muted small">${yr(c.months)}的額度，可以用到 ${before(c.c_end)}，沒用完會歸零。${dt(c.c_end)} 換新額度。</span>`
+   :c.state==='early'?`<div class="warn" style="margin:12px 0 0">還沒滿半年，${dt(c.first_day)} 開始有購物金。</div>`
+   :c.state==='unset'?`<div class="warn" style="margin:12px 0 0">「${esc(c.title||'沒有職務')}」還沒設定購物金金額，請到系統管理的員工購物金設定。</div>`:'<div class="warn" style="margin:12px 0 0">這位員工已離職。</div>';
+  if(c.state==='early'||c.state==='unset')$('buy').hidden=true;
+}
+/* 商品 */
+function psug(){const v=nk($('pq').value),box=$('psg');if(v.length<2){box.hidden=true;return [];}
+  const l=prods.filter(p=>p.k.includes(v)||p.b.includes(v)).slice(0,40);box.hidden=!l.length;
+  box.innerHTML=l.map(p=>`<button data-b="${esc(p.barcode)}"><span><b>${esc(p.name)}</b> <span class="muted">${esc(p.spec)}</span><br><span class="muted small">${esc(p.barcode)}${p.status==='售完'?'・售完':''}</span></span><span class="r">${p.price==null?'':nt(p.price)}</span></button>`).join('');return l;}
+$('pq').oninput=psug;
+$('pq').onkeydown=e=>{if(e.key!=='Enter'||e.isComposing)return;const v=nk($('pq').value),l=psug(),x=prods.find(p=>p.b===v)||(l.length===1?l[0]:null);if(x)addP(x);
+  else if(v&&!l.length){$('bmsg').className='msg bad';$('bmsg').textContent='找不到這個商品，可以按「手動加入」';}};
+$('psg').onclick=e=>{const b=e.target.closest('button');if(b)addP(prods.find(p=>p.barcode===b.dataset.b));};
+function addP(p){const o=items.find(i=>i.code===p.barcode);if(o)o.qty++;else items.push({code:p.barcode,name:p.name,spec:p.spec,qty:1,price:p.price??''});
+  $('pq').value='';$('psg').hidden=true;$('bmsg').textContent='';drawItems();$('pq').focus();}
+$('manual').onclick=()=>{items.push({code:'',name:$('pq').value.trim(),spec:'',qty:1,price:'',man:1});$('pq').value='';$('psg').hidden=true;drawItems();const a=document.querySelectorAll('.it .mn');a[a.length-1].focus();};
+function drawItems(){
+  $('items').innerHTML=items.map((i,n)=>`<div class="it" data-n="${n}"><div class="nm">${i.man?`<input class="f mn" data-k="name" style="text-align:left" maxlength="120" placeholder="商品名稱" aria-label="商品名稱" value="${esc(i.name)}">`:`${esc(i.name)}<small>${esc(i.code)} ${esc(i.spec)}</small>`}</div>
+  <div><label>數量</label><input class="f" data-k="qty" inputmode="numeric" aria-label="數量" value="${esc(i.qty)}"></div><div><label>單價</label><input class="f" data-k="price" inputmode="numeric" aria-label="單價" value="${esc(i.price)}"></div>
+  <div class="n"><label>小計</label><span class="sub1"></span></div><button class="x" aria-label="移除">×</button></div>`).join('');totals();}
+const num=v=>{const s=String(v).normalize('NFKC').trim();return /^\d+$/.test(s)?+s:NaN;};
+function totals(){
+  let t=0,ok=items.length>0;
+  document.querySelectorAll('.it').forEach((el,n)=>{const i=items[n],s=num(i.qty)*num(i.price);el.querySelector('.sub1').textContent=isNaN(s)?'—':nt(s);if(isNaN(s)||num(i.qty)<1||!i.name.trim())ok=false;else t+=s;});
+  const q=quote&&quote.state==='ok'?quote.left:0,cr=Math.min(q,t);
+  $('tot').hidden=!items.length;$('tot').innerHTML=`<span>總金額</span><b>${nt(t)}</b><span>用購物金扣</span><b>${nt(cr)}</b><span>${t>cr?'員工自付差額':'自付'}</span><b${t>cr?' style="color:#d97706"':''}>${nt(t-cr)}</b><span class="muted">買完剩下</span><b class="muted">${nt(q-cr)}</b>`;
+  return {t,cr,ok};
+}
+$('items').oninput=e=>{const k=e.target.dataset.k;if(k){items[e.target.closest('.it').dataset.n][k]=e.target.value;totals();}};
+$('items').onclick=e=>{if(e.target.closest('.x')){items.splice(e.target.closest('.it').dataset.n,1);drawItems();}};
+$('b_date').onchange=async()=>{const s=seq,d=$('b_date').value;if(!d)return;$('bmsg').textContent='';$('save').disabled=true;
+  try{const r=await rpc('perk_quote',{p_emp:cur.emp_no,p_date:d});if(s!==seq||d!==$('b_date').value)return;quote=r;
+    if(r.state!=='ok'){$('bmsg').className='msg bad';$('bmsg').textContent='這一天沒有購物金可以用';}
+    else if(r.c_start!==cur.c_start){$('bmsg').className='msg';$('bmsg').textContent=`這一天算在上一期（到 ${before(r.c_end)}），當期還剩 ${nt(r.left)}`;}totals();}
+  catch(e){fail(e,$('bmsg'));}$('save').disabled=false;};
+$('save').onclick=async()=>{
+  const m=$('bmsg'),x=totals();m.className='msg bad';
+  if(!items.length){m.textContent='請先加入商品';return;}if(!x.ok){m.textContent='請把商品名稱、數量、單價填好';return;}
+  if(!$('b_by').value.trim()){m.textContent='請填登記人';$('b_by').focus();return;}
+  m.textContent='';$('save').disabled=true;const id=cur.emp_no;
+  try{await rpc('perk_buy',{p_client:client,p_emp:id,p_date:$('b_date').value||null,p_place:$('b_place').value,p_by:$('b_by').value,p_note:$('b_note').value,
+      p_items:items.map(i=>({code:i.code,name:i.name.trim(),spec:i.spec,qty:num(i.qty),price:num(i.price)})),p_credit:x.cr});
+    items=[];await openP(id);m.className='msg ok';m.textContent=`已儲存。購物金扣 ${nt(x.cr)}${x.t>x.cr?`，請向員工收 ${nt(x.t-x.cr)}`:''}`;
+  }catch(e){fail(e,m);if(/變動/.test(e.message))$('b_date').onchange();}
+  $('save').disabled=false;
+};
+/* 紀錄 */
+function drawH(h){
+  $('hist').innerHTML=h.length?h.map(p=>`<div class="h${p.voided_at?' voided':''}"><div class="top"><b>${dt(p.bought_on)}　${esc(p.place)}</b><span>總額 ${nt(p.total)}・購物金 <b>${nt(p.credit)}</b>${p.self_pay?`・自付 ${nt(p.self_pay)}`:''}</span></div>
+   ${p.items.map(i=>`<div>${esc(i.name)} <span class="muted small">${esc(i.spec)}</span> × ${i.qty}　<span class="muted">${nt(i.price)}</span></div>`).join('')}
+   <div class="muted small">登記人 ${esc(p.by_name)}${p.note?'・'+esc(p.note):''}${p.voided_at?`・<b>已作廢</b>（${esc(p.void_by)}：${esc(p.void_reason)}）`:(!me.dept||p.scope===me.scope)?` <button class="lk" data-v="${p.id}">作廢</button>`:''}</div></div>`).join(''):'<p class="muted" style="margin:0">還沒有購買紀錄</p>';
+}
+$('hist').onclick=async e=>{const b=e.target.closest('[data-v]');if(!b)return;
+  const by=$('b_by').value.trim()||prompt('作廢的人是誰？');if(!by||!by.trim())return;const why=prompt('作廢原因？（購物金會退回）');if(!why||!why.trim())return;
+  b.disabled=true;try{await rpc('perk_void',{p_id:+b.dataset.v,p_by:by,p_reason:why});const r=await rpc('perk_person',{p_emp:cur.emp_no});cur=r.status;drawP();drawH(r.history);await $('b_date').onchange();}
+  catch(x){if(x.denied)fail(x);else alert(x.message);b.disabled=false;}};
+(async()=>{if(!store.get())return gate('');try{await enter();}catch(e){if(e.denied)store.set('');gate(e.denied?'密碼已更換，請重新輸入':e.message);}})();
+</script></body></html>
